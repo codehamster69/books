@@ -72,6 +72,8 @@ const appBuilderConfig = {
     icon: 'build/icons',
     artifactName: '${productName}-v${version}-linux-${arch}.${ext}',
     category: 'Finance',
+    maintainer:
+      'OpenLedger contributors <175239922+codehamster69@users.noreply.github.com>',
     publish: ['github'],
     target: [
       {
