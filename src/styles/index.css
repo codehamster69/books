@@ -61,10 +61,6 @@ input[type='number']::-webkit-inner-spin-button {
   justify-content: center;
 }
 
-.frappe-chart .chart-legend {
-  display: none;
-}
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
