@@ -63,8 +63,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           fieldname: 'taxesAdded',
           description: t`Set up your tax templates for your sales or purchase transactions`,
           action: () => routeTo('/list/Tax'),
-          documentation:
-            DOCS_URL,
+          documentation: DOCS_URL,
         },
       ],
     },
@@ -84,8 +83,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
               },
             }),
           fieldname: 'salesItemCreated',
-          documentation:
-            DOCS_URL,
+          documentation: DOCS_URL,
         },
         {
           key: 'Add Customers',
@@ -100,8 +98,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
               },
             }),
           fieldname: 'customerCreated',
-          documentation:
-            DOCS_URL,
+          documentation: DOCS_URL,
         },
         {
           key: 'Create Sales Invoice',
@@ -150,8 +147,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           description: t`Create your first purchase invoice from the created supplier`,
           action: () => routeTo('/list/PurchaseInvoice'),
           fieldname: 'billCreated',
-          documentation:
-            DOCS_URL,
+          documentation: DOCS_URL,
         },
       ],
     },
