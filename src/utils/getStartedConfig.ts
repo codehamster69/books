@@ -1,3 +1,4 @@
+import { DOCS_URL } from 'utils/brand';
 import { t } from 'fyo';
 import { ModelNameEnum } from 'models/types';
 import { openSettings, routeTo } from './ui';
@@ -45,7 +46,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           description: t`Review your chart of accounts, add any account or tax heads as needed`,
           action: () => routeTo('/chart-of-accounts'),
           fieldname: 'chartOfAccountsReviewed',
-          documentation: 'https://docs.frappe.io/books/chart-of-accounts',
+          documentation: DOCS_URL,
         },
         {
           key: 'Opening Balances',
@@ -53,7 +54,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           icon: 'opening-ac',
           fieldname: 'openingBalanceChecked',
           description: t`Set up your opening balances before performing any accounting entries`,
-          documentation: 'https://docs.frappe.io/books/setup-opening-balances',
+          documentation: DOCS_URL,
         },
         {
           key: 'Add Taxes',
@@ -63,7 +64,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           description: t`Set up your tax templates for your sales or purchase transactions`,
           action: () => routeTo('/list/Tax'),
           documentation:
-            'https://docs.frappe.io/books/create-initial-entries#add-taxes',
+            DOCS_URL,
         },
       ],
     },
@@ -84,7 +85,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
             }),
           fieldname: 'salesItemCreated',
           documentation:
-            'https://docs.frappe.io/books/create-initial-entries#add-sales-items',
+            DOCS_URL,
         },
         {
           key: 'Add Customers',
@@ -100,7 +101,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
             }),
           fieldname: 'customerCreated',
           documentation:
-            'https://docs.frappe.io/books/create-initial-entries#add-customers',
+            DOCS_URL,
         },
         {
           key: 'Create Sales Invoice',
@@ -109,7 +110,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           description: t`Create your first sales invoice for the created customer`,
           action: () => routeTo('/list/SalesInvoice'),
           fieldname: 'invoiceCreated',
-          documentation: 'https://docs.frappe.io/books/sales-invoices',
+          documentation: DOCS_URL,
         },
       ],
     },
@@ -150,7 +151,7 @@ export function getGetStartedConfig(): GetStartedConfigItem[] {
           action: () => routeTo('/list/PurchaseInvoice'),
           fieldname: 'billCreated',
           documentation:
-            'https://docs.frappe.io/books/purchase-invoices#creating-purchase-invoices',
+            DOCS_URL,
         },
       ],
     },
