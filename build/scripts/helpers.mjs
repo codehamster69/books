@@ -22,6 +22,17 @@ export function getMainProcessCommonConfig(root) {
     external: ['knex', 'electron', 'better-sqlite3', 'electron-store'],
     plugins: [excludeVendorFromSourceMap],
     write: true,
+    // Opt-in only: empty unless set when building, see main/contactMothership.ts
+    define: Object.fromEntries(
+      [
+        'OPENLEDGER_ERROR_LOG_URL',
+        'OPENLEDGER_TELEMETRY_URL',
+        'OPENLEDGER_LOG_TOKEN',
+      ].map((key) => [
+        `process.env.${key}`,
+        JSON.stringify(process.env[key] ?? ''),
+      ])
+    ),
   };
 }
 

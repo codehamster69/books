@@ -1,58 +1,44 @@
-import { app } from 'electron';
-import fs from 'fs';
 import fetch from 'node-fetch';
-import path from 'path';
 import { Creds } from 'utils/types';
 import { rendererLog } from './helpers';
 import type { Main } from 'main';
 
+/**
+ * Error reporting and telemetry are OFF by default. They only become active
+ * when the app is explicitly built with opt-in URLs, which esbuild inlines at
+ * build time (see getMainProcessCommonConfig in build/scripts/helpers.mjs):
+ *
+ * - OPENLEDGER_ERROR_LOG_URL
+ * - OPENLEDGER_TELEMETRY_URL
+ * - OPENLEDGER_LOG_TOKEN (optional, sent as the Authorization header)
+ *
+ * Official builds set none of these, so no network call is ever made.
+ */
+const ERROR_LOG_URL = process.env.OPENLEDGER_ERROR_LOG_URL ?? '';
+const TELEMETRY_URL = process.env.OPENLEDGER_TELEMETRY_URL ?? '';
+const LOG_TOKEN = process.env.OPENLEDGER_LOG_TOKEN ?? '';
+
 export function getUrlAndTokenString(): Creds {
-  const inProduction = app.isPackaged;
-  const empty: Creds = { errorLogUrl: '', telemetryUrl: '', tokenString: '' };
-  let errLogCredsPath = path.join(
-    process.resourcesPath,
-    '../creds/log_creds.txt'
-  );
-  if (!fs.existsSync(errLogCredsPath)) {
-    errLogCredsPath = path.join(__dirname, '..', '..', 'log_creds.txt');
-  }
-
-  if (!fs.existsSync(errLogCredsPath)) {
-    // eslint-disable-next-line no-console
-    !inProduction && console.log(`${errLogCredsPath} doesn't exist, can't log`);
-    return empty;
-  }
-
-  let apiKey, apiSecret, errorLogUrl, telemetryUrl;
-  try {
-    [apiKey, apiSecret, errorLogUrl, telemetryUrl] = fs
-      .readFileSync(errLogCredsPath, 'utf-8')
-      .split('\n')
-      .filter((f) => f.length);
-  } catch (err) {
-    if (!inProduction) {
-      // eslint-disable-next-line no-console
-      console.log(`logging error using creds at: ${errLogCredsPath} failed`);
-      // eslint-disable-next-line no-console
-      console.log(err);
-    }
-    return empty;
-  }
-
   return {
-    errorLogUrl: encodeURI(errorLogUrl),
-    telemetryUrl: encodeURI(telemetryUrl),
-    tokenString: `token ${apiKey}:${apiSecret}`,
+    errorLogUrl: ERROR_LOG_URL ? encodeURI(ERROR_LOG_URL) : '',
+    telemetryUrl: TELEMETRY_URL ? encodeURI(TELEMETRY_URL) : '',
+    tokenString: LOG_TOKEN,
   };
 }
 
 export async function sendError(body: string, main: Main) {
   const { errorLogUrl, tokenString } = getUrlAndTokenString();
-  const headers = {
-    Authorization: tokenString,
+  if (!errorLogUrl) {
+    return;
+  }
+
+  const headers: Record<string, string> = {
     Accept: 'application/json',
     'Content-Type': 'application/json',
   };
+  if (tokenString) {
+    headers.Authorization = tokenString;
+  }
 
   await fetch(errorLogUrl, { method: 'POST', headers, body }).catch((err) => {
     rendererLog(main, err);
