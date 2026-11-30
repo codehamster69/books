@@ -624,3 +624,33 @@ test('db deleteAll', async (t) => {
 
   await db.close();
 });
+
+test('ensureIndexes adds child parent indexes idempotently', async (t) => {
+  const db = await getDb();
+  const childSchemas = Object.values(schemaMap).filter(
+    (s) => s?.isChild && !s.isSingle && !s.isAbstract
+  );
+  t.ok(childSchemas.length > 0, 'test schema map has child tables');
+
+  for (const schema of childSchemas) {
+    const indexes = (await db.knex!.raw(
+      `PRAGMA index_list("${schema!.name}")`
+    )) as { name: string }[];
+    t.ok(
+      indexes.some((i) => i.name === `idx_${schema!.name}_parent`),
+      `${schema!.name} has a parent index`
+    );
+
+    const plan = (await db.knex!.raw(
+      `EXPLAIN QUERY PLAN SELECT * FROM "${schema!.name}" WHERE parent = 'x'`
+    )) as { detail: string }[];
+    t.ok(
+      plan.some((p) => p.detail.includes(`idx_${schema!.name}_parent`)),
+      `${schema!.name} parent lookup uses the index`
+    );
+  }
+
+  await assertDoesNotThrow(async () => await db.ensureIndexes());
+  await assertDoesNotThrow(async () => await db.migrate());
+  await db.close();
+});
