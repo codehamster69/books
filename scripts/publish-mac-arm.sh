@@ -19,14 +19,8 @@ mkdir build_publish
 cd build_publish
 
 # Clone and cd into books
-git clone https://github.com/frappe/books --depth 1
+git clone https://github.com/codehamster69/books --depth 1
 cd books
-
-# Copy creds to log_creds.txt
-echo $ERR_LOG_KEY > log_creds.txt
-echo $ERR_LOG_SECRET >> log_creds.txt
-echo $ERR_LOG_URL >> log_creds.txt
-echo $TELEMETRY_URL >> log_creds.txt
 
 
 # Install Dependencies
