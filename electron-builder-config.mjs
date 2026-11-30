@@ -15,8 +15,8 @@ const buildDirPath = path.join(root, 'dist_electron', 'build');
 const packageDirPath = path.join(root, 'dist_electron', 'bundled');
 
 const appBuilderConfig = {
-  productName: 'OpenLedger',
-  appId: 'io.github.codehamster69.openledger',
+  productName: 'Ledra',
+  appId: 'io.github.codehamster69.ledra',
   artifactName: '${productName}-v${version}-${os}-${arch}.${ext}',
   asarUnpack: '**/*.node',
   extraResources: [
@@ -73,7 +73,7 @@ const appBuilderConfig = {
     artifactName: '${productName}-v${version}-linux-${arch}.${ext}',
     category: 'Finance',
     maintainer:
-      'OpenLedger contributors <175239922+codehamster69@users.noreply.github.com>',
+      'Ledra contributors <175239922+codehamster69@users.noreply.github.com>',
     publish: ['github'],
     target: [
       {

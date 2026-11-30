@@ -1,6 +1,4 @@
-# OpenLedger
-
-> "OpenLedger" is a placeholder name; the final product name is not decided yet.
+# Ledra
 
 Free-forever, offline, private-by-default accounting software for Indian
 businesses. It is a fork of [Frappe Books](https://github.com/frappe/books)

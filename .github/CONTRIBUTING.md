@@ -1,16 +1,16 @@
-# Contributing to OpenLedger
+# Contributing to Ledra
 
-If you are a OpenLedger user and want to contribute to improving it _without
+If you are a Ledra user and want to contribute to improving it _without
 writing code_, there are several things you can do:
 
-- **Inform us of issues** you face while using OpenLedger by [raising issues](https://github.com/codehamster69/books/issues/new).
-- **Add a language** you would like to use OpenLedger in by [contributing translation](https://github.com/codehamster69/books/wiki).
-- **Share your thoughts** on OpenLedger by opening a [discussion or issue](https://github.com/codehamster69/books/issues).
-- **Use OpenLedger** for your accounting requirements and tell people about it.
+- **Inform us of issues** you face while using Ledra by [raising issues](https://github.com/codehamster69/books/issues/new).
+- **Add a language** you would like to use Ledra in by [contributing translation](https://github.com/codehamster69/books/wiki).
+- **Share your thoughts** on Ledra by opening a [discussion or issue](https://github.com/codehamster69/books/issues).
+- **Use Ledra** for your accounting requirements and tell people about it.
 
 ---
 
-If you want to contribute code to OpenLedger, please go through the following sections for tips and guidelines:
+If you want to contribute code to Ledra, please go through the following sections for tips and guidelines:
 
 - [Code Quality](#code-quality)
 - [Contributing Features](#contributing-features)
@@ -22,7 +22,7 @@ If you want to contribute code to OpenLedger, please go through the following se
 
 ## Code Quality
 
-A few rules of thumb to ensure that you're contributing maintainable code to OpenLedger:
+A few rules of thumb to ensure that you're contributing maintainable code to Ledra:
 
 - **Readability over succinctness**: If your succinct code takes longer to parse (as
   in read and understand) then it is bad code because we aren’t playing code
@@ -45,7 +45,7 @@ A few rules of thumb to ensure that you're contributing maintainable code to Ope
   if the code is esoteric for the sake of performance.
 - **Rebase don't merge**: Merge commits are ugly and should be used only to
   merge a large PR.
-- **Format your code**: OpenLedger uses `prettier` and `eslint` rules for code
+- **Format your code**: Ledra uses `prettier` and `eslint` rules for code
   styling and linting, please make sure you have run them and fixed your code
   accordingly before pushing.
 - **Use TypeScript**: Even the `*.vue` files should use TypeScript ([reference](https://vuejs.org/guide/typescript/overview.html#usage-in-single-file-components)).
@@ -56,7 +56,7 @@ When contributing features, these points should be ensured:
 
 ### Invisible until Required
 
-We strive to make OpenLedger as easy and simple to use as possible, and
+We strive to make Ledra as easy and simple to use as possible, and
 Progressive Disclosure is one of the design patterns that enables us to do this.
 
 - **Big Features**: ensure that the feature should be hidden using feature

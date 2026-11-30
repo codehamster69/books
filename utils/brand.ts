@@ -1,9 +1,8 @@
 /**
  * Single source of truth for product branding. Importable from the main
- * process, the renderer and tests. The name is a placeholder until the final
- * product name is decided.
+ * process, the renderer and tests.
  */
-export const PRODUCT_NAME = 'OpenLedger';
+export const PRODUCT_NAME = 'Ledra';
 export const REPO_OWNER = 'codehamster69';
 export const REPO_NAME = 'books';
 export const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
