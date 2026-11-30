@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from 'utils/brand';
 import { CUSTOM_EVENTS } from 'utils/messages';
 import { UnexpectedLogObject } from 'utils/types';
 import { App as VueApp, createApp } from 'vue';
@@ -11,6 +12,8 @@ import registerIpcRendererListeners from './renderer/registerIpcRendererListener
 import router from './router';
 import { stringifyCircular } from './utils';
 import { setLanguageMap } from './utils/language';
+
+document.title = PRODUCT_NAME;
 
 // eslint-disable-next-line @typescript-eslint/no-floating-promises
 (async () => {

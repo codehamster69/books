@@ -49,6 +49,7 @@
 </template>
 <script lang="ts">
 import { t } from 'fyo';
+import { PRODUCT_NAME } from 'utils/brand';
 import { ShortcutKey } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import FormHeader from './FormHeader.vue';
@@ -70,7 +71,7 @@ export default defineComponent({
     this.groups = [
       {
         label: t`Global`,
-        description: t`Applicable anywhere in Frappe Books`,
+        description: t`Applicable anywhere in ${PRODUCT_NAME}`,
         collapsed: false,
         shortcuts: [
           {

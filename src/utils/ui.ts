@@ -3,6 +3,7 @@
  * Basically anything that may directly or indirectly import a Vue file.
  */
 import { t } from 'fyo';
+import { PRODUCT_NAME } from 'utils/brand';
 import type { Doc } from 'fyo/model/doc';
 import { Action } from 'fyo/model/types';
 import { getActions } from 'fyo/utils';
@@ -1045,7 +1046,7 @@ export async function deleteDb(filePath: string) {
   } else if (error?.code === 'EPERM') {
     await showDialog({
       title: t`Cannot Delete`,
-      detail: t`Close Frappe Books and try manually.`,
+      detail: t`Close ${PRODUCT_NAME} and try manually.`,
       type: 'error',
     });
   } else if (error) {
