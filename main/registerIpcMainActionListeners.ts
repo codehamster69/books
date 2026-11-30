@@ -16,6 +16,7 @@ import { emitMainProcessError } from '../backend/helpers';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
 import { IPC_ACTIONS } from '../utils/messages';
+import { LEGACY_PRODUCT_NAME, PRODUCT_NAME } from '../utils/brand';
 import { getUrlAndTokenString, sendError } from './contactMothership';
 import { getLanguageMap } from './getLanguageMap';
 import { getTemplates } from './getPrintTemplates';
@@ -55,7 +56,12 @@ export default function registerIpcMainActionListeners(main: Main) {
         root = 'dbs';
       }
 
-      const dbsPath = path.join(root, 'Frappe Books');
+      // Keep using the upstream folder if the user already has one.
+      let dbsPath = path.join(root, LEGACY_PRODUCT_NAME);
+      if (!(await fs.pathExists(dbsPath))) {
+        dbsPath = path.join(root, PRODUCT_NAME);
+      }
+
       const backupPath = path.join(dbsPath, 'backups');
       await fs.ensureDir(backupPath);
 

@@ -4,6 +4,7 @@ require('source-map-support').install({
   environment: 'node',
 });
 
+import './main/migrateLegacyUserData';
 import { emitMainProcessError } from 'backend/helpers';
 import {
   app,
