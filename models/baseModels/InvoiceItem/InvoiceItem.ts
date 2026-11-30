@@ -790,22 +790,6 @@ export abstract class InvoiceItem extends Doc {
         for: ['not in', [itemNotFor]],
       };
 
-      const enableERPNextSync =
-        doc.fyo.singles.AccountingSettings?.enableERPNextSync;
-
-      if (enableERPNextSync) {
-        const itemVisibility = await getItemVisibility(doc.fyo);
-
-        if (itemVisibility === 'Inventory Items') {
-          filters.trackItem = true;
-        } else if (itemVisibility === 'ERP Sync Items') {
-          filters.datafromErp = true;
-        } else if (itemVisibility === 'Non-Inventory Items') {
-          filters.trackItem = false;
-          filters.datafromErp = false;
-        }
-      }
-
       return filters;
     },
     batch: async (doc: Doc) => {
