@@ -10,9 +10,9 @@ import type {
 import { unitsFromParts, unitsToDecimal } from 'utils/exactMoney';
 import type { TallyGroup, TallyMasters } from './masters';
 
-import { saveVoucherMapping } from './voucherContext';
+import { withImportQueue, saveVoucherMapping } from './voucherContext';
 
-const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
+export const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
 
 type Doctype =
   | 'Account'
@@ -94,7 +94,6 @@ const reservedGroups = new Map<string, [string, AccountType?]>([
 const suspense = 'Suspense A/c';
 const profitAndLoss = 'Profit & Loss A/c';
 const temporaryOpening = 'Temporary Opening';
-const importQueue = new Map<string | Fyo, Promise<TallyImportResult>>();
 
 function getOpeningDate(masters: TallyMasters, openingDate?: string | Date) {
   const today = DateTime.now().setZone('Asia/Kolkata');
@@ -143,22 +142,9 @@ export async function importTallyMasters(
   masters: TallyMasters,
   options: { openingDate?: string | Date } = {}
 ): Promise<TallyImportResult> {
-  // Serialize imports sharing an open company so the existence checks and writes
-  // stay ordered, including when a previous import needs to clean up.
-  const path = fyo.db.dbPath;
-  const key = path && path !== ':memory:' ? path : fyo;
-  const previous = importQueue.get(key);
-  const run = Promise.resolve(previous)
-    .catch(() => undefined)
-    .then(() => runImport(fyo, masters, options.openingDate));
-  importQueue.set(key, run);
-  try {
-    return await run;
-  } finally {
-    if (importQueue.get(key) === run) {
-      importQueue.delete(key);
-    }
-  }
+  return withImportQueue(fyo, () =>
+    runImport(fyo, masters, options.openingDate)
+  );
 }
 
 async function runImport(
@@ -679,7 +665,10 @@ async function runImport(
     const ledgerMapping = Object.fromEntries(
       [...ledgers].map(([name, account]) => [name, account.name])
     );
-    await saveVoucherMapping(fyo, { ledgerMapping, voucherTypes: masters.voucherTypes });
+    await saveVoucherMapping(fyo, {
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
+    });
 
     return {
       counts,

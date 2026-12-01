@@ -1,6 +1,7 @@
 import type { Fyo } from 'fyo';
 import { DateTime } from 'luxon';
 import { unitsFromParts, unitsToDecimal } from 'utils/exactMoney';
+import { TALLY_OPENING_REFERENCE } from './importMasters';
 import type { TallyMasters } from './masters';
 import {
   exactAmount,
@@ -27,7 +28,17 @@ export async function reconcileTally(
   const cutoff = date.toISODate();
   const { ledgerMapping } = await getVoucherMapping(fyo, options.mapping);
   const index = await loadVoucherIndex(fyo);
-  const openingInRange = !masters.booksFrom || masters.booksFrom <= cutoff;
+  const [opening] = await fyo.db.getAllRaw('JournalEntry', {
+    fields: ['date'],
+    filters: {
+      entryType: 'Opening Entry',
+      referenceNumber: TALLY_OPENING_REFERENCE,
+    },
+  });
+  const openingDate = opening
+    ? String(opening.date).slice(0, 10)
+    : masters.booksFrom;
+  const openingInRange = !openingDate || openingDate <= cutoff;
   const zero = fyo.pesa(0);
   const expected = new Map(
     masters.ledgers.map(({ name, openingBalance }) => [
@@ -48,12 +59,12 @@ export async function reconcileTally(
   for (const voucher of vouchers) {
     const { guid, number, type } = voucher;
     if (voucher.date > cutoff || (guid && seen.has(guid))) continue;
-    seen.add(guid);
     const reason = skipReason(voucher);
     if (reason) {
       skipped.push({ guid, number, type, reason });
       continue;
     }
+    seen.add(guid);
     const document = index.get(guid);
     if (document) imported.push({ ...document, type });
     else missing.push({ guid, number, type });

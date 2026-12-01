@@ -73,6 +73,15 @@ test('voucher types from a separate masters export resolve before VCHTYPE fallba
 const fyo = getTestFyo();
 setupTestFyo(fyo, __filename);
 
+const voucherMapKey = 'tally:voucher-map';
+const readVoucherMap = async () => {
+  const [row] = await fyo.db.getAllRaw('SingleValue', {
+    fields: ['value'],
+    filters: { name: voucherMapKey },
+  });
+  return row?.value as string | undefined;
+};
+
 test('voucher import submits matching invoices and payments, preserves exact journals, and reconciles', async (t) => {
   await fyo.singles.AccountingSettings!.setAndSync({
     enablePartialPayment: true,
@@ -111,6 +120,20 @@ test('voucher import submits matching invoices and payments, preserves exact jou
   for (const number of byNumber.keys()) {
     t.equal((await doc(number)).submitted, true, number);
   }
+  for (const number of ['SAL-1', 'SAL-2', 'PUR-1', 'CN-1']) {
+    t.equal(String((await doc(number)).terms ?? ''), '', `${number} terms`);
+  }
+  const voucherMap = await readVoucherMap();
+  t.deepEqual(
+    JSON.parse(voucherMap ?? '{}'),
+    Object.fromEntries(
+      result.documents.map(({ guid, doctype, name, number }) => [
+        guid,
+        { doctype, name, number },
+      ])
+    ),
+    'persists the GUID mapping for every imported voucher'
+  );
   const sale = (await doc('SAL-1')) as Invoice;
   t.equal(sale.grandTotal?.store, fyo.pesa(1180).store);
   t.equal(sale.outstandingAmount?.store, fyo.pesa(980).store);
@@ -155,9 +178,9 @@ test('voucher import submits matching invoices and payments, preserves exact jou
       'City Bank'
     );
     t.equal(payment.for?.[0].referenceName, invoice.name);
-    t.ok(payment.referenceId?.includes(number));
+    t.equal(payment.referenceId, number);
   }
-  t.ok(String((await doc('SAL-R')).referenceNumber).includes('SAL-R'));
+  t.equal((await doc('SAL-R')).referenceNumber, 'SAL-R');
   t.match(String((await doc('CON-1')).entryType), /^(Bank|Cash) Entry$/);
   t.equal((await doc('JRN-1')).entryType, 'Journal Entry');
 
@@ -212,6 +235,17 @@ test('voucher import submits matching invoices and payments, preserves exact jou
   t.equal(cashAtCutoff.ledra, fyo.pesa(-250).store);
   t.equal(cashAtCutoff.difference, fyo.pesa(0).store);
 
+  const beforeOpening = await reconcileTally(
+    fyo,
+    { ...masters, booksFrom: undefined },
+    vouchers,
+    { toDate: '2024-03-31' }
+  );
+  t.ok(
+    beforeOpening.rows.every((row) => fyo.pesa(row.difference).isZero()),
+    'openings respect the opening journal date'
+  );
+
   const deleted = parseTallyVouchers(
     parseXml(
       '<TALLYMESSAGE><VOUCHER><VOUCHERNUMBER>DELETED-1</VOUCHERNUMBER><ISDELETED>Yes</ISDELETED></VOUCHER></TALLYMESSAGE>'
@@ -236,6 +270,7 @@ test('voucher import submits matching invoices and payments, preserves exact jou
   t.equal(replay.created, 0);
   t.equal(replay.skippedExisting, 9);
   t.deepEqual(await countDocs(), before);
+  t.equal(await readVoucherMap(), voucherMap);
   t.end();
 });
 
@@ -257,6 +292,7 @@ test('unknown Tally ledger aborts the batch without new documents or postings', 
       )
     );
   const before = await snapshot();
+  const voucherMap = await readVoucherMap();
   try {
     await importTallyVouchers(fyo, [good, bad], {});
     t.fail('expected an unknown ledger error');
@@ -264,6 +300,7 @@ test('unknown Tally ledger aborts the batch without new documents or postings', 
     t.match(String(error), /Unknown Ledger/i);
   }
   t.deepEqual(await snapshot(), before);
+  t.equal(await readVoucherMap(), voucherMap);
   t.end();
 });
 test('failed posting restores a previously imported bill after a new receipt settled it', async (t) => {
@@ -293,6 +330,7 @@ test('failed posting restores a previously imported bill after a new receipt set
       ),
     ]);
   const before = await snapshot();
+  const voucherMap = await readVoucherMap();
   const insert = fyo.db.insert.bind(fyo.db);
   let postedPayment = false;
   fyo.db.insert = async (doctype, data) => {
@@ -313,6 +351,140 @@ test('failed posting restores a previously imported bill after a new receipt set
   }
   t.ok(postedPayment, 'receipt posted before journal failure');
   t.deepEqual(await snapshot(), before);
+  t.equal(await readVoucherMap(), voucherMap);
+  t.end();
+});
+test('a submission-time posting change falls back and restores invoice outstanding', async (t) => {
+  const receipt = {
+    ...vouchers.find((v) => v.number === 'REC-1')!,
+    guid: 'late-difference',
+    number: 'LATE',
+  };
+  const saleGuid = vouchers.find((v) => v.number === 'SAL-1')!.guid;
+  const { name } = JSON.parse((await readVoucherMap()) ?? '{}')[saleGuid] ?? {};
+  if (!name) {
+    t.fail('expected a mapped invoice for SAL-1');
+    return t.end();
+  }
+  const sale = await fyo.db.get('SalesInvoice', name, ['outstandingAmount']);
+  const insert = fyo.db.insert.bind(fyo.db);
+  fyo.db.insert = (schema, data) => {
+    if (
+      schema === 'AccountingLedgerEntry' &&
+      data.referenceType === 'Payment'
+    ) {
+      return insert(schema, { ...data, account: 'Cash' });
+    }
+    return insert(schema, data);
+  };
+  try {
+    const result = await importTallyVouchers(fyo, [receipt]);
+    t.equal(result.documents[0].doctype, 'JournalEntry');
+    t.match(result.warnings[0] ?? '', /City Bank/);
+    const updated = await fyo.db.get('SalesInvoice', name, [
+      'outstandingAmount',
+    ]);
+    t.equal(String(updated.outstandingAmount), String(sale.outstandingAmount));
+  } finally {
+    fyo.db.insert = insert;
+  }
+  t.end();
+});
+test('sub-cent turnover on the same account survives fallback and concurrent replay', async (t) => {
+  const sale = vouchers.find(({ number }) => number === 'SAL-2')!;
+  const adjustment = {
+    ...sale.ledgerEntries[1],
+    ledgerName: 'Round-off Adjustment',
+  };
+  const voucher = {
+    ...sale,
+    number: 'EXACT',
+    guid: 'same-account-dr-cr',
+    ledgerEntries: [
+      ...sale.ledgerEntries,
+      { ...adjustment, amount: '-0.00000000001' },
+      { ...adjustment, amount: '+0.00000000001' },
+    ],
+  };
+  const results = await Promise.all([
+    importTallyVouchers(fyo, [voucher]),
+    importTallyVouchers(fyo, [voucher]),
+  ]);
+  t.deepEqual(results.map((r) => r.created).sort(), [0, 1]);
+  const [doc] = results.flatMap((r) => r.documents);
+  t.equal(doc.doctype, 'JournalEntry');
+  t.match(doc.reason ?? '', /Round-off Adjustment/);
+  const entries = await fyo.db.getAllRaw('AccountingLedgerEntry', {
+    fields: ['debit', 'credit'],
+    filters: {
+      referenceType: doc.doctype,
+      referenceName: doc.name,
+      account: adjustment.ledgerName,
+    },
+  });
+  t.deepEqual(entries.map((r) => [r.debit, r.credit]).sort(), [
+    ['0.00000000000', '0.00000000001'],
+    ['0.00000000001', '0.00000000000'],
+  ]);
+  t.end();
+});
+
+test('legacy invoice, payment and journal references still prevent duplicates', async (t) => {
+  const before = (await readVoucherMap())!;
+  const voucherMap = JSON.parse(before);
+  const legacy = ['SAL-1', 'REC-1', 'JRN-1'].map(
+    (number) => vouchers.find((v) => v.number === number)!
+  );
+  const fields = ['terms', 'referenceId', 'referenceNumber'];
+  for (const [i, { guid, number }] of legacy.entries()) {
+    const { doctype, name } = voucherMap[guid];
+    await fyo.db.update(doctype, {
+      name,
+      [fields[i]]: `tally:${encodeURIComponent(guid)} ${number}`,
+    });
+    delete voucherMap[guid];
+  }
+  await fyo.db.update('SingleValue', {
+    name: voucherMapKey,
+    value: JSON.stringify(voucherMap),
+  });
+  const replay = await importTallyVouchers(fyo, legacy);
+  t.equal(replay.created, 0);
+  t.equal(replay.skippedExisting, legacy.length);
+  t.deepEqual(JSON.parse((await readVoucherMap())!), JSON.parse(before));
+  t.end();
+});
+
+test('voucher map write failure restores voucher postings and the previous map', async (t) => {
+  const voucher = {
+    ...vouchers.find(({ number }) => number === 'JRN-1')!,
+    guid: 'map-write-failure',
+    number: 'RB-MAP',
+  };
+  const before = await readVoucherMap();
+  const journalCount = await fyo.db.count('JournalEntry');
+  const postingCount = await fyo.db.count('AccountingLedgerEntry');
+  const update = fyo.db.update.bind(fyo.db);
+  let wroteMap = false;
+  fyo.db.update = async (doctype, data) => {
+    await update(doctype, data);
+    if (doctype === 'SingleValue' && data.name === voucherMapKey && !wroteMap) {
+      wroteMap = true;
+      throw new Error('Injected voucher map write failure');
+    }
+  };
+  try {
+    await importTallyVouchers(fyo, [voucher]);
+    t.fail('expected a voucher map write failure');
+  } catch (error) {
+    t.match(String(error), /Injected voucher map write failure/);
+  } finally {
+    fyo.db.update = update;
+  }
+  t.ok(wroteMap);
+  t.equal(await readVoucherMap(), before);
+  t.equal(await fyo.db.count('JournalEntry'), journalCount);
+  t.equal(await fyo.db.count('AccountingLedgerEntry'), postingCount);
   t.end();
 });
 closeTestFyo(fyo, __filename);

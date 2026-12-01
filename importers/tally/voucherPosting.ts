@@ -1,3 +1,5 @@
+import { ValidationError } from 'fyo/utils/errors';
+import { exactAmount } from './voucherContext';
 import type { Fyo } from 'fyo';
 import type { DocValueMap } from 'fyo/core/types';
 import { DateTime } from 'luxon';
@@ -12,7 +14,7 @@ type FindInvoice = (
   type: InvoiceType,
   party: string,
   bill: string
-) => Promise<string | undefined>;
+) => string | undefined;
 type Candidate = SalesInvoice | PurchaseInvoice | Payment;
 type CandidateResult = { doc?: Candidate; reason?: string };
 export type PostingRow = { account: string; debit: Money; credit: Money };
@@ -32,18 +34,14 @@ function totalsByAccount(fyo: Fyo, rows: PostingRow[]) {
   return balances;
 }
 
-export async function postingDifference(doc: Candidate, rows: PostingRow[]) {
-  const zero = doc.fyo.pesa(0);
-  const expected = totalsByAccount(doc.fyo, rows);
-  const posting = await doc.getPosting();
-  const actual = totalsByAccount(
-    doc.fyo,
-    posting.entries.map((entry) => ({
-      account: entry.account!,
-      debit: entry.debit!,
-      credit: entry.credit!,
-    }))
-  );
+export function postingDifference(
+  fyo: Fyo,
+  rows: PostingRow[],
+  posted: PostingRow[]
+) {
+  const zero = fyo.pesa(0);
+  const expected = totalsByAccount(fyo, rows);
+  const actual = totalsByAccount(fyo, posted);
   const differences = [];
   for (const name of new Set([...expected.keys(), ...actual.keys()])) {
     const debit = expected.get(name)?.debit ?? zero;
@@ -69,10 +67,10 @@ async function gstTemplate(fyo: Fyo, voucher: TallyVoucher) {
   );
   if (!gst.length) return '';
   const total = gst
-    .reduce((sum, line) => sum.add(fyo.pesa(line.amount)), fyo.pesa(0))
+    .reduce((sum, line) => sum.add(exactAmount(fyo, line.amount)), fyo.pesa(0))
     .abs();
   const base = voucher.inventoryEntries
-    .reduce((sum, item) => sum.add(fyo.pesa(item.amount)), fyo.pesa(0))
+    .reduce((sum, item) => sum.add(exactAmount(fyo, item.amount)), fyo.pesa(0))
     .abs();
   const prefix = gst.some(({ ledgerName }) => /igst/i.test(ledgerName))
     ? 'IGST-'
@@ -111,8 +109,7 @@ async function invoiceCandidate(
       .flatMap((line) => line.billAllocations)
       .filter((bill) => /^agst ref$/i.test(bill.billType));
     const names = [...new Set(bills.map((bill) => bill.name))];
-    if (names.length === 1)
-      returnAgainst = await findInvoice(type, party, names[0]);
+    if (names.length === 1) returnAgainst = findInvoice(type, party, names[0]);
     if (!returnAgainst)
       return { reason: 'Return requires one matching invoice bill reference' };
   }
@@ -152,7 +149,7 @@ async function invoiceCandidate(
       transferQuantity: qty,
       unit,
       transferUnit: unit,
-      rate: fyo.pesa(rate),
+      rate: exactAmount(fyo, rate),
       itemDiscountPercent: Number(discount),
       tax,
     });
@@ -201,6 +198,8 @@ async function paymentCandidate(
   const methodType = await fyo.getValue('Account', bankAccount, 'accountType');
   if (methodType !== 'Bank' && methodType !== 'Cash')
     return { reason: 'Counterparty account is not bank or cash' };
+  if (methodType === 'Bank' && !voucher.number)
+    return { reason: 'Bank payment requires a reference number' };
   const [method] = await fyo.db.getAll('PaymentMethod', {
     fields: ['name'],
     filters: { type: methodType },
@@ -209,7 +208,7 @@ async function paymentCandidate(
     limit: 1,
   });
   if (!method) return { reason: `Missing ${methodType} payment method` };
-  const amount = fyo.pesa(bank.amount).abs();
+  const amount = exactAmount(fyo, bank.amount).abs();
   const referenceType = receive ? 'SalesInvoice' : 'PurchaseInvoice';
   const allocations = new Map<string, Money>();
   for (const line of voucher.ledgerEntries.filter(
@@ -217,12 +216,12 @@ async function paymentCandidate(
   )) {
     for (const bill of line.billAllocations) {
       if (!/^agst ref$/i.test(bill.billType)) continue;
-      const name = await findInvoice(referenceType, party, bill.name);
+      const name = findInvoice(referenceType, party, bill.name);
       if (name)
         allocations.set(
           name,
           (allocations.get(name) ?? fyo.pesa(0)).add(
-            fyo.pesa(bill.amount).abs()
+            exactAmount(fyo, bill.amount).abs()
           )
         );
     }
@@ -256,6 +255,7 @@ async function paymentCandidate(
     {
       ...data,
       party,
+      referenceId: voucher.number,
       paymentType: receive ? 'Receive' : 'Pay',
       paymentMethod: method.name,
       clearanceDate: data.date,
@@ -281,7 +281,7 @@ export async function buildVoucherCandidate(
   voucher: TallyVoucher,
   mapping: Record<string, string>,
   findInvoice: FindInvoice,
-  referenceData: DocValueMap
+  rows: PostingRow[]
 ): Promise<CandidateResult> {
   const isPayment = ['Receipt', 'Payment'].includes(voucher.baseType);
   if (
@@ -310,28 +310,47 @@ export async function buildVoucherCandidate(
     if (typeof party !== 'string')
       return { reason: `No unique party for "${name}"` };
     const data = {
-      ...referenceData,
       date: DateTime.fromISO(voucher.date).toJSDate(),
     };
-    return isPayment
-      ? await paymentCandidate(
+    try {
+      const result = isPayment
+        ? await paymentCandidate(
+            fyo,
+            voucher,
+            mapping,
+            findInvoice,
+            data,
+            party,
+            account
+          )
+        : await invoiceCandidate(
+            fyo,
+            voucher,
+            mapping,
+            findInvoice,
+            data,
+            party,
+            account
+          );
+      if (result.doc) {
+        const posting = await result.doc.getPosting();
+        const reason = postingDifference(
           fyo,
-          voucher,
-          mapping,
-          findInvoice,
-          data,
-          party,
-          account
-        )
-      : await invoiceCandidate(
-          fyo,
-          voucher,
-          mapping,
-          findInvoice,
-          data,
-          party,
-          account
+          rows,
+          posting.entries.map((entry) => ({
+            account: entry.account!,
+            debit: entry.debit!,
+            credit: entry.credit!,
+          }))
         );
+        if (reason) return { reason };
+        await result.doc.validate();
+      }
+      return result;
+    } catch (error) {
+      if (error instanceof ValidationError) return { reason: error.message };
+      throw error;
+    }
   }
   return { reason: 'No mapped debtor or creditor party' };
 }
