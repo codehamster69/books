@@ -1,4 +1,6 @@
 import { Fyo } from 'fyo';
+import { DateTime } from 'luxon';
+import { getGstRates } from 'regional/in/gst-rules';
 
 export type TaxType = 'GST' | 'IGST' | 'Exempt-GST' | 'Exempt-IGST';
 
@@ -7,9 +9,19 @@ export async function createIndianRecords(fyo: Fyo) {
 }
 
 async function createTaxes(fyo: Fyo) {
+  const today = DateTime.local().toISODate();
+  const rates = new Set(
+    getGstRates()
+      .filter(
+        ({ effectiveFrom, effectiveTo }) =>
+          effectiveFrom <= today &&
+          (effectiveTo === null || effectiveTo >= '2017-07-01')
+      )
+      .map(({ rate }) => rate)
+  );
   const GSTs = {
-    GST: [28, 18, 12, 6, 5, 3, 0.25, 0],
-    IGST: [28, 18, 12, 6, 5, 3, 0.25, 0],
+    GST: rates,
+    IGST: rates,
     'Exempt-GST': [0],
     'Exempt-IGST': [0],
   };
