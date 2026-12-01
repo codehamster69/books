@@ -26,11 +26,11 @@ export class BalanceSheet extends AccountReport {
   async setReportData(filter?: string, force?: boolean) {
     this.loading = true;
     if (force || filter !== 'hideGroupAmounts') {
-      await this._setRawData();
+      await this._setDateRanges();
+      await this._setRangeTotals();
     }
 
-    const map = this._getGroupedMap(true, 'account');
-    const rangeGroupedMap = await this._getGroupedByDateRanges(map);
+    const rangeGroupedMap = await this._getGroupedByDateRanges();
     const accountTree = await this._getAccountTree(rangeGroupedMap);
 
     for (const name of Object.keys(accountTree)) {

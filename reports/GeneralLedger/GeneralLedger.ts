@@ -11,6 +11,7 @@ import {
 } from 'reports/types';
 import { Field, FieldTypeEnum } from 'schemas/types';
 import { QueryFilter } from 'utils/db/types';
+import { unitsFromDecimal, unitsToNumber } from 'utils/exactMoney';
 
 type ReferenceType =
   | ModelNameEnum.SalesInvoice
@@ -54,7 +55,8 @@ export class GeneralLedger extends LedgerReport {
 
     const map = this._getGroupedMap(sort);
     this._setIndexOnEntries(map);
-    const { totalDebit, totalCredit } = this._getTotalsAndSetBalance(map);
+    const { totalDebit, totalCredit, closingBalance } =
+      this._getTotalsAndSetBalance(map);
     const consolidated = this._consolidateEntries(map);
 
     /**
@@ -73,7 +75,7 @@ export class GeneralLedger extends LedgerReport {
       date: null,
       debit: totalDebit,
       credit: totalCredit,
-      balance: totalDebit - totalCredit,
+      balance: closingBalance,
       referenceType: '',
       referenceName: '',
       party: '',
@@ -123,7 +125,11 @@ export class GeneralLedger extends LedgerReport {
       const width = col.width ?? 1;
       const fieldname = col.fieldname;
 
-      let value = entry[fieldname as keyof LedgerEntry];
+      // columns never name the bigint unit fields
+      let value = entry[fieldname as keyof LedgerEntry] as Exclude<
+        LedgerEntry[keyof LedgerEntry],
+        bigint
+      >;
       const rawValue = value;
       if (value === null || value === undefined) {
         value = '';
@@ -193,21 +199,23 @@ export class GeneralLedger extends LedgerReport {
   }
 
   _getTotalsAndSetBalance(map: GroupedMap) {
-    let totalDebit = 0;
-    let totalCredit = 0;
+    // Sum exact units; numbers are made only for display
+    let totalDebit = 0n;
+    let totalCredit = 0n;
 
     for (const key of map.keys()) {
-      let balance = 0;
-      let debit = 0;
-      let credit = 0;
+      let balance = 0n;
+      let debit = 0n;
+      let credit = 0n;
 
       for (const entry of map.get(key)!) {
-        debit += entry.debit!;
-        credit += entry.credit!;
+        const entryDebit = entry.debitUnits ?? unitsFromDecimal(entry.debit);
+        const entryCredit = entry.creditUnits ?? unitsFromDecimal(entry.credit);
 
-        const diff = entry.debit! - entry.credit!;
-        balance += diff;
-        entry.balance = balance;
+        debit += entryDebit;
+        credit += entryCredit;
+        balance += entryDebit - entryCredit;
+        entry.balance = unitsToNumber(balance);
       }
 
       /**
@@ -218,9 +226,9 @@ export class GeneralLedger extends LedgerReport {
           name: -1, // Italics
           account: t`Total`,
           date: null,
-          debit,
-          credit,
-          balance: debit - credit,
+          debit: unitsToNumber(debit),
+          credit: unitsToNumber(credit),
+          balance: unitsToNumber(debit - credit),
           referenceType: '',
           referenceName: '',
           party: '',
@@ -236,7 +244,11 @@ export class GeneralLedger extends LedgerReport {
       totalCredit += credit;
     }
 
-    return { totalDebit, totalCredit };
+    return {
+      totalDebit: unitsToNumber(totalDebit),
+      totalCredit: unitsToNumber(totalCredit),
+      closingBalance: unitsToNumber(totalDebit - totalCredit),
+    };
   }
 
   _getQueryFilters(): QueryFilter {

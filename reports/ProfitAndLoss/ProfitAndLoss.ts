@@ -26,11 +26,11 @@ export class ProfitAndLoss extends AccountReport {
   async setReportData(filter?: string, force?: boolean) {
     this.loading = true;
     if (force || filter !== 'hideGroupAmounts') {
-      await this._setRawData();
+      await this._setDateRanges();
+      await this._setRangeTotals();
     }
 
-    const map = this._getGroupedMap(true, 'account');
-    const rangeGroupedMap = await this._getGroupedByDateRanges(map);
+    const rangeGroupedMap = await this._getGroupedByDateRanges();
     const accountTree = await this._getAccountTree(rangeGroupedMap);
 
     for (const name of Object.keys(accountTree)) {
@@ -80,8 +80,7 @@ export class ProfitAndLoss extends AccountReport {
     if (
       incomeRoots &&
       incomeRoots.length &&
-      !expenseRoots &&
-      !expenseRoots.length
+      (!expenseRoots || !expenseRoots.length)
     ) {
       return this.getIncomeOrExpenseRows(
         incomeRoots,
@@ -150,8 +149,8 @@ export class ProfitAndLoss extends AccountReport {
 
     const totalValueMap: ValueMap = new Map();
     for (const key of totalIncome.valueMap!.keys()) {
-      const income = totalIncome.valueMap!.get(key)?.balance ?? 0;
-      const expense = totalExpense.valueMap!.get(key)?.balance ?? 0;
+      const income = totalIncome.valueMap!.get(key)?.balance ?? 0n;
+      const expense = totalExpense.valueMap!.get(key)?.balance ?? 0n;
       totalValueMap.set(key, { balance: income - expense });
     }
 

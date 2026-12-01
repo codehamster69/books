@@ -1,10 +1,18 @@
 import {
   Cashflow,
   IncomeExpense,
+  LedgerRangeTotal,
+  LedgerTotalsRange,
   TopExpenses,
   TotalCreditAndDebit,
   TotalOutstanding,
 } from 'utils/db/types';
+import {
+  DEFAULT_MONEY_SCALE,
+  sqlExactSum,
+  unitsFromParts,
+  unitsToNumber,
+} from 'utils/exactMoney';
 import { ModelNameEnum } from '../../models/types';
 import DatabaseCore from './core';
 import { BespokeFunction } from './types';
@@ -41,18 +49,31 @@ export class BespokeQueries {
       .where('rootType', 'Expense');
 
     const topExpenses = await db
-      .knex!.select({
-        total: db.knex!.raw('sum(cast(debit as real) - cast(credit as real))'),
-      })
+      .knex!.select(
+        db.knex!.raw(
+          sqlExactSum(
+            [
+              { column: 'debit', sign: 1 },
+              { column: 'credit', sign: -1 },
+            ],
+            'total'
+          )
+        )
+      )
       .select('account')
       .from('AccountingLedgerEntry')
       .where('reverted', false)
       .where('account', 'in', expenseAccounts)
       .whereBetween('date', [fromDate, toDate])
       .groupBy('account')
-      .orderBy('total', 'desc')
+      // ordering only, so a float of the exact parts is fine here
+      .orderByRaw('totalWhole + totalFrac / 1e11 desc')
       .limit(5);
-    return topExpenses as TopExpenses;
+
+    return (topExpenses as ExactRow[]).map((row) => ({
+      account: row.account as string,
+      total: exactNumber(row, 'total'),
+    })) as TopExpenses;
   }
 
   static async getTotalOutstanding(
@@ -61,13 +82,27 @@ export class BespokeQueries {
     fromDate: string,
     toDate: string
   ) {
-    return (await db.knex!(schemaName)
-      .sum({ total: 'baseGrandTotal' })
-      .sum({ outstanding: 'outstandingAmount' })
+    const row = (await db.knex!(schemaName)
+      .select(
+        db.knex!.raw(
+          [
+            sqlExactSum([{ column: 'baseGrandTotal', sign: 1 }], 'total'),
+            sqlExactSum(
+              [{ column: 'outstandingAmount', sign: 1 }],
+              'outstanding'
+            ),
+          ].join(', ')
+        )
+      )
       .where('submitted', true)
       .where('cancelled', false)
       .whereBetween('date', [fromDate, toDate])
-      .first()) as TotalOutstanding;
+      .first()) as ExactRow | undefined;
+
+    return {
+      total: row ? exactNumber(row, 'total') : 0,
+      outstanding: row ? exactNumber(row, 'outstanding') : 0,
+    } as TotalOutstanding;
   }
 
   static async getCashflow(db: DatabaseCore, fromDate: string, toDate: string) {
@@ -76,18 +111,28 @@ export class BespokeQueries {
       .where('accountType', 'in', ['Cash', 'Bank'])
       .andWhere('isGroup', false);
     const dateAsMonthYear = db.knex!.raw(`strftime('%Y-%m', ??)`, 'date');
-    return (await db.knex!('AccountingLedgerEntry')
+    const rows = (await db.knex!('AccountingLedgerEntry')
       .where('reverted', false)
-      .sum({
-        inflow: 'debit',
-        outflow: 'credit',
-      })
+      .select(
+        db.knex!.raw(
+          [
+            sqlExactSum([{ column: 'debit', sign: 1 }], 'inflow'),
+            sqlExactSum([{ column: 'credit', sign: 1 }], 'outflow'),
+          ].join(', ')
+        )
+      )
       .select({
         yearmonth: dateAsMonthYear,
       })
       .where('account', 'in', cashAndBankAccounts)
       .whereBetween('date', [fromDate, toDate])
-      .groupBy(dateAsMonthYear)) as Cashflow;
+      .groupBy(dateAsMonthYear)) as ExactRow[];
+
+    return rows.map((row) => ({
+      inflow: exactNumber(row, 'inflow'),
+      outflow: exactNumber(row, 'outflow'),
+      yearmonth: row.yearmonth as string,
+    })) as Cashflow;
   }
 
   static async getIncomeAndExpenses(
@@ -95,9 +140,24 @@ export class BespokeQueries {
     fromDate: string,
     toDate: string
   ) {
+    const creditMinusDebit = sqlExactSum(
+      [
+        { column: 'credit', sign: 1 },
+        { column: 'debit', sign: -1 },
+      ],
+      'balance'
+    );
+    const debitMinusCredit = sqlExactSum(
+      [
+        { column: 'debit', sign: 1 },
+        { column: 'credit', sign: -1 },
+      ],
+      'balance'
+    );
+
     const income = (await db.knex!.raw(
       `
-      select sum(cast(credit as real) - cast(debit as real)) as balance, strftime('%Y-%m', date) as yearmonth
+      select ${creditMinusDebit}, strftime('%Y-%m', date) as yearmonth
       from AccountingLedgerEntry
       where
         reverted = false and
@@ -109,11 +169,11 @@ export class BespokeQueries {
         )
       group by yearmonth`,
       [fromDate, toDate]
-    )) as IncomeExpense['income'];
+    )) as ExactRow[];
 
     const expense = (await db.knex!.raw(
       `
-      select sum(cast(debit as real) - cast(credit as real)) as balance, strftime('%Y-%m', date) as yearmonth
+      select ${debitMinusCredit}, strftime('%Y-%m', date) as yearmonth
       from AccountingLedgerEntry
       where
         reverted = false and
@@ -125,20 +185,82 @@ export class BespokeQueries {
         )
       group by yearmonth`,
       [fromDate, toDate]
-    )) as IncomeExpense['expense'];
+    )) as ExactRow[];
 
-    return { income, expense };
+    const toBalance = (rows: ExactRow[]) =>
+      rows.map((row) => ({
+        balance: exactNumber(row, 'balance'),
+        yearmonth: row.yearmonth as string,
+      }));
+
+    return {
+      income: toBalance(income),
+      expense: toBalance(expense),
+    } as IncomeExpense;
   }
 
   static async getTotalCreditAndDebit(db: DatabaseCore) {
-    return (await db.knex!.raw(`
-    select 
-	    account, 
-      sum(cast(credit as real)) as totalCredit, 
-      sum(cast(debit as real)) as totalDebit
-    from AccountingLedgerEntry
-    group by account
-    `)) as unknown as TotalCreditAndDebit;
+    const rows = (await db.knex!.raw(`
+      select
+        account,
+        ${sqlExactSum([{ column: 'credit', sign: 1 }], 'totalCredit')},
+        ${sqlExactSum([{ column: 'debit', sign: 1 }], 'totalDebit')}
+      from AccountingLedgerEntry
+      group by account
+    `)) as ExactRow[];
+
+    return rows.map((row) => ({
+      account: row.account as string,
+      totalCredit: exactNumber(row, 'totalCredit'),
+      totalDebit: exactNumber(row, 'totalDebit'),
+    })) as unknown as TotalCreditAndDebit;
+  }
+
+  /**
+   * Exact debit and credit totals per account for each date range, summed
+   * in SQL as integers (see utils/exactMoney.ts). Ranges are half open,
+   * [fromDate, toDate), compared as ISO strings like the report filters.
+   * Rows outside every range are left out. `bucket` is the range index.
+   */
+  static async getLedgerTotals(
+    db: DatabaseCore,
+    ranges: LedgerTotalsRange[],
+    scale: number = DEFAULT_MONEY_SCALE
+  ): Promise<LedgerRangeTotal[]> {
+    if (!ranges.length) {
+      return [];
+    }
+
+    const cases: string[] = [];
+    const bindings: string[] = [];
+    ranges.forEach((range, index) => {
+      cases.push(`when date >= ? and date < ? then ${index}`);
+      bindings.push(range.fromDate, range.toDate);
+    });
+
+    const minFrom = ranges.map((r) => r.fromDate).sort()[0];
+    const maxTo = ranges
+      .map((r) => r.toDate)
+      .sort()
+      .at(-1)!;
+
+    return (await db.knex!.raw(
+      `
+      select
+        account,
+        bucket,
+        ${sqlExactSum([{ column: 'debit', sign: 1 }], 'debit', scale)},
+        ${sqlExactSum([{ column: 'credit', sign: 1 }], 'credit', scale)}
+      from (
+        select account, debit, credit, case ${cases.join(' ')} end as bucket
+        from AccountingLedgerEntry
+        where reverted = false and date >= ? and date < ?
+      )
+      where bucket is not null
+      group by account, bucket
+      `,
+      [...bindings, minFrom, maxTo]
+    )) as LedgerRangeTotal[];
   }
 
   static async getStockQuantity(
@@ -484,4 +606,15 @@ export class BespokeQueries {
 
     return transactedAmounts;
   }
+}
+
+type ExactRow = Record<string, string | number | null>;
+
+/** Exact SQL sum to a number for charts; the only float conversion. */
+function exactNumber(row: ExactRow, alias: string): number {
+  const units = unitsFromParts(
+    row[`${alias}Whole`] as number | null,
+    row[`${alias}Frac`] as number | null
+  );
+  return unitsToNumber(units);
 }

@@ -63,6 +63,9 @@ export interface LedgerEntry {
   debit: number | null;
   credit: number | null;
   balance: number | null;
+  /** Exact amounts in units, see utils/exactMoney.ts */
+  debitUnits?: bigint;
+  creditUnits?: bigint;
   referenceType: string;
   referenceName: string;
   party: string;
@@ -73,7 +76,11 @@ export interface LedgerEntry {
 export type GroupedMap = Map<string, LedgerEntry[]>;
 
 export type DateRange = { fromDate: DateTime; toDate: DateTime };
-export type ValueMap = Map<DateRange, Record<string, number>>;
+/**
+ * Amounts are exact bigint units (value * 10^scale), see utils/exactMoney.ts.
+ * They become numbers only when a report cell is built.
+ */
+export type ValueMap = Map<DateRange, Record<string, bigint>>;
 
 export interface Account {
   name: string;
