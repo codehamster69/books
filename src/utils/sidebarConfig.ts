@@ -96,6 +96,11 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-balance',
           route: '/report/StockBalance',
         },
+        {
+          label: t`Stock Summary`,
+          name: 'stock-summary',
+          route: '/report/StockSummary',
+        },
       ],
     },
   ];
@@ -124,6 +129,11 @@ function getReportSidebar() {
         route: '/report/GeneralLedger',
       },
       {
+        label: t`Day Book`,
+        name: 'day-book',
+        route: '/report/DayBook',
+      },
+      {
         label: t`Profit And Loss`,
         name: 'profit-and-loss',
         route: '/report/ProfitAndLoss',
@@ -137,6 +147,16 @@ function getReportSidebar() {
         label: t`Trial Balance`,
         name: 'trial-balance',
         route: '/report/TrialBalance',
+      },
+      {
+        label: t`Outstanding Receivables`,
+        name: 'outstanding-receivables',
+        route: '/report/OutstandingReceivables',
+      },
+      {
+        label: t`Outstanding Payables`,
+        name: 'outstanding-payables',
+        route: '/report/OutstandingPayables',
       },
     ],
   };
