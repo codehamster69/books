@@ -341,21 +341,23 @@ test('Tally masters remove every inserted record when journal posting fails', as
   const countDocs = () =>
     Promise.all(doctypes.map((doctype) => fyo.db.count(doctype)));
   const before = await countDocs();
-  const insert = fyo.db.insert.bind(fyo.db);
-  let entries = 0;
-  fyo.db.insert = async (doctype, data) => {
-    if (doctype === 'AccountingLedgerEntry' && ++entries === 2) {
-      throw new Error('Injected posting failure');
-    }
-    return await insert(doctype, data);
-  };
+  const post = fyo.db.postLedgerEntries.bind(fyo.db);
+  fyo.db.postLedgerEntries = (type, name, rows, options) =>
+    post(
+      type,
+      name,
+      rows.map((row, index) =>
+        index === 1 ? { ...row, account: 'Nonexistent opening account' } : row
+      ),
+      options
+    );
   try {
     await importTallyMasters(fyo, readMasters());
     t.fail('expected posting failure');
   } catch (error) {
-    t.match(String(error), /Injected posting failure/);
+    t.match(String(error), /FOREIGN KEY constraint failed/);
   } finally {
-    fyo.db.insert = insert;
+    fyo.db.postLedgerEntries = post;
   }
   t.deepEqual(await countDocs(), before);
   const retry = await importTallyMasters(fyo, readMasters());

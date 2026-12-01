@@ -1,3 +1,8 @@
+import type { LedgerIntegrityIssue } from 'backend/database/ledgerIntegrity';
+import type { PostedLedgerEntries } from 'backend/database/postLedgerEntries';
+import { DEFAULT_USER } from 'fyo/utils/consts';
+import { ModelNameEnum } from 'models/types';
+import { DEFAULT_MONEY_SCALE } from 'utils/exactMoney';
 import { SingleValue } from 'backend/database/types';
 import { Fyo } from 'fyo';
 import { DatabaseDemux } from 'fyo/demux/db';
@@ -314,6 +319,46 @@ export class DatabaseHandler extends DatabaseBase {
     return (await this.#demux.callBespoke(
       'getTotalCreditAndDebit'
     )) as TotalCreditAndDebit[];
+  }
+
+  async getLedgerIntegrityIssues(): Promise<LedgerIntegrityIssue[]> {
+    return (await this.#demux.callBespoke(
+      'getLedgerIntegrityIssues',
+      this.ledgerMoneyScale
+    )) as LedgerIntegrityIssue[];
+  }
+
+  private get ledgerMoneyScale() {
+    return Math.max(DEFAULT_MONEY_SCALE, this.#fyo.pesa(0).internal.precision);
+  }
+
+  async postLedgerEntries(
+    referenceType: string,
+    referenceName: string,
+    entries: DocValueMap[],
+    { reverse }: { reverse: boolean }
+  ) {
+    const ledger = ModelNameEnum.AccountingLedgerEntry;
+    const rows = this.converter.toRawValueMap(ledger, entries);
+    const { inserted, reverted } = (await this.#demux.callBespoke(
+      'postLedgerEntries',
+      referenceType,
+      referenceName,
+      rows,
+      {
+        reverse,
+        user: this.#fyo.auth.session.user || DEFAULT_USER,
+        scale: this.ledgerMoneyScale,
+      }
+    )) as PostedLedgerEntries;
+
+    for (const name of reverted) {
+      this.#fyo.doc.removeFromCache(ledger, name);
+    }
+    for (const name of [...reverted, ...inserted]) {
+      this.#fyo.doc.observer.trigger(`sync:${ledger}`, name);
+    }
+    return inserted;
   }
 
   async getGeneralLedgerPage(options: LedgerPageOptions): Promise<LedgerPage> {
