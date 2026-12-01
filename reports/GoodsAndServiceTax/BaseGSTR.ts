@@ -8,9 +8,19 @@ import { codeStateMap } from 'regional/in';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
-import { isNumeric } from 'src/utils';
 import getGSTRExportActions from './gstExporter';
 import { GSTRRow, GSTRType, TransferType, TransferTypeEnum } from './types';
+
+function getStateName(value: unknown): string {
+  if (typeof value !== 'string') {
+    return '';
+  }
+
+  return (
+    codeStateMap[value] ??
+    (Object.values(codeStateMap).includes(value) ? value : '')
+  );
+}
 
 export abstract class BaseGSTR extends Report {
   place?: string;
@@ -61,7 +71,9 @@ export abstract class BaseGSTR extends Report {
       const reportRow: ReportRow = { cells: [] };
 
       for (const { fieldname, fieldtype, width } of this.columns) {
-        const align = isNumeric(fieldtype) ? 'right' : 'left';
+        const align = ['Currency', 'Int', 'Float'].includes(fieldtype)
+          ? 'right'
+          : 'left';
 
         const rawValue = row[fieldname as keyof GSTRRow];
         let value = '';
@@ -151,24 +163,21 @@ export abstract class BaseGSTR extends Report {
 
     const party = (await this.fyo.doc.getDoc('Party', entry.party)) as Party;
 
-    let place = '';
-    if (party.address) {
-      const pos = (await this.fyo.getValue(
-        ModelNameEnum.Address,
-        party.address as string,
-        'pos'
-      )) as string | undefined;
-
-      place = pos ?? '';
-    } else if (party.gstin) {
-      const code = party.gstin.slice(0, 2);
-      place = codeStateMap[code] ?? '';
+    const companyState = getStateName(gstin?.slice(0, 2));
+    let place = getStateName(entry.placeOfSupply) || getStateName(entry.pos);
+    const address = (entry.billingAddress || party.address) as
+      | string
+      | undefined;
+    if (!place && address) {
+      place =
+        getStateName(
+          await this.fyo.getValue(ModelNameEnum.Address, address, 'pos')
+        ) ||
+        getStateName(
+          await this.fyo.getValue(ModelNameEnum.Address, address, 'state')
+        );
     }
-
-    let inState = false;
-    if (gstin) {
-      inState = codeStateMap[gstin.slice(0, 2)] === place;
-    }
+    place ||= getStateName(party.gstin?.slice(0, 2)) || companyState;
 
     const gstrRow: GSTRRow = {
       gstin: party.gstin ?? '',
@@ -177,15 +186,11 @@ export abstract class BaseGSTR extends Report {
       invDate: entry.date!,
       rate: 0,
       reverseCharge: !party.gstin ? 'Y' : 'N',
-      inState,
+      inState: !!companyState && companyState === place,
       place,
       invAmt: entry.grandTotal?.float ?? 0,
       taxVal: entry.netTotal?.float ?? 0,
     };
-
-    for (const tax of entry.taxes ?? []) {
-      gstrRow.rate += tax.rate ?? 0;
-    }
 
     this.setTaxValuesOnGSTRRow(entry, gstrRow);
     return gstrRow;
@@ -193,26 +198,29 @@ export abstract class BaseGSTR extends Report {
 
   setTaxValuesOnGSTRRow(entry: Invoice, gstrRow: GSTRRow) {
     for (const tax of entry.taxes ?? []) {
-      const rate = tax.rate ?? 0;
-      gstrRow.rate += rate;
-      const taxAmt = entry.netTotal!.percent(rate).float;
-
       switch (tax.account) {
-        case 'IGST': {
-          gstrRow.igstAmt = taxAmt;
-          gstrRow.inState = false;
-        }
+        case 'IGST':
+          gstrRow.igstAmt = tax.amount?.float;
+          break;
         case 'CGST':
-          gstrRow.cgstAmt = taxAmt;
+          gstrRow.cgstAmt = tax.amount?.float;
+          break;
         case 'SGST':
-          gstrRow.sgstAmt = taxAmt;
+          gstrRow.sgstAmt = tax.amount?.float;
+          break;
         case 'Nil Rated':
           gstrRow.nilRated = true;
+          continue;
         case 'Exempt':
           gstrRow.exempt = true;
+          continue;
         case 'Non GST':
           gstrRow.nonGST = true;
+          continue;
+        default:
+          continue;
       }
+      gstrRow.rate += tax.rate ?? 0;
     }
   }
 
