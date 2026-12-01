@@ -5,22 +5,12 @@ import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { Party } from 'models/regionalModels/in/Party';
 import { ModelNameEnum } from 'models/types';
 import { codeStateMap } from 'regional/in';
+import { resolveStateName } from 'regional/in/gst-rules';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
 import getGSTRExportActions from './gstExporter';
 import { GSTRRow, GSTRType, TransferType, TransferTypeEnum } from './types';
-
-function getStateName(value: unknown): string {
-  if (typeof value !== 'string') {
-    return '';
-  }
-
-  return (
-    codeStateMap[value] ??
-    (Object.values(codeStateMap).includes(value) ? value : '')
-  );
-}
 
 export abstract class BaseGSTR extends Report {
   place?: string;
@@ -163,21 +153,22 @@ export abstract class BaseGSTR extends Report {
 
     const party = (await this.fyo.doc.getDoc('Party', entry.party)) as Party;
 
-    const companyState = getStateName(gstin?.slice(0, 2));
-    let place = getStateName(entry.placeOfSupply) || getStateName(entry.pos);
+    const companyState = resolveStateName(gstin?.slice(0, 2));
+    let place =
+      resolveStateName(entry.placeOfSupply) || resolveStateName(entry.pos);
     const address = (entry.billingAddress || party.address) as
       | string
       | undefined;
     if (!place && address) {
       place =
-        getStateName(
+        resolveStateName(
           await this.fyo.getValue(ModelNameEnum.Address, address, 'pos')
         ) ||
-        getStateName(
+        resolveStateName(
           await this.fyo.getValue(ModelNameEnum.Address, address, 'state')
         );
     }
-    place ||= getStateName(party.gstin?.slice(0, 2)) || companyState;
+    place ||= resolveStateName(party.gstin?.slice(0, 2)) || companyState;
 
     const gstrRow: GSTRRow = {
       gstin: party.gstin ?? '',

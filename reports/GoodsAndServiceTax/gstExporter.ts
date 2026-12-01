@@ -3,6 +3,7 @@ import { Verb } from 'fyo/telemetry/types';
 import { DateTime } from 'luxon';
 import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
+import { Money } from 'pesa';
 import { codeStateMap } from 'regional/in';
 import { ExportExtention } from 'reports/types';
 import { invertMap } from 'utils';
@@ -173,17 +174,55 @@ export async function getGstrJsonData(report: BaseGSTR): Promise<string> {
   return JSON.stringify(gstData);
 }
 
+const gstAccounts = ['CGST', 'SGST', 'IGST'] as const;
+type GstAccount = typeof gstAccounts[number];
+type RateGroup = Record<GstAccount, Money> & { taxable: Money; rate: number };
+
+// Allocate the recorded total by weight. Cumulative shares keep the rounding
+// remainder in the last contributing group, including when exempt lines follow.
+function allocateTotal(
+  total: Money,
+  weights: Money[],
+  invoiceName: string
+): Money[] {
+  const zero = total.sub(total);
+  const sum = weights.reduce((sum, weight) => sum.add(weight), zero);
+  if (sum.eq(total)) {
+    return weights;
+  }
+  if (total.isZero()) {
+    return weights.map(() => zero);
+  }
+  if (sum.isZero()) {
+    throw new Error(
+      `Cannot allocate ${total.toString()} on invoice ${invoiceName}: the matching line amounts sum to zero.`
+    );
+  }
+
+  let weightSoFar = zero;
+  let allocated = zero;
+  return weights.map((weight) => {
+    weightSoFar = weightSoFar.add(weight);
+    const cumulative = weightSoFar.eq(sum)
+      ? total
+      : total.mul(weightSoFar).div(sum).clip();
+    const share = cumulative.sub(allocated);
+    allocated = cumulative;
+    return share;
+  });
+}
+
 async function getInvoiceItems(
   report: BaseGSTR,
-  invoiceName: string,
-  inCompanyCurrency = true
-) {
+  invoiceName: string
+): Promise<B2BItmRecord[]> {
   const invoice = (await report.fyo.doc.getDoc(
     report.schemaName,
     invoiceName
   )) as Invoice;
-  const items: B2BItmRecord[] = [];
-  for (const [index, item] of (invoice.items ?? []).entries()) {
+  const zero = report.fyo.pesa(0);
+  const byRate = new Map<number, RateGroup>();
+  for (const item of invoice.items ?? []) {
     const rates = { CGST: 0, SGST: 0, IGST: 0 };
     if (item.tax) {
       const tax = await invoice.getTax(item.tax);
@@ -194,23 +233,62 @@ async function getInvoiceItems(
       }
     }
 
-    const amount = (item.amount ?? report.fyo.pesa(0)).mul(
-      inCompanyCurrency ? invoice.exchangeRate ?? 1 : 1
+    const rate = rates.CGST + rates.SGST + rates.IGST;
+    const group = byRate.get(rate) ?? {
+      rate,
+      taxable: zero,
+      CGST: zero,
+      SGST: zero,
+      IGST: zero,
+    };
+    const amount = invoice.getItemTaxableAmount(item);
+    group.taxable = group.taxable.add(amount);
+    for (const account of gstAccounts) {
+      group[account] = group[account].add(amount.percent(rates[account]));
+    }
+    byRate.set(rate, group);
+  }
+
+  const groups = Array.from(byRate.values());
+  const bases = groups.map((group) => group.taxable);
+  const discount = invoice.discountAfterTax
+    ? zero
+    : invoice.getInvoiceDiscountAmount();
+  const discounts = allocateTotal(
+    invoice.isReturn ? discount.abs().neg() : discount,
+    bases,
+    invoiceName
+  );
+
+  // Use the invoice currency for both the taxable values and the posted tax
+  // totals. The latter can differ from tax calculated on the discounted base.
+  for (const account of gstAccounts) {
+    const posted = (invoice.taxes ?? []).reduce(
+      (sum, tax) =>
+        tax.account === account ? sum.add(tax.amount ?? zero) : sum,
+      zero
     );
-    items.push({
-      num: index + 1,
-      itm_det: {
-        txval: amount.float,
-        rt: rates.CGST + rates.SGST + rates.IGST,
-        csamt: 0,
-        camt: amount.percent(rates.CGST).float,
-        samt: amount.percent(rates.SGST).float,
-        iamt: amount.percent(rates.IGST).float,
-      },
+    const amounts = allocateTotal(
+      posted,
+      groups.map((group) => group[account]),
+      invoiceName
+    );
+    groups.forEach((group, index) => {
+      group[account] = amounts[index];
     });
   }
 
-  return items;
+  return groups.map((group, index) => ({
+    num: index + 1,
+    itm_det: {
+      rt: group.rate,
+      txval: group.taxable.sub(discounts[index]).float,
+      camt: group.CGST.float,
+      samt: group.SGST.float,
+      iamt: group.IGST.float,
+      csamt: 0,
+    },
+  }));
 }
 
 export async function getGstrCsvData(report: BaseGSTR) {
@@ -225,37 +303,22 @@ async function getRowsByTaxRate(report: BaseGSTR) {
     ? await report.getGstrRows()
     : report.gstrRows ?? [];
   const rows: GSTRRow[] = [];
-  const add = (total: number | undefined, amount: number) =>
-    report.fyo.pesa(total ?? 0).add(amount).float;
-
   for (const row of invoiceRows) {
-    const items = await getInvoiceItems(report, row.invNo, false);
-    const rate = items[0]?.itm_det.rt ?? 0;
-    if (items.every(({ itm_det }) => itm_det.rt === rate)) {
-      rows.push({ ...row, rate });
+    const items = await getInvoiceItems(report, row.invNo);
+    if (!items.length) {
+      rows.push(row);
       continue;
     }
-
-    const byRate = new Map<number, GSTRRow>();
     for (const { itm_det } of items) {
-      let group = byRate.get(itm_det.rt);
-      if (!group) {
-        group = {
-          ...row,
-          rate: itm_det.rt,
-          taxVal: 0,
-          igstAmt: 0,
-          cgstAmt: 0,
-          sgstAmt: 0,
-        };
-        byRate.set(group.rate, group);
-      }
-      group.taxVal = add(group.taxVal, itm_det.txval);
-      group.igstAmt = add(group.igstAmt, itm_det.iamt);
-      group.cgstAmt = add(group.cgstAmt, itm_det.camt);
-      group.sgstAmt = add(group.sgstAmt, itm_det.samt);
+      rows.push({
+        ...row,
+        rate: itm_det.rt,
+        taxVal: itm_det.txval,
+        igstAmt: itm_det.iamt,
+        cgstAmt: itm_det.camt,
+        sgstAmt: itm_det.samt,
+      });
     }
-    rows.push(...byRate.values());
   }
   return nilRated ? report.filterGstrRows(rows) : rows;
 }

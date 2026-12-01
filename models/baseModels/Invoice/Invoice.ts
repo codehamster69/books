@@ -417,43 +417,37 @@ export abstract class Invoice extends Transactional {
     return safeParseFloat(exchangeRate.toFixed(2));
   }
 
+  /** Line amount used to compute tax, before any invoice-level discount. */
+  getItemTaxableAmount(item: InvoiceItem): Money {
+    const amount = item.amount ?? this.fyo.pesa(0);
+    const signedAmount =
+      this.isReturn && amount.isPositive() ? amount.neg() : amount;
+    if (this.discountAfterTax) {
+      return signedAmount;
+    }
+
+    const discount = this.getDiscountAmount(item);
+    return this.isReturn
+      ? signedAmount.add(discount.abs())
+      : signedAmount.sub(discount);
+  }
+
   async getTaxItems(): Promise<InvoiceTaxItem[]> {
     const taxItems: InvoiceTaxItem[] = [];
     for (const item of this.items ?? []) {
-      if (!item.tax) {
+      if (!item.tax || this.discountAfterTax) {
         continue;
       }
 
       const tax = await this.getTax(item.tax);
+      const amount = this.getItemTaxableAmount(item);
       for (const details of (tax.details ?? []) as TaxDetail[]) {
-        let amount = item.amount!;
-
-        if (this.isReturn && amount.isPositive()) {
-          amount = amount.neg();
-        }
-
-        if (!this.discountAfterTax) {
-          let itemDiscountAmount = this.getDiscountAmount(item);
-
-          if (this.isReturn && itemDiscountAmount.isNegative()) {
-            itemDiscountAmount = itemDiscountAmount.abs();
-          }
-
-          if (this.isReturn) {
-            amount = amount.add(itemDiscountAmount);
-          } else {
-            amount = amount.sub(itemDiscountAmount);
-          }
-
-          const taxItem: InvoiceTaxItem = {
-            details,
-            exchangeRate: this.exchangeRate ?? 1,
-            fullAmount: amount,
-            taxAmount: amount.mul(details.rate / 100),
-          };
-
-          taxItems.push(taxItem);
-        }
+        taxItems.push({
+          details,
+          exchangeRate: this.exchangeRate ?? 1,
+          fullAmount: amount,
+          taxAmount: amount.mul(details.rate / 100),
+        });
       }
     }
 

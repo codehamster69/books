@@ -37,6 +37,13 @@ export function getStateCode(name: string): string | undefined {
   );
 }
 
+export function resolveStateName(value: unknown): string {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  return getStateName(getStateCode(value) ?? value) ?? '';
+}
+
 const datePattern = new RegExp(rateSchema.$defs.date.pattern);
 
 function isDate(value: unknown): value is string {
