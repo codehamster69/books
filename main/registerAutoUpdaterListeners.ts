@@ -1,3 +1,4 @@
+import databaseManager from 'backend/database/manager';
 import { app, dialog } from 'electron';
 import { autoUpdater, UpdateInfo } from 'electron-updater';
 import { emitMainProcessError } from '../backend/helpers';
@@ -61,6 +62,7 @@ export default function registerAutoUpdaterListeners(main: Main) {
       return;
     }
 
+    await databaseManager.call('close').catch(emitMainProcessError);
     autoUpdater.quitAndInstall();
   });
 }

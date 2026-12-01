@@ -39,6 +39,10 @@ export enum IPC_ACTIONS {
   // Database messages
   DB_CREATE = 'db-create',
   DB_CONNECT = 'db-connect',
+  LIST_BACKUPS = 'list-backups',
+  BACK_UP_NOW = 'back-up-now',
+  RESTORE_BACKUP = 'restore-backup',
+  OPEN_BACKUP_FOLDER = 'open-backup-folder',
   DB_CALL = 'db-call',
   DB_BESPOKE = 'db-bespoke',
   DB_SCHEMA = 'db-schema',
