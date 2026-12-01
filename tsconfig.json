@@ -49,7 +49,8 @@
     "utils/**/*.ts",
     "tests/**/*.ts",
     "dummy/**/*.ts",
-    "jobs/**/*.ts"
+    "jobs/**/*.ts",
+    "importers/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }
