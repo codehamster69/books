@@ -26,6 +26,11 @@ export function getGeneralLedgerPage(
     throw new Error('Invalid General Ledger page');
   }
 
+  // groupBy becomes a column name in SQL, so only allow known columns
+  if (!['none', 'account', 'party', 'referenceName'].includes(groupBy)) {
+    throw new Error(`Invalid General Ledger grouping ${String(groupBy)}`);
+  }
+
   return db.knex!.transaction(async (trx) => {
     const filtered = trx('AccountingLedgerEntry');
     db.applyFiltersToBuilder(filtered, filters);

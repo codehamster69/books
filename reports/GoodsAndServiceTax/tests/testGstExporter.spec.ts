@@ -370,38 +370,89 @@ test('GSTR-1 and GSTR-2 match document calculations for 50 varied invoices witho
       const item = i % 2 ? 'Pen' : 'Paper';
       const gstRate = i % 2 ? 18 : 5;
       const isReturn = i > 0 && i % 7 === 0;
-      const unitRate = fyo.pesa(`${20+i}.47`);
+      const unitRate = fyo.pesa(`${20 + i}.47`);
       const quantity = isReturn ? -2 : 2;
       const amount = unitRate.mul(quantity);
       const tax = amount.percent(gstRate / 2).clip();
       const party = i % 3 ? 'Karnataka customer' : 'Chattisgarh customer';
 
-      const fixture = fyo.doc.getNewDoc(report.schemaName, {
-        name, party, numberSeries: report.gstrType === 'GSTR-1' ? 'SINV-' : 'PINV-',
-        account: report.gstrType === 'GSTR-1' ? 'Debtors' : 'Creditors',
-        created: '2026-06-15', modified: '2026-06-15', createdBy: 'test', modifiedBy: 'test',
-        submitted: true, cancelled: false, date: '2026-06-15',
-        returnAgainst: isReturn ? `${report.schemaName}-sample-0` : null, discountAfterTax: i % 3 === 1, setDiscountAmount: i % 2 === 1,
-        discountAmount: '0.31', discountPercent: 3.7,
-        netTotal: amount, grandTotal: amount.add(tax).add(tax),
-        items: [{item, rate: unitRate, quantity, amount, transferQuantity: quantity, unitConversionFactor: 1, account: 'Sales',
-          tax: i % 2 ? template : 'GST-5', setItemDiscountAmount: i % 3 === 0,
-          itemDiscountAmount: '0.13', itemDiscountPercent: 6.5 }],
-        taxes: ['CGST', 'SGST'].map(account => ({account, rate: gstRate / 2, amount: tax})),
-      }, false);
+      const fixture = fyo.doc.getNewDoc(
+        report.schemaName,
+        {
+          name,
+          party,
+          numberSeries: report.gstrType === 'GSTR-1' ? 'SINV-' : 'PINV-',
+          account: report.gstrType === 'GSTR-1' ? 'Debtors' : 'Creditors',
+          created: '2026-06-15',
+          modified: '2026-06-15',
+          createdBy: 'test',
+          modifiedBy: 'test',
+          submitted: true,
+          cancelled: false,
+          date: '2026-06-15',
+          returnAgainst: isReturn ? `${report.schemaName}-sample-0` : null,
+          discountAfterTax: i % 3 === 1,
+          setDiscountAmount: i % 2 === 1,
+          discountAmount: '0.31',
+          discountPercent: 3.7,
+          netTotal: amount,
+          grandTotal: amount.add(tax).add(tax),
+          items: [
+            {
+              item,
+              rate: unitRate,
+              quantity,
+              amount,
+              transferQuantity: quantity,
+              unitConversionFactor: 1,
+              account: 'Sales',
+              tax: i % 2 ? template : 'GST-5',
+              setItemDiscountAmount: i % 3 === 0,
+              itemDiscountAmount: '0.13',
+              itemDiscountPercent: 6.5,
+            },
+          ],
+          taxes: ['CGST', 'SGST'].map((account) => ({
+            account,
+            rate: gstRate / 2,
+            amount: tax,
+          })),
+        },
+        false
+      );
       await fyo.db.insert(report.schemaName, fixture.getValidDict(false, true));
       // Independent oracle: load the saved document and its computed fields.
-      const invoice = await fyo.doc.getDoc(report.schemaName, name) as Invoice;
+      const invoice = (await fyo.doc.getDoc(
+        report.schemaName,
+        name
+      )) as Invoice;
       const line = invoice.items![0];
-      const discount = invoice.discountAfterTax ? zero : invoice.getInvoiceDiscountAmount();
-      const taxable = invoice.getItemTaxableAmount(line).sub(isReturn ? discount.abs().neg() : discount);
+      const discount = invoice.discountAfterTax
+        ? zero
+        : invoice.getInvoiceDiscountAmount();
+      const taxable = invoice
+        .getItemTaxableAmount(line)
+        .sub(isReturn ? discount.abs().neg() : discount);
       const [cgst, sgst] = invoice.taxes!;
-      expectedItems.set(name, [gstRate, taxable.float, cgst.amount!.float, sgst.amount!.float]);
+      expectedItems.set(name, [
+        gstRate,
+        taxable.float,
+        cgst.amount!.float,
+        sgst.amount!.float,
+      ]);
       expectedRows.push({
-        gstin: customerGstin, partyName: party, invNo: name, invDate: invoice.date!,
-        place: i % 3 ? 'Karnataka' : 'Chhattisgarh', inState: false, reverseCharge: 'N',
-        invAmt: invoice.grandTotal!.float, taxVal: invoice.netTotal!.float,
-        rate: cgst.rate! + sgst.rate!, cgstAmt: cgst.amount!.float, sgstAmt: sgst.amount!.float,
+        gstin: customerGstin,
+        partyName: party,
+        invNo: name,
+        invDate: invoice.date!,
+        place: i % 3 ? 'Karnataka' : 'Chhattisgarh',
+        inState: false,
+        reverseCharge: 'N',
+        invAmt: invoice.grandTotal!.float,
+        taxVal: invoice.netTotal!.float,
+        rate: cgst.rate! + sgst.rate!,
+        cgstAmt: cgst.amount!.float,
+        sgstAmt: sgst.amount!.float,
       });
       fyo.doc.removeFromCache(report.schemaName, name);
     }
@@ -415,13 +466,25 @@ test('GSTR-1 and GSTR-2 match document calculations for 50 varied invoices witho
       b2b: { ctin: string; inv: ExportedInvoice[] }[];
     };
     fyo.db.observer.off(`get:${report.schemaName}`, countRead);
-    t.equal(documentReads, 0, 'report and export avoid individual invoice reads');
-    const byInvoice = (a: GSTRRow,b: GSTRRow) => a.invNo.localeCompare(b.invNo);
-    t.deepEqual(report.gstrRows!.slice().sort(byInvoice), expectedRows.sort(byInvoice),
-      'summary row fields equal the saved invoice and posted taxes');
+    t.equal(
+      documentReads,
+      0,
+      'report and export avoid individual invoice reads'
+    );
+    const byInvoice = (a: GSTRRow, b: GSTRRow) =>
+      a.invNo.localeCompare(b.invNo);
+    t.deepEqual(
+      report.gstrRows!.slice().sort(byInvoice),
+      expectedRows.sort(byInvoice),
+      'summary row fields equal the saved invoice and posted taxes'
+    );
     t.equal(b2b[0].inv.length, expectedItems.size);
-    for (const {inum,itms} of b2b[0].inv) {
-      t.deepEqual(itms.map(({itm_det: d}) => [d.rt,d.txval,d.camt,d.samt]), [expectedItems.get(inum)], inum);
+    for (const { inum, itms } of b2b[0].inv) {
+      t.deepEqual(
+        itms.map(({ itm_det: d }) => [d.rt, d.txval, d.camt, d.samt]),
+        [expectedItems.get(inum)],
+        inum
+      );
     }
   }
 });

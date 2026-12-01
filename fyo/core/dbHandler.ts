@@ -32,9 +32,6 @@ import { ReturnDocItem } from 'models/inventory/types';
 import { Money } from 'pesa';
 import type { LedgerPage, LedgerPageOptions } from 'reports/types';
 
-import type { GstInvoice } from 'reports/GoodsAndServiceTax/types';
-import type { ModelNameEnum } from 'models/types';
-
 type FieldMap = Record<string, Record<string, Field>>;
 
 export class DatabaseHandler extends DatabaseBase {
@@ -259,19 +256,6 @@ export class DatabaseHandler extends DatabaseBase {
    *
    * The query logic for these is in backend/database/bespoke.ts
    */
-
-  async getGstInvoices(
-    schemaName: ModelNameEnum.SalesInvoice | ModelNameEnum.PurchaseInvoice,
-    fromDate?: string,
-    toDate?: string
-  ): Promise<GstInvoice[]> {
-    return (await this.#demux.callBespoke(
-      'getGstInvoices',
-      schemaName,
-      fromDate,
-      toDate
-    )) as GstInvoice[];
-  }
 
   async getLastInserted(schemaName: string): Promise<number> {
     if (this.schemaMap[schemaName]?.naming !== 'autoincrement') {

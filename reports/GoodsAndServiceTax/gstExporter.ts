@@ -216,10 +216,10 @@ async function getInvoiceItems(
   report: BaseGSTR,
   invoiceName: string
 ): Promise<B2BItmRecord[]> {
-  const invoice = (await report.fyo.doc.getDoc(
-    report.schemaName,
-    invoiceName
-  )) as Invoice;
+  // Bulk-loaded with the report rows; fall back for callers outside it
+  const invoice =
+    report.getInvoiceDoc(invoiceName) ??
+    ((await report.fyo.doc.getDoc(report.schemaName, invoiceName)) as Invoice);
   const zero = report.fyo.pesa(0);
   const byRate = new Map<number, RateGroup>();
   for (const item of invoice.items ?? []) {

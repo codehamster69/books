@@ -1,8 +1,8 @@
 import { t } from 'fyo';
+import { DocValueMap } from 'fyo/core/types';
 import { Action } from 'fyo/model/types';
 import { DateTime } from 'luxon';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
-import { Party } from 'models/regionalModels/in/Party';
 import { ModelNameEnum } from 'models/types';
 import { codeStateMap } from 'regional/in';
 import { resolveStateName } from 'regional/in/gst-rules';
@@ -116,7 +116,21 @@ export abstract class BaseGSTR extends Report {
     return () => true;
   }
 
-  async getEntries() {
+  /**
+   * Invoices in the date range, loaded in bulk: one query for the invoices,
+   * one per child table (in chunks), one for parties and one for addresses,
+   * instead of several queries per invoice. Docs are built the way
+   * Doc.load builds them, so model logic (discounts, returns) is unchanged.
+   */
+  _invoiceDocs: Map<string, Invoice> = new Map();
+  _partyMap: Map<string, { gstin?: string; address?: string }> = new Map();
+  _addressMap: Map<string, { pos?: string; state?: string }> = new Map();
+
+  getInvoiceDoc(name: string): Invoice | undefined {
+    return this._invoiceDocs.get(name);
+  }
+
+  async loadInvoiceDocs(): Promise<Invoice[]> {
     const date: string[] = [];
     if (this.toDate) {
       date.push('<=', this.toDate);
@@ -126,32 +140,129 @@ export abstract class BaseGSTR extends Report {
       date.push('>=', this.fromDate);
     }
 
-    return (await this.fyo.db.getAllRaw(this.schemaName, {
+    const schema = this.fyo.schemaMap[this.schemaName]!;
+    const tableFields = schema.fields.filter(
+      (f) => f.fieldtype === 'Table'
+    ) as (typeof schema.fields[number] & { target: string })[];
+    const fields = schema.fields
+      .filter((f) => !f.computed && f.fieldtype !== 'Table')
+      .map((f) => f.fieldname);
+
+    const raws = await this.fyo.db.getAllRaw(this.schemaName, {
+      fields,
       filters: { date, submitted: true, cancelled: false },
-    })) as { name: string }[];
+    });
+    const names = raws.map((r) => r.name as string);
+    const byName = new Map(raws.map((r) => [r.name as string, r]));
+
+    for (const field of tableFields) {
+      for (const raw of raws) {
+        raw[field.fieldname] = [] as unknown as string;
+      }
+
+      for (const chunk of chunked(names, 500)) {
+        const children = await this.fyo.db.getAllRaw(field.target, {
+          fields: ['*'],
+          filters: { parent: ['in', chunk] },
+          orderBy: 'idx',
+          order: 'asc',
+        });
+
+        for (const child of children) {
+          const parent = byName.get(child.parent as string);
+          (parent?.[field.fieldname] as unknown as unknown[])?.push(child);
+        }
+      }
+    }
+
+    await this._loadPartiesAndAddresses(
+      raws.map((r) => r.party as string),
+      raws.map((r) => r.billingAddress as string | undefined)
+    );
+
+    this._invoiceDocs = new Map();
+    const docs: Invoice[] = [];
+    for (const raw of raws) {
+      const data = this.fyo.db.converter.toDocValueMap(
+        this.schemaName,
+        raw
+      ) as DocValueMap;
+      const doc = this.fyo.doc.getNewDoc(this.schemaName, {}, false) as Invoice;
+      await doc._syncValues(data);
+      this._invoiceDocs.set(doc.name!, doc);
+      docs.push(doc);
+    }
+
+    return docs;
+  }
+
+  async _loadPartiesAndAddresses(
+    partyNames: string[],
+    billingAddresses: (string | undefined)[]
+  ) {
+    this._partyMap = new Map();
+    this._addressMap = new Map();
+    const unique = [...new Set(partyNames.filter(Boolean))];
+    for (const chunk of chunked(unique, 500)) {
+      const parties = await this.fyo.db.getAllRaw(ModelNameEnum.Party, {
+        fields: ['name', 'gstin', 'address'],
+        filters: { name: ['in', chunk] },
+      });
+      for (const p of parties) {
+        this._partyMap.set(p.name as string, {
+          gstin: (p.gstin as string) || undefined,
+          address: (p.address as string) || undefined,
+        });
+      }
+    }
+
+    const addressNames = new Set<string>();
+    for (const p of this._partyMap.values()) {
+      if (p.address) {
+        addressNames.add(p.address);
+      }
+    }
+    for (const address of billingAddresses) {
+      if (address) {
+        addressNames.add(address);
+      }
+    }
+    await this._loadAddresses([...addressNames]);
+  }
+
+  async _loadAddresses(names: string[]) {
+    const fields = ['name', 'pos', 'state'].filter((f) =>
+      this.fyo.schemaMap[ModelNameEnum.Address]?.fields.some(
+        (field) => field.fieldname === f
+      )
+    );
+    for (const chunk of chunked(names, 500)) {
+      const rows = await this.fyo.db.getAllRaw(ModelNameEnum.Address, {
+        fields,
+        filters: { name: ['in', chunk] },
+      });
+      for (const a of rows) {
+        this._addressMap.set(a.name as string, {
+          pos: (a.pos as string) || undefined,
+          state: (a.state as string) || undefined,
+        });
+      }
+    }
   }
 
   async getGstrRows(): Promise<GSTRRow[]> {
-    const entries = await this.getEntries();
-    const gstrRows: GSTRRow[] = [];
-    for (const entry of entries) {
-      const gstrRow = await this.getGstrRow(entry.name);
-      gstrRows.push(gstrRow);
-    }
-    return gstrRows;
-  }
+    const docs = await this.loadInvoiceDocs();
 
-  async getGstrRow(entryName: string): Promise<GSTRRow> {
-    const entry = (await this.fyo.doc.getDoc(
-      this.schemaName,
-      entryName
-    )) as Invoice;
     const gstin = (await this.fyo.getValue(
       ModelNameEnum.AccountingSettings,
       'gstin'
     )) as string | null;
 
-    const party = (await this.fyo.doc.getDoc('Party', entry.party)) as Party;
+    return docs.map((entry) => this.getGstrRowFromDoc(entry, gstin));
+  }
+
+  getGstrRowFromDoc(entry: Invoice, gstin: string | null): GSTRRow {
+    const party = this._partyMap.get(entry.party!) ?? {};
 
     const companyState = resolveStateName(gstin?.slice(0, 2));
     let place =
@@ -160,13 +271,8 @@ export abstract class BaseGSTR extends Report {
       | string
       | undefined;
     if (!place && address) {
-      place =
-        resolveStateName(
-          await this.fyo.getValue(ModelNameEnum.Address, address, 'pos')
-        ) ||
-        resolveStateName(
-          await this.fyo.getValue(ModelNameEnum.Address, address, 'state')
-        );
+      const values = this._addressMap.get(address);
+      place = resolveStateName(values?.pos) || resolveStateName(values?.state);
     }
     place ||= resolveStateName(party.gstin?.slice(0, 2)) || companyState;
 
@@ -347,4 +453,12 @@ export abstract class BaseGSTR extends Report {
   getActions(): Action[] {
     return getGSTRExportActions(this);
   }
+}
+
+function chunked<T>(list: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < list.length; i += size) {
+    chunks.push(list.slice(i, i + size));
+  }
+  return chunks;
 }

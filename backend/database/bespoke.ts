@@ -21,10 +21,7 @@ import { safeParseFloat } from 'utils/index';
 
 import { getGeneralLedgerPage } from './generalLedger';
 
-import { getGstInvoices } from './gst';
-
 export class BespokeQueries {
-  static getGstInvoices = getGstInvoices;
   [key: string]: BespokeFunction;
 
   static getGeneralLedgerPage = getGeneralLedgerPage;
