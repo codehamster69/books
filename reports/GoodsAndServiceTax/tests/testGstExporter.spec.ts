@@ -221,6 +221,25 @@ test('taxable values respect the timing of invoice discounts', async (t) => {
   checkPostedTaxes(t, source, invoice);
 });
 
+test('B2B export keeps the full GST base and tax with an after-tax invoice discount', async (t) => {
+  const source = await submitInvoice('After-tax discount sale', undefined, {
+    items: [{ item: 'Pen', rate: 1000, quantity: 1, tax: 'GST-18' }],
+    discountAfterTax: true,
+    discountPercent: 10,
+  });
+  const { invoice } = await exportInvoice(source);
+  t.deepEqual(
+    invoice.itms.map(({ itm_det: { txval, camt, samt, iamt } }) => ({
+      txval,
+      camt,
+      samt,
+      iamt,
+    })),
+    [{ txval: 1000, camt: 90, samt: 90, iamt: 0 }]
+  );
+  checkPostedTaxes(t, source, invoice);
+});
+
 test('B2CL groups repeated IGST rates on a large interstate invoice', async (t) => {
   const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
   await settings.set('gstin', customerGstin);

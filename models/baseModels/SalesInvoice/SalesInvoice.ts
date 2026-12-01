@@ -21,10 +21,11 @@ export class SalesInvoice extends Invoice {
   items?: SalesInvoiceItem[];
 
   async getPosting() {
-    const exchangeRate = this.exchangeRate ?? 1;
+    const sign = this.isReturn && this.discountAfterTax ? -1 : 1;
+    const exchangeRate = (this.exchangeRate ?? 1) * sign;
     const posting: LedgerPosting = new LedgerPosting(this, this.fyo);
     if (this.isReturn) {
-      await posting.credit(this.account!, this.baseGrandTotal!);
+      await posting.credit(this.account!, this.baseGrandTotal!.mul(sign));
     } else {
       await posting.debit(this.account!, this.baseGrandTotal!);
     }
@@ -43,22 +44,24 @@ export class SalesInvoice extends Invoice {
         this.loyaltyProgram
       )) as LoyaltyProgram;
 
-      let loyaltyAmount;
-
-      if (this.isReturn) {
-        loyaltyAmount = this.fyo.pesa(await getReturnLoyaltyPoints(this));
+      if (this.isReturn && this.discountAfterTax) {
+        await posting.credit(
+          loyaltyProgramDoc.expenseAccount as string,
+          this.fyo.pesa(this.loyaltyPoints ?? 0)
+        );
       } else {
-        loyaltyAmount = await getAddedLPWithGrandTotal(
-          this.fyo,
-          this.loyaltyProgram as string,
-          this.loyaltyPoints as number
+        const loyaltyAmount = this.isReturn
+          ? this.fyo.pesa(await getReturnLoyaltyPoints(this))
+          : await getAddedLPWithGrandTotal(
+              this.fyo,
+              this.loyaltyProgram as string,
+              this.loyaltyPoints as number
+            );
+        await posting.debit(
+          loyaltyProgramDoc.expenseAccount as string,
+          loyaltyAmount
         );
       }
-
-      await posting.debit(
-        loyaltyProgramDoc.expenseAccount as string,
-        loyaltyAmount
-      );
     }
 
     if (this.taxes) {
@@ -74,7 +77,7 @@ export class SalesInvoice extends Invoice {
     const discountAmount = this.getTotalDiscount();
     const discountAccount = this.fyo.singles.AccountingSettings
       ?.discountAccount as string | undefined;
-    if (discountAccount && discountAmount.isPositive()) {
+    if (discountAccount && discountAmount.mul(sign).isPositive()) {
       if (this.isReturn) {
         await posting.credit(discountAccount, discountAmount.mul(exchangeRate));
       } else {

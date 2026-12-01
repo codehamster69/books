@@ -44,10 +44,11 @@ export class PurchaseInvoice extends Invoice {
   }
 
   async getPosting() {
-    const exchangeRate = this.exchangeRate ?? 1;
+    const sign = this.isReturn && this.discountAfterTax ? -1 : 1;
+    const exchangeRate = (this.exchangeRate ?? 1) * sign;
     const posting: LedgerPosting = new LedgerPosting(this, this.fyo);
     if (this.isReturn) {
-      await posting.debit(this.account!, this.baseGrandTotal!);
+      await posting.debit(this.account!, this.baseGrandTotal!.mul(sign));
     } else {
       await posting.credit(this.account!, this.baseGrandTotal!);
     }
@@ -73,7 +74,7 @@ export class PurchaseInvoice extends Invoice {
     const discountAmount = this.getTotalDiscount();
     const discountAccount = this.fyo.singles.AccountingSettings
       ?.discountAccount as string | undefined;
-    if (discountAccount && discountAmount.isPositive()) {
+    if (discountAccount && discountAmount.mul(sign).isPositive()) {
       if (this.isReturn) {
         await posting.debit(discountAccount, discountAmount.mul(exchangeRate));
       } else {

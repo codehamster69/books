@@ -417,16 +417,16 @@ export abstract class Invoice extends Transactional {
     return safeParseFloat(exchangeRate.toFixed(2));
   }
 
-  /** Line amount used to compute tax, before any invoice-level discount. */
+  /** Line amount after item discounts, before any invoice-level discount. */
   getItemTaxableAmount(item: InvoiceItem): Money {
     const amount = item.amount ?? this.fyo.pesa(0);
     const signedAmount =
       this.isReturn && amount.isPositive() ? amount.neg() : amount;
+    const discount = this.getDiscountAmount(item);
     if (this.discountAfterTax) {
-      return signedAmount;
+      return signedAmount.sub(discount);
     }
 
-    const discount = this.getDiscountAmount(item);
     return this.isReturn
       ? signedAmount.add(discount.abs())
       : signedAmount.sub(discount);
@@ -435,7 +435,7 @@ export abstract class Invoice extends Transactional {
   async getTaxItems(): Promise<InvoiceTaxItem[]> {
     const taxItems: InvoiceTaxItem[] = [];
     for (const item of this.items ?? []) {
-      if (!item.tax || this.discountAfterTax) {
+      if (!item.tax) {
         continue;
       }
 
@@ -529,16 +529,29 @@ export abstract class Invoice extends Transactional {
   }
 
   getGrandTotal() {
-    const totalDiscount = this.getTotalDiscount();
+    if (this.redeemLoyaltyPoints) {
+      return this.getLPAddedBaseGrandTotal();
+    }
 
-    if (!this.taxes!.length) {
-      if (this.redeemLoyaltyPoints) {
-        return this.getLPAddedBaseGrandTotal();
-      }
+    return this.getGrandTotalBeforeLoyalty();
+  }
+
+  private getGrandTotalBeforeLoyalty() {
+    const totalDiscount = this.getTotalDiscount();
+    const taxes = this.taxes ?? [];
+
+    if (!taxes.length) {
       return (this.netTotal as Money).sub(totalDiscount);
     }
 
-    const grandTotal = ((this.taxes ?? []) as Doc[])
+    const netTotal = this.netTotal!;
+    if (this.discountAfterTax) {
+      return taxes
+        .reduce((sum, tax) => sum.add(tax.amount!), netTotal)
+        .sub(totalDiscount);
+    }
+
+    return (taxes as Doc[])
       .map((doc) => doc.amount as Money)
       .reduce((a, b) => {
         if (this.isReturn) {
@@ -546,13 +559,8 @@ export abstract class Invoice extends Transactional {
         }
 
         return a.add(b);
-      }, (this.netTotal as Money).abs())
+      }, netTotal.abs())
       .sub(totalDiscount);
-
-    if (this.redeemLoyaltyPoints) {
-      return this.getLPAddedBaseGrandTotal();
-    }
-    return grandTotal;
   }
 
   getInvoiceDiscountAmount() {
@@ -561,7 +569,10 @@ export abstract class Invoice extends Transactional {
     }
 
     if (this.setDiscountAmount) {
-      return this.discountAmount ?? this.fyo.pesa(0);
+      const discount = this.discountAmount ?? this.fyo.pesa(0);
+      return this.discountAfterTax && this.isReturn
+        ? this.fyo.pesa(0).add(discount).abs().neg()
+        : discount;
     }
 
     let totalItemAmounts = this.fyo.pesa(0);
@@ -575,13 +586,27 @@ export abstract class Invoice extends Transactional {
 
     return totalItemAmounts.percent(this.discountPercent ?? 0);
   }
-  getDiscountAmount(item: InvoiceItem) {
+  getDiscountAmount(
+    item: InvoiceItem,
+    amount = item.amount ?? this.fyo.pesa(0)
+  ) {
     if (!this.enableDiscounting) {
       return this.fyo.pesa(0);
     }
 
     if (!this?.items?.length) {
       return this.fyo.pesa(0);
+    }
+
+    if (this.discountAfterTax) {
+      if (item.setItemDiscountAmount) {
+        const quantity = item.quantity ?? 1;
+        return (item.itemDiscountAmount ?? this.fyo.pesa(0)).mul(
+          this.isReturn ? -Math.abs(quantity) : quantity
+        );
+      }
+      const signedAmount = this.isReturn ? amount.abs().neg() : amount;
+      return signedAmount.percent(item.itemDiscountPercent ?? 0);
     }
 
     let discountAmount = this.fyo.pesa(0);
@@ -591,7 +616,7 @@ export abstract class Invoice extends Transactional {
           item.quantity as number
         )
       );
-    } else if (!this.discountAfterTax) {
+    } else {
       if (this.isReturn) {
         discountAmount = discountAmount.add(
           (item.amount ?? this.fyo.pesa(0)).mul(
@@ -601,20 +626,6 @@ export abstract class Invoice extends Transactional {
       } else {
         discountAmount = discountAmount.add(
           (item.amount ?? this.fyo.pesa(0)).mul(
-            (item.itemDiscountPercent ?? 0) / 100
-          )
-        );
-      }
-    } else if (this.discountAfterTax) {
-      if (this.isReturn) {
-        discountAmount = discountAmount.add(
-          (item.itemTaxedTotal ?? this.fyo.pesa(0)).mul(
-            -Math.abs(item.itemDiscountPercent as number) / 100
-          )
-        );
-      } else {
-        discountAmount = discountAmount.add(
-          (item.itemTaxedTotal ?? this.fyo.pesa(0)).mul(
             (item.itemDiscountPercent ?? 0) / 100
           )
         );
@@ -637,6 +648,13 @@ export abstract class Invoice extends Transactional {
     }
 
     let discountAmount = this.fyo.pesa(0);
+    if (this.discountAfterTax) {
+      return this.items.reduce(
+        (sum, item) => sum.add(this.getDiscountAmount(item)),
+        discountAmount
+      );
+    }
+
     for (const item of this.items) {
       if (item.setItemDiscountAmount) {
         discountAmount = discountAmount.add(
@@ -644,7 +662,7 @@ export abstract class Invoice extends Transactional {
             item.quantity as number
           )
         );
-      } else if (!this.discountAfterTax) {
+      } else {
         if (this.isReturn) {
           discountAmount = discountAmount.add(
             (item.amount ?? this.fyo.pesa(0)).mul(
@@ -658,20 +676,6 @@ export abstract class Invoice extends Transactional {
             )
           );
         }
-      } else if (this.discountAfterTax) {
-        if (this.isReturn) {
-          discountAmount = discountAmount.add(
-            (item.itemTaxedTotal ?? this.fyo.pesa(0)).mul(
-              -Math.abs(item.itemDiscountPercent as number) / 100
-            )
-          );
-        } else {
-          discountAmount = discountAmount.add(
-            (item.itemTaxedTotal ?? this.fyo.pesa(0)).mul(
-              (item.itemDiscountPercent ?? 0) / 100
-            )
-          );
-        }
       }
     }
 
@@ -681,24 +685,12 @@ export abstract class Invoice extends Transactional {
 
     return discountAmount;
   }
-  async getTotalTaxRate(row: InvoiceItem): Promise<number> {
-    if (!this.taxes!.length) {
-      return 0;
+  getItemsDiscountedTotal(row: InvoiceItem) {
+    if (this.discountAfterTax) {
+      const amount = (row.rate ?? this.fyo.pesa(0)).mul(row.quantity ?? 1);
+      return amount.sub(this.getDiscountAmount(row, amount));
     }
 
-    const details =
-      ((await this.fyo.getValue(
-        'Tax',
-        row.tax as string,
-        'details'
-      )) as Doc[]) ?? [];
-    return details.reduce((acc, doc) => {
-      return (doc.rate as number) + acc;
-    }, 0);
-  }
-
-  async getItemsDiscountedTotal(row: InvoiceItem) {
-    const totalTaxRate = await this.getTotalTaxRate(row);
     const rate = row.rate ?? this.fyo.pesa(0);
     const quantity = row.quantity ?? 1;
     const itemDiscountAmount = row.itemDiscountAmount ?? this.fyo.pesa(0);
@@ -712,21 +704,12 @@ export abstract class Invoice extends Transactional {
       return rate.mul(quantity);
     }
 
-    if (!this.discountAfterTax) {
-      const amount = rate.mul(quantity);
-      if (row.setItemDiscountAmount) {
-        return amount.sub(itemDiscountAmount);
-      }
-
-      return amount.mul(1 - itemDiscountPercent / 100);
-    }
-
-    const taxedTotal = rate.mul(quantity).mul(1 + totalTaxRate / 100);
+    const amount = rate.mul(quantity);
     if (row.setItemDiscountAmount) {
-      return taxedTotal.sub(itemDiscountAmount);
+      return amount.sub(itemDiscountAmount);
     }
 
-    return taxedTotal.mul(1 - itemDiscountPercent / 100);
+    return amount.mul(1 - itemDiscountPercent / 100);
   }
 
   async getReturnDoc(): Promise<Invoice | undefined> {
@@ -798,7 +781,7 @@ export abstract class Invoice extends Transactional {
         }
 
         for (const row of returnDocItems) {
-          row.itemDiscountedTotal = await this.getItemsDiscountedTotal(
+          row.itemDiscountedTotal = this.getItemsDiscountedTotal(
             row as InvoiceItem
           );
         }
@@ -1078,7 +1061,9 @@ export abstract class Invoice extends Transactional {
 
     let baseTotal: Money;
 
-    if (!this.taxes?.length) {
+    if (this.discountAfterTax) {
+      baseTotal = this.getGrandTotalBeforeLoyalty();
+    } else if (!this.taxes?.length) {
       baseTotal = (this.netTotal as Money).sub(totalDiscount);
     } else {
       baseTotal = this.taxes
@@ -1100,6 +1085,13 @@ export abstract class Invoice extends Transactional {
       const loyaltyAmount = await getReturnLoyaltyPoints(this);
 
       const totalAmount = baseTotal.abs().sub(loyaltyAmount);
+
+      if (this.discountAfterTax) {
+        this.loyaltyPoints = totalAmount.isNegative()
+          ? baseTotal.abs().float
+          : loyaltyAmount;
+        return totalAmount.isNegative() ? this.fyo.pesa(0) : totalAmount.neg();
+      }
 
       this.loyaltyPoints = loyaltyAmount;
       if (totalAmount.isNegative()) {

@@ -9,6 +9,7 @@ import {
   assertThrows,
 } from 'backend/database/tests/helpers';
 import { PurchaseInvoice } from '../PurchaseInvoice/PurchaseInvoice';
+import { Invoice } from '../Invoice/Invoice';
 
 const fyo = getTestFyo();
 setupTestFyo(fyo, __filename);
@@ -340,6 +341,171 @@ test('negative tax rate reduces grand total', async (t) => {
     sinvDoc.grandTotal?.float,
     970,
     'grand total is 970 (1000 - 30), not 1030'
+  );
+});
+
+async function getLedgerEntries(invoice: Invoice) {
+  const rows = await fyo.db.getAllRaw(ModelNameEnum.AccountingLedgerEntry, {
+    fields: ['account', 'debit', 'credit'],
+    filters: {
+      referenceType: invoice.schemaName,
+      referenceName: invoice.name!,
+    },
+  });
+  return rows
+    .map(({ account, debit, credit }) => ({
+      account: account as string,
+      debit: fyo.pesa(debit as string).float,
+      credit: fyo.pesa(credit as string).float,
+    }))
+    .sort((a, b) => a.account.localeCompare(b.account));
+}
+
+function getTaxAmounts(invoice: Invoice) {
+  return Object.fromEntries(
+    (invoice.taxes ?? []).map(({ account, amount }) => [account, amount?.float])
+  );
+}
+
+test('after-tax invoice discounts preserve GST and reverse on return', async (t) => {
+  const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
+  await settings.set('enableDiscounting', true);
+  await settings.sync();
+
+  for (const discountAfterTax of [false, true]) {
+    const invoice = fyo.doc.getNewDoc(ModelNameEnum.SalesInvoice, {
+      account: 'Debtors',
+      party: partyData.name,
+      discountAfterTax,
+      discountPercent: 10,
+      items: [
+        {
+          item: nonBatchItemData.name,
+          rate: 1000,
+          quantity: 1,
+          tax: 'GST-18',
+        },
+      ],
+    }) as SalesInvoice;
+    await invoice.sync();
+    await invoice.submit();
+
+    t.deepEqual(getTaxAmounts(invoice), { CGST: 90, SGST: 90 });
+    const grandTotal = discountAfterTax ? 1062 : 1080;
+    const discount = discountAfterTax ? 118 : 100;
+    t.equal(invoice.grandTotal?.float, grandTotal);
+    t.equal(invoice.getInvoiceDiscountAmount().float, discount);
+
+    const entries = await getLedgerEntries(invoice);
+    t.equal(
+      entries.reduce((sum, row) => sum + row.debit - row.credit, 0),
+      0
+    );
+    t.deepEqual(
+      entries.filter(({ account }) => account === 'CGST' || account === 'SGST'),
+      [
+        { account: 'CGST', debit: 0, credit: 90 },
+        { account: 'SGST', debit: 0, credit: 90 },
+      ]
+    );
+
+    if (discountAfterTax) {
+      const returned = (await invoice.getReturnDoc())!;
+      await returned.sync();
+      await returned.submit();
+      t.deepEqual(getTaxAmounts(returned), { CGST: -90, SGST: -90 });
+      t.equal(returned.grandTotal?.float, -1062);
+      t.same(
+        await getLedgerEntries(returned),
+        entries.map(({ account, debit, credit }) => ({
+          account,
+          debit: credit,
+          credit: debit,
+        })),
+        'return reverses every ledger entry, including the discount'
+      );
+    }
+  }
+});
+
+test('after-tax purchase invoice discounts use item-discounted GST bases', async (t) => {
+  const secondItem = 'Other Service';
+  await fyo.doc
+    .getNewDoc(ModelNameEnum.Item, { ...nonBatchItemData, name: secondItem })
+    .sync();
+  const invoice = fyo.doc.getNewDoc(ModelNameEnum.PurchaseInvoice, {
+    account: 'Creditors',
+    party: partyData.name,
+    discountAfterTax: true,
+    discountPercent: 10,
+    items: [
+      {
+        item: nonBatchItemData.name,
+        rate: 1000,
+        quantity: 2,
+        tax: 'GST-18',
+        setItemDiscountAmount: true,
+        itemDiscountAmount: 100,
+      },
+      {
+        item: secondItem,
+        rate: 1000,
+        quantity: 1,
+        tax: 'GST-18',
+        itemDiscountPercent: 10,
+      },
+    ],
+  }) as PurchaseInvoice;
+  await invoice.sync();
+  await invoice.submit();
+
+  t.deepEqual(
+    invoice.items?.map((item) => item.itemDiscountedTotal?.float),
+    [1800, 900]
+  );
+  t.deepEqual(
+    invoice.items?.map((item) => item.itemTaxedTotal?.float),
+    [2124, 1062]
+  );
+  t.deepEqual(getTaxAmounts(invoice), { CGST: 243, SGST: 243 });
+  t.equal(invoice.getInvoiceDiscountAmount().float, 318.6);
+  t.equal(invoice.grandTotal?.float, 2867.4);
+
+  const entries = await getLedgerEntries(invoice);
+  const discountAccount = fyo.singles.AccountingSettings?.discountAccount;
+  t.same(
+    entries.filter(({ account }) =>
+      ['CGST', 'SGST', 'Creditors', discountAccount].includes(account)
+    ),
+    [
+      { account: 'CGST', debit: 243, credit: 0 },
+      { account: 'Creditors', debit: 0, credit: 2867.4 },
+      { account: discountAccount, debit: 0, credit: 618.6 },
+      { account: 'SGST', debit: 243, credit: 0 },
+    ]
+  );
+  t.notOk(
+    entries.some(
+      ({ account }) =>
+        account === fyo.singles.AccountingSettings?.roundOffAccount
+    ),
+    'no round-off entry needed to balance the posting'
+  );
+
+  const returned = (await invoice.getReturnDoc())!;
+  await returned.set({ setDiscountAmount: true, discountAmount: 318.6 });
+  await returned.sync();
+  await returned.submit();
+  t.deepEqual(getTaxAmounts(returned), { CGST: -243, SGST: -243 });
+  t.equal(returned.getTotalDiscount().float, -618.6);
+  t.equal(returned.grandTotal?.float, -2867.4);
+  t.same(
+    await getLedgerEntries(returned),
+    entries.map(({ account, debit, credit }) => ({
+      account,
+      debit: credit,
+      credit: debit,
+    }))
   );
 });
 

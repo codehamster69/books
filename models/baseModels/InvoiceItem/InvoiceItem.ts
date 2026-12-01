@@ -401,8 +401,11 @@ export abstract class InvoiceItem extends Doc {
       dependsOn: ['item'],
     },
     itemDiscountedTotal: {
-      formula: async () => {
-        const totalTaxRate = await this.getTotalTaxRate();
+      formula: () => {
+        if (this.discountAfterTax) {
+          return this.parentdoc!.getItemsDiscountedTotal(this);
+        }
+
         const rate = this.rate ?? this.fyo.pesa(0);
         const quantity = this.quantity ?? 1;
         const itemDiscountAmount = this.itemDiscountAmount ?? this.fyo.pesa(0);
@@ -416,18 +419,7 @@ export abstract class InvoiceItem extends Doc {
           return rate.mul(quantity);
         }
 
-        if (!this.discountAfterTax) {
-          return getDiscountedTotalBeforeTaxation(
-            rate,
-            quantity,
-            itemDiscountAmount,
-            itemDiscountPercent,
-            !!this.setItemDiscountAmount
-          );
-        }
-
-        return getDiscountedTotalAfterTaxation(
-          totalTaxRate,
+        return getDiscountedTotalBeforeTaxation(
           rate,
           quantity,
           itemDiscountAmount,
@@ -438,6 +430,7 @@ export abstract class InvoiceItem extends Doc {
       dependsOn: [
         'itemDiscountAmount',
         'itemDiscountPercent',
+        'discountAfterTax',
         'itemTaxedTotal',
         'setItemDiscountAmount',
         'tax',
@@ -465,9 +458,20 @@ export abstract class InvoiceItem extends Doc {
           );
         }
 
-        return getTaxedTotalBeforeDiscounting(totalTaxRate, rate, quantity);
+        return this.parentdoc!.getItemsDiscountedTotal(this).mul(
+          1 + totalTaxRate / 100
+        );
       },
-      dependsOn: ['rate', 'quantity', 'item'],
+      dependsOn: [
+        'rate',
+        'quantity',
+        'item',
+        'tax',
+        'discountAfterTax',
+        'setItemDiscountAmount',
+        'itemDiscountAmount',
+        'itemDiscountPercent',
+      ],
     },
     stockNotTransferred: {
       formula: async () => {
@@ -1058,46 +1062,6 @@ function getTaxedTotalAfterDiscounting(
   return discountedTotal.mul(1 + totalTaxRate / 100);
 }
 
-function getDiscountedTotalAfterTaxation(
-  totalTaxRate: number,
-  rate: Money,
-  quantity: number,
-  itemDiscountAmount: Money,
-  itemDiscountPercent: number,
-  setItemDiscountAmount: boolean
-) {
-  /**
-   * If Discount is applied after taxation
-   * Use different formulas depending on how discount is set
-   * - if amount : Taxed Total - Discount Amount
-   * - if percent: Taxed Total * (1 - Discount Percent / 100)
-   */
-  const taxedTotal = getTaxedTotalBeforeDiscounting(
-    totalTaxRate,
-    rate,
-    quantity
-  );
-
-  if (setItemDiscountAmount) {
-    return taxedTotal.sub(itemDiscountAmount);
-  }
-
-  return taxedTotal.mul(1 - itemDiscountPercent / 100);
-}
-
-function getTaxedTotalBeforeDiscounting(
-  totalTaxRate: number,
-  rate: Money,
-  quantity: number
-) {
-  /**
-   * If Discount is applied after taxation
-   * Formula: Rate * Quantity * (1 + Total Tax Rate / 100)
-   */
-
-  return rate.mul(quantity).mul(1 + totalTaxRate / 100);
-}
-
 function getRate(
   quantity: number,
   itemDiscountPercent: number,
@@ -1120,20 +1084,14 @@ function getRate(
     return itemDiscountedTotal.div(quantity * (1 - itemDiscountPercent / 100));
   }
 
-  if (isItemDiscountedTotal && discountAfterTax && setItemDiscountAmount) {
-    return itemDiscountedTotal
-      .add(itemDiscountAmount)
-      .div(quantity * (1 + totalTaxRate / 100));
-  }
-
-  if (isItemDiscountedTotal && discountAfterTax && !setItemDiscountAmount) {
-    return itemDiscountedTotal.div(
-      (quantity * (100 - itemDiscountPercent) * (100 + totalTaxRate)) / 100
-    );
-  }
-
-  if (isItemTaxedTotal && discountAfterTax) {
-    return itemTaxedTotal.div(quantity * (1 + totalTaxRate / 100));
+  if (discountAfterTax) {
+    const discountedTotal = isItemTaxedTotal
+      ? itemTaxedTotal.div(1 + totalTaxRate / 100)
+      : itemDiscountedTotal;
+    if (setItemDiscountAmount) {
+      return discountedTotal.div(quantity).add(itemDiscountAmount);
+    }
+    return discountedTotal.div(quantity * (1 - itemDiscountPercent / 100));
   }
 
   if (isItemTaxedTotal && discountBeforeTax && setItemDiscountAmount) {
