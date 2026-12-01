@@ -42,12 +42,13 @@ async function exportReport(extention: ExportExtention, report: Report) {
     return;
   }
 
+  const rows = await report.getOutputData();
   let data = '';
 
   if (extention === 'csv') {
-    data = getCsvData(report);
+    data = getCsvData(report, rows);
   } else if (extention === 'json') {
-    data = getJsonData(report);
+    data = getJsonData(report, rows);
   }
 
   if (!data.length) {
@@ -58,7 +59,7 @@ async function exportReport(extention: ExportExtention, report: Report) {
   report.fyo.telemetry.log(Verb.Exported, report.reportName, { extention });
 }
 
-function getJsonData(report: Report): string {
+function getJsonData(report: Report, rows: Report['reportData']): string {
   const exportObject: JSONExport = {
     columns: [],
     rows: [],
@@ -84,7 +85,7 @@ function getJsonData(report: Report): string {
   /**
    * Set rows as fieldname: value map
    */
-  for (const row of report.reportData) {
+  for (const row of rows) {
     if (row.isEmpty) {
       continue;
     }

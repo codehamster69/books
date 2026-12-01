@@ -88,7 +88,7 @@
               fieldtype: 'Int',
               fieldname: 'numRows',
               minvalue: 1,
-              maxvalue: report?.reportData.length ?? 1000,
+              maxvalue: outputRows.length,
             }"
             :value="start"
             @change="(v) => (start = v)"
@@ -102,7 +102,7 @@
               fieldtype: 'Int',
               fieldname: 'numRows',
               minvalue: 0,
-              maxvalue: report?.reportData.length ?? 1000,
+              maxvalue: outputRows.length,
             }"
             :value="limit"
             @change="(v) => (limit = v)"
@@ -161,6 +161,7 @@
 <script lang="ts">
 import { Verb } from 'fyo/telemetry/types';
 import { Report } from 'reports/Report';
+import type { ReportData } from 'reports/types';
 import { reports } from 'reports/index';
 import { OptionField } from 'schemas/types';
 import Button from 'src/components/Button.vue';
@@ -192,6 +193,7 @@ export default defineComponent({
       scale: 0.65,
       report: null as null | Report,
       columnSelection: [] as boolean[],
+      outputRows: [] as ReportData,
     };
   },
   computed: {
@@ -219,8 +221,8 @@ export default defineComponent({
 
       const matrix: { value: string; idx: number }[][] = [columns];
       const start = Math.max(this.start - 1, 0);
-      const end = Math.min(start + this.limit, this.report.reportData.length);
-      const slice = this.report.reportData.slice(start, end);
+      const end = Math.min(start + this.limit, this.outputRows.length);
+      const slice = this.outputRows.slice(start, end);
 
       for (let i = 0; i < slice.length; i++) {
         const row = slice[i];
@@ -263,7 +265,8 @@ export default defineComponent({
   },
   async mounted() {
     this.report = await getReport(this.reportName);
-    this.limit = this.report.reportData.length;
+    this.outputRows = await this.report.getOutputData();
+    this.limit = this.outputRows.length;
     this.columnSelection = this.report.columns.map(() => true);
 
     await this.$nextTick();

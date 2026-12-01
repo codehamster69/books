@@ -19,8 +19,15 @@ import { BespokeFunction } from './types';
 import { DocItem, ReturnDocItem } from 'models/inventory/types';
 import { safeParseFloat } from 'utils/index';
 
+import { getGeneralLedgerPage } from './generalLedger';
+
+import { getGstInvoices } from './gst';
+
 export class BespokeQueries {
+  static getGstInvoices = getGstInvoices;
   [key: string]: BespokeFunction;
+
+  static getGeneralLedgerPage = getGeneralLedgerPage;
 
   static async getLastInserted(
     db: DatabaseCore,

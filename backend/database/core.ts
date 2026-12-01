@@ -337,7 +337,7 @@ export default class DatabaseCore extends DatabaseBase {
 
   async deleteAll(schemaName: string, filters: QueryFilter): Promise<number> {
     const builder = this.knex!(schemaName);
-    this.#applyFiltersToBuilder(builder, filters);
+    this.applyFiltersToBuilder(builder, filters);
     return await builder.delete();
   }
 
@@ -493,7 +493,7 @@ export default class DatabaseCore extends DatabaseBase {
     /* eslint-disable @typescript-eslint/no-floating-promises */
     const builder = this.knex!.select(fields).from(schemaName);
 
-    this.#applyFiltersToBuilder(builder, filters);
+    this.applyFiltersToBuilder(builder, filters);
 
     const { orderBy, groupBy, order } = options;
     if (Array.isArray(orderBy)) {
@@ -523,7 +523,7 @@ export default class DatabaseCore extends DatabaseBase {
     return builder;
   }
 
-  #applyFiltersToBuilder(builder: Knex.QueryBuilder, filters: QueryFilter) {
+  applyFiltersToBuilder(builder: Knex.QueryBuilder, filters: QueryFilter) {
     // {"status": "Open"} => `status = "Open"`
 
     // {"status": "Open", "name": ["like", "apple%"]}
