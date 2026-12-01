@@ -11,7 +11,7 @@
         dark:text-gray-100
       "
     >
-      <template v-for="g in groups" :key="g.label">
+      <template v-for="g in displayGroups" :key="g.label">
         <div class="p-4 w-full">
           <!-- Shortcut Group Header -->
           <div class="cursor-pointer mb-4" @click="g.collapsed = !g.collapsed">
@@ -49,6 +49,7 @@
 </template>
 <script lang="ts">
 import { t } from 'fyo';
+import { shortcutRegistry } from 'src/utils/shortcutRegistry';
 import { PRODUCT_NAME } from 'utils/brand';
 import { ShortcutKey } from 'src/utils/ui';
 import { defineComponent } from 'vue';
@@ -66,6 +67,31 @@ export default defineComponent({
   components: { FormHeader, ShortcutKeys },
   data() {
     return { groups: [] } as { groups: Group[] };
+  },
+  computed: {
+    displayGroups(): Group[] {
+      const registered: Group = {
+        label: t`Ledra Shortcuts`,
+        description: t`Create entries and move through forms with keyboard shortcuts`,
+        collapsed: false,
+        shortcuts: Object.values(shortcutRegistry).map((action) => {
+          const keys: string[] = [];
+          if (action.ctrl) {
+            keys.push(ShortcutKey.ctrl);
+          }
+          if (action.alt) {
+            keys.push(ShortcutKey.alt);
+          }
+          keys.push(action.code.replace(/^Key/, '').replace(/^Numpad/, ''));
+          return {
+            shortcut: keys,
+            description: action.label,
+          };
+        }),
+      };
+
+      return [registered, ...this.groups];
+    },
   },
   mounted() {
     this.groups = [
@@ -88,7 +114,7 @@ export default defineComponent({
           },
           {
             shortcut: ['F1'],
-            description: t`Open Documentation`,
+            description: t`Open keyboard shortcuts`,
           },
         ],
       },
@@ -172,7 +198,7 @@ export default defineComponent({
         shortcuts: [
           {
             shortcut: [ShortcutKey.ctrl, ShortcutKey.enter],
-            description: t`Apply and view changes made to the print template`,
+            description: t`Apply and view changes made to the print template. Ctrl+Enter keeps the apply action explicit while Enter remains available for editing.`,
           },
           {
             shortcut: [ShortcutKey.ctrl, 'E'],

@@ -280,7 +280,9 @@ export default defineComponent({
         this.toggleSidebar();
       }
     });
-    this.shortcuts?.set(COMPONENT_NAME, ['F1'], () => this.openDocumentation());
+    this.shortcuts?.setAction(COMPONENT_NAME, 'help', () => {
+      this.viewShortcuts = true;
+    });
 
     this.showDevMode = this.fyo.store.isDevelopment;
   },
