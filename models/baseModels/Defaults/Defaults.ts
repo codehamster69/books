@@ -107,7 +107,9 @@ export class Defaults extends Doc {
   }
 
   getPointOfSaleHidden() {
-    return () => !this.fyo.singles.InventorySettings?.enablePointOfSale;
+    return () =>
+      !this.fyo.singles.AccountingSettings?.showRetailFeatures ||
+      !this.fyo.singles.InventorySettings?.enablePointOfSale;
   }
 
   hidden: HiddenMap = {

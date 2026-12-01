@@ -101,6 +101,13 @@
       "section": "Features"
     },
     {
+      "fieldname": "showRetailFeatures",
+      "label": "Show Retail Features",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Features"
+    },
+    {
       "fieldname": "enableLead",
       "label": "Enable Lead",
       "fieldtype": "Check",

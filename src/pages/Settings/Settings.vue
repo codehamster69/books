@@ -156,6 +156,8 @@ export default defineComponent({
       const enableInventory =
         !!this.fyo.singles.AccountingSettings?.enableInventory;
       const enablePOS = !!this.fyo.singles.InventorySettings?.enablePointOfSale;
+      const showRetailFeatures =
+        !!this.fyo.singles.AccountingSettings?.showRetailFeatures;
 
       return [
         ModelNameEnum.AccountingSettings,
@@ -170,7 +172,10 @@ export default defineComponent({
             return false;
           }
 
-          if (s === ModelNameEnum.POSSettings && !enablePOS) {
+          if (
+            s === ModelNameEnum.POSSettings &&
+            (!showRetailFeatures || !enablePOS)
+          ) {
             return false;
           }
 
@@ -203,7 +208,10 @@ export default defineComponent({
   },
   activated(): void {
     const tab = this.$route.query.tab;
-    if (typeof tab === 'string' && this.tabLabels[tab]) {
+    if (
+      typeof tab === 'string' &&
+      this.schemas.some(({ name }) => name === tab)
+    ) {
       this.activeTab = tab;
     }
 

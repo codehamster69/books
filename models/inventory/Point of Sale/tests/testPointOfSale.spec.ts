@@ -9,6 +9,10 @@ const fyo = getTestFyo();
 
 setupTestFyo(fyo, __filename);
 
+test('enable retail features', async () => {
+  await fyo.singles.AccountingSettings?.set('showRetailFeatures', true);
+});
+
 const customer = { name: 'Someone', role: 'Both' };
 const itemMap = {
   Pen: {

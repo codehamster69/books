@@ -1,6 +1,7 @@
 import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
 import { fyo } from '../initFyo';
+import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
 import { SidebarConfig, SidebarItem, SidebarRoot } from './types';
 
 export function getSidebarConfig(): SidebarConfig {
@@ -107,7 +108,7 @@ function getPOSSidebar() {
     name: 'pos',
     route: '/pos',
     icon: 'pos',
-    hidden: () => !fyo.singles.InventorySettings?.enablePointOfSale,
+    hidden: () => !canOpenPointOfSale(fyo),
   };
 }
 
@@ -203,28 +204,28 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'loyalty-program',
           route: '/list/LoyaltyProgram',
           schemaName: 'LoyaltyProgram',
-          hidden: () => !fyo.singles.AccountingSettings?.enableLoyaltyProgram,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Lead`,
           name: 'lead',
           route: '/list/Lead',
           schemaName: 'Lead',
-          hidden: () => !fyo.singles.AccountingSettings?.enableLead,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Pricing Rule`,
           name: 'pricing-rule',
           route: '/list/PricingRule',
           schemaName: 'PricingRule',
-          hidden: () => !fyo.singles.AccountingSettings?.enablePricingRule,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Coupon Code`,
           name: 'coupon-code',
           route: `/list/CouponCode`,
           schemaName: 'CouponCode',
-          hidden: () => !fyo.singles.AccountingSettings?.enableCouponCode,
+          hidden: () => !showRetailFeatures(fyo),
         },
       ] as SidebarItem[],
     },

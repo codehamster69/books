@@ -186,6 +186,4 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   POSOpeningShift as Schema,
   POSClosingShift as Schema,
   POSShiftAmounts as Schema,
-
-
 ];

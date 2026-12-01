@@ -76,7 +76,6 @@ export enum ModelNameEnum {
   POSProfile = 'POSProfile',
   POSOpeningShift = 'POSOpeningShift',
   POSClosingShift = 'POSClosingShift',
-
 }
 
 export type ModelName = keyof typeof ModelNameEnum;
