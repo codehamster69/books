@@ -13,11 +13,14 @@ concurrency:
 jobs:
   setup_and_build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             platform: linux
             arch: x64
+            # Config also lists arm64 and rpm for releases; CI checks one arch.
+            targets: deb AppImage
           - os: macos-14
             platform: mac
             arch: arm64
@@ -44,4 +47,4 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           APPLE_NOTARIZE: 0
-        run: yarn build --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+        run: yarn build --${{ matrix.platform }} ${{ matrix.targets }} --${{ matrix.arch }} --publish never
