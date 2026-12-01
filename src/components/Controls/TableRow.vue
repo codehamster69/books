@@ -66,6 +66,7 @@
       :key="df.fieldname"
       :size="size"
       :df="df"
+      :read-only="readOnly ? true : null"
       :value="row[df.fieldname]"
       @change="(value) => onChange(df, value)"
       @focus="onFieldFocus(i)"
@@ -168,14 +169,6 @@ export default {
     onFieldBlur(index) {
       if (index === 0) {
         this.isRowIndexVisible = false;
-      }
-    },
-    focusFirstInput() {
-      const firstControl = this.$el.querySelector(
-        '.form-control, input, textarea, select'
-      );
-      if (firstControl) {
-        firstControl.focus();
       }
     },
   },

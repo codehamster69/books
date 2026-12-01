@@ -7,6 +7,7 @@
     <template #target>
       <div v-on-outside-click="() => (isShown = false)" class="h-full">
         <slot
+          :is-shown="isShown"
           :toggle-dropdown="toggleDropdown"
           :highlight-item-up="highlightItemUp"
           :highlight-item-down="highlightItemDown"
@@ -102,14 +103,19 @@
 import { Doc } from 'fyo/model/doc';
 import { Field } from 'schemas/types';
 import { fyo } from 'src/initFyo';
+import { shortcutsKey } from 'src/utils/injectionKeys';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { DropdownItem } from 'src/utils/types';
-import { defineComponent, PropType } from 'vue';
+import { defineComponent, inject, PropType } from 'vue';
 import Popover from './Popover.vue';
 
 export default defineComponent({
   name: 'Dropdown',
   components: {
     Popover,
+  },
+  setup() {
+    return { shortcuts: inject(shortcutsKey), context: Symbol('Dropdown') };
   },
   props: {
     items: {
@@ -159,6 +165,15 @@ export default defineComponent({
     },
   },
   watch: {
+    isShown(value: boolean) {
+      if (value) {
+        this.shortcuts?.set(this.context, [formShortcuts.escape.code], () =>
+          this.toggleDropdown(false)
+        );
+      } else {
+        this.shortcuts?.delete(this.context);
+      }
+    },
     highlightedIndex() {
       this.scrollToHighlighted();
     },
@@ -166,6 +181,12 @@ export default defineComponent({
       const maxed = Math.max(this.highlightedIndex, -1);
       this.highlightedIndex = Math.min(maxed, this.dropdownItems.length - 1);
     },
+  },
+  deactivated() {
+    this.toggleDropdown(false);
+  },
+  unmounted() {
+    this.shortcuts?.delete(this.context);
   },
   methods: {
     getEmptyMessage(): string {

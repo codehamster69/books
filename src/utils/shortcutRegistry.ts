@@ -1,6 +1,28 @@
 import { t } from 'fyo';
 import { ModelNameEnum } from 'models/types';
 
+export const formShortcuts = {
+  enter: {
+    code: 'Enter',
+    displayKeys: ['enter'],
+    label: () => t`Move to the next field, adding a table row if needed`,
+  },
+  previous: {
+    displayKeys: ['shift', 'enter'],
+    label: () => t`Move to the previous field`,
+  },
+  escape: {
+    code: 'Escape',
+    displayKeys: ['esc'],
+    label: () => t`Close the dropdown, leave the form, or go back a screen`,
+  },
+  createLink: {
+    code: 'KeyC',
+    displayKeys: ['alt', 'C'],
+    label: () => t`Create a record from a Link field that offers Create`,
+  },
+};
+
 /**
  * Tally-style voucher keys. One list drives the key bindings (Sidebar.vue),
  * the shortcuts help screen and the tests, so they cannot drift apart.
