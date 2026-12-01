@@ -10,6 +10,8 @@ import type {
 import { unitsFromParts, unitsToDecimal } from 'utils/exactMoney';
 import type { TallyGroup, TallyMasters } from './masters';
 
+import { saveVoucherMapping } from './voucherContext';
+
 const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
 
 type Doctype =
@@ -41,6 +43,7 @@ export interface TallyImportResult {
   groupMapping: Record<string, string>;
   ledgerMapping: Record<string, string>;
   warnings: string[];
+  voucherTypes?: TallyGroup[];
   openingDate: string;
   openingJournalEntry?: string;
   /** Credit minus debit before the offsetting Temporary Opening row. */
@@ -673,14 +676,18 @@ async function runImport(
       };
     });
 
+    const ledgerMapping = Object.fromEntries(
+      [...ledgers].map(([name, account]) => [name, account.name])
+    );
+    await saveVoucherMapping(fyo, { ledgerMapping, voucherTypes: masters.voucherTypes });
+
     return {
       counts,
       groupMapping: Object.fromEntries(
         [...groups].map(([name, group]) => [name, group.account.name])
       ),
-      ledgerMapping: Object.fromEntries(
-        [...ledgers].map(([name, account]) => [name, account.name])
-      ),
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
       warnings,
       openingDate: date.toISODate(),
       openingJournalEntry,
