@@ -2,6 +2,12 @@ import { DateTime } from 'luxon';
 import { getItem, getStockMovement } from 'models/inventory/tests/helpers';
 import { MovementTypeEnum } from 'models/inventory/types';
 import { ModelNameEnum } from 'models/types';
+import { ValuationMethod } from 'models/inventory/types';
+import {
+  getRawStockLedgerEntries,
+  getStockBalanceEntries,
+  getStockLedgerEntries,
+} from 'reports/inventory/helpers';
 import { StockSummary } from 'reports/inventory/StockSummary';
 import test from 'tape';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
@@ -192,6 +198,46 @@ test('Stock Summary reconciles FIFO values by item and location', async (t) => {
     ],
     'location filter limits stock movements and balances'
   );
+});
+
+test('Stock Summary closing matches the existing Stock Balance report', async (t) => {
+  const summary = new StockSummary(fyo);
+  await summary.initialize();
+  await summary.set('fromDate', '2024-06-01', false);
+  await summary.set('item', item, false);
+  await summary.set('groupByLocation', true, false);
+  await summary.set('toDate', '2024-06-30');
+
+  // Same valuation the existing Stock Balance report uses.
+  const computed = getStockLedgerEntries(
+    await getRawStockLedgerEntries(fyo),
+    ValuationMethod.FIFO
+  );
+  const balances = getStockBalanceEntries(computed, {
+    item,
+    fromDate: '2024-06-01',
+    // Stock Balance treats toDate as midnight (an upstream bug that drops
+    // later entries on the last day), so pass the end of the day explicitly.
+    toDate: '2024-06-30T23:59:59.999',
+  });
+
+  for (const row of rawRows(summary)) {
+    const loc = row[1];
+    const expected = balances.filter((b) => b.location === loc);
+    const qty = expected.reduce((sum, b) => sum + b.balanceQuantity, 0);
+    const value = expected.reduce((sum, b) => sum + b.balanceValue, 0);
+    // Stock Balance sums in floating point, so compare at display precision.
+    t.equal(
+      Number(row.at(-2)).toFixed(4),
+      qty.toFixed(4),
+      `${String(loc)} closing quantity`
+    );
+    t.equal(
+      Number(row.at(-1)).toFixed(2),
+      value.toFixed(2),
+      `${String(loc)} closing value`
+    );
+  }
 });
 
 closeTestFyo(fyo, __filename);

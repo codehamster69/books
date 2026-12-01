@@ -215,6 +215,10 @@ test('receivables include outstanding credit notes and split payment advances', 
     '1.00'
   );
   const creditNote = await sale.getReturnDoc();
+  if (!creditNote) {
+    t.fail('sales invoice has no return document');
+    return;
+  }
   await creditNote.set('date', new Date('2024-04-15'));
   await creditNote.sync();
   await creditNote.submit();
