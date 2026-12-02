@@ -1,0 +1,68 @@
+[
+  {
+    "rate": 0,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": ""
+  },
+  {
+    "rate": 0.1,
+    "effectiveFrom": "2017-10-23",
+    "effectiveTo": null,
+    "note": "merchant-exporter supplies"
+  },
+  {
+    "rate": 0.25,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": ""
+  },
+  {
+    "rate": 1.5,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": "cut and polished diamonds"
+  },
+  {
+    "rate": 3,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": ""
+  },
+  {
+    "rate": 5,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": ""
+  },
+  {
+    "rate": 12,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": "2025-09-21",
+    "note": ""
+  },
+  {
+    "rate": 18,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": null,
+    "note": ""
+  },
+  {
+    "rate": 28,
+    "effectiveFrom": "2017-07-01",
+    "effectiveTo": "2025-09-21",
+    "note": ""
+  },
+  {
+    "rate": 28,
+    "effectiveFrom": "2025-09-22",
+    "effectiveTo": null,
+    "note": "tobacco and pan masala until compensation cess ends"
+  },
+  {
+    "rate": 40,
+    "effectiveFrom": "2025-09-22",
+    "effectiveTo": null,
+    "note": "demerit goods"
+  }
+]

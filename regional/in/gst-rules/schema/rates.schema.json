@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "India GST rate history",
+  "type": "array",
+  "$defs": {
+    "date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  },
+  "items": {
+    "type": "object",
+    "required": ["rate", "effectiveFrom", "effectiveTo", "note"],
+    "additionalProperties": false,
+    "properties": {
+      "rate": { "type": "number", "minimum": 0 },
+      "effectiveFrom": { "$ref": "#/$defs/date" },
+      "effectiveTo": {
+        "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }]
+      },
+      "note": { "type": "string" }
+    }
+  }
+}

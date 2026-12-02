@@ -1,4 +1,6 @@
 import { Fyo } from 'fyo';
+import { DateTime } from 'luxon';
+import { getGstRates } from 'regional/in/gst-rules';
 
 export type TaxType = 'GST' | 'IGST' | 'Exempt-GST' | 'Exempt-IGST';
 
@@ -7,9 +9,25 @@ export async function createIndianRecords(fyo: Fyo) {
 }
 
 async function createTaxes(fyo: Fyo) {
+  /**
+   * Every slab in force at any time from GST launch until today, so that
+   * templates for retired rates (12%, 28%) stay for historic invoices.
+   * Future-dated rates are created by a later setup or rules update.
+   */
+  const gstLaunch = '2017-07-01';
+  const today = DateTime.local().toISODate();
+  const rates = new Set(
+    getGstRates()
+      .filter(
+        ({ effectiveFrom, effectiveTo }) =>
+          effectiveFrom <= today &&
+          (effectiveTo === null || effectiveTo >= gstLaunch)
+      )
+      .map(({ rate }) => rate)
+  );
   const GSTs = {
-    GST: [28, 18, 12, 6, 5, 3, 0.25, 0],
-    IGST: [28, 18, 12, 6, 5, 3, 0.25, 0],
+    GST: rates,
+    IGST: rates,
     'Exempt-GST': [0],
     'Exempt-IGST': [0],
   };
