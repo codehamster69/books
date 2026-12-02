@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+  <BODY>
+    <IMPORTDATA>
+      <REQUESTDESC>
+        <REPORTNAME>All Masters</REPORTNAME>
+        <STATICVARIABLES>
+          <SVCURRENTCOMPANY>Fixture &amp; Co.</SVCURRENTCOMPANY>
+          <BOOKSFROM>20240401</BOOKSFROM>
+        </STATICVARIABLES>
+      </REQUESTDESC>
+      <REQUESTDATA>
+        <TALLYMESSAGE xmlns:UDF="TallyUDF">
+          <GROUP NAME="Local Customers"><PARENT>Trade Customers</PARENT></GROUP>
+          <GROUP NAME="Trade Customers"><PARENT>Sundry Debtors</PARENT></GROUP>
+          <GROUP NAME="Capital Account"><PARENT>&#4; Primary</PARENT></GROUP>
+          <LEDGER NAME="Anders &amp; Sons">
+            <NAME.LIST><NAME>Alternate Name</NAME></NAME.LIST>
+            <PARENT>Local Customers</PARENT>
+            <OPENINGBALANCE>-100.10</OPENINGBALANCE>
+            <PARTYGSTIN>27AAPFU0939F1ZV</PARTYGSTIN>
+            <LEDSTATENAME>Maharashtra</LEDSTATENAME>
+            <ADDRESS.LIST TYPE="String">
+              <ADDRESS>14 Market Road&#13;&#10;Suite 3</ADDRESS>
+              <ADDRESS>Mumbai</ADDRESS>
+            </ADDRESS.LIST>
+            <PINCODE>400001</PINCODE>
+            <EMAIL>office@example.com</EMAIL>
+            <LEDGERMOBILE>+919876543210</LEDGERMOBILE>
+            <INCOMETAXNUMBER>AAPFU0939F</INCOMETAXNUMBER>
+          </LEDGER>
+          <LEDGER>
+            <NAME.LIST TYPE="String"><NAME>Beta Retail</NAME><NAME>Beta</NAME></NAME.LIST>
+            <PARENT>Sundry Debtors</PARENT><OPENINGBALANCE>-20.20</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Wholesale Supply">
+            <PARENT>Sundry Creditors</PARENT><OPENINGBALANCE>40.30</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="City Bank">
+            <PARENT>Bank Accounts</PARENT><OPENINGBALANCE>-50</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Cash">
+            <PARENT>Cash-in-Hand</PARENT><OPENINGBALANCE>-10</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Owner Capital">
+            <PARENT>Capital Account</PARENT><OPENINGBALANCE>130</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Output CGST">
+            <PARENT>Duties &amp; Taxes</PARENT><OPENINGBALANCE>5</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Output SGST">
+            <PARENT>Duties &amp; Taxes</PARENT><OPENINGBALANCE>5</OPENINGBALANCE>
+          </LEDGER>
+          <LEDGER NAME="Sales"><PARENT>Sales Accounts</PARENT></LEDGER>
+          <LEDGER NAME="Purchases"><PARENT>Purchase Accounts</PARENT></LEDGER>
+          <LEDGER NAME="Fixed Assets"><PARENT>Indirect Expenses</PARENT></LEDGER>
+          <LEDGER NAME="Profit &amp; Loss A/c"><PARENT>&#4; Primary</PARENT></LEDGER>
+          <UNIT NAME="Nos"><DECIMALPLACES>0</DECIMALPLACES></UNIT>
+          <UNIT NAME="Kgs"><DECIMALPLACES>3</DECIMALPLACES></UNIT>
+          <STOCKGROUP NAME="Workshop Supplies"><PARENT>&#4; Primary</PARENT></STOCKGROUP>
+          <STOCKITEM NAME="Steel Bolts">
+            <PARENT>Workshop Supplies</PARENT><BASEUNITS>Nos</BASEUNITS>
+            <OPENINGBALANCE>10 Nos</OPENINGBALANCE><OPENINGVALUE>-25.10</OPENINGVALUE>
+            <GSTDETAILS.LIST><HSNCODE>7318</HSNCODE></GSTDETAILS.LIST>
+          </STOCKITEM>
+          <STOCKITEM NAME="Steel Wire">
+            <PARENT>Workshop Supplies</PARENT><BASEUNITS>Kgs</BASEUNITS>
+            <OPENINGBALANCE>1.250 Kgs</OPENINGBALANCE><OPENINGVALUE>-150.30</OPENINGVALUE>
+            <HSNDETAILS.LIST><HSNCODE>7217</HSNCODE></HSNDETAILS.LIST>
+          </STOCKITEM>
+        </TALLYMESSAGE>
+      </REQUESTDATA>
+    </IMPORTDATA>
+  </BODY>
+</ENVELOPE>
