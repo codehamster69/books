@@ -1,4 +1,5 @@
 import { codeStateMap } from 'regional/in';
+import limits from './limits.json';
 import rates from './rates.json';
 import rateSchema from './schema/rates.schema.json';
 import stateSchema from './schema/states.schema.json';
@@ -123,4 +124,24 @@ export function validateGstRules(
     }
   }
   return errors;
+}
+
+export interface GstLimit {
+  value: string;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  note: string;
+}
+
+/**
+ * Invoice value (as an exact decimal string) above which an inter-state sale
+ * to an unregistered buyer is reported in B2CL rather than B2CS, on a date.
+ */
+export function getB2clThreshold(date: string): string {
+  const day = date.slice(0, 10);
+  const limit = (limits.b2clInvoiceValue as GstLimit[]).find(
+    ({ effectiveFrom, effectiveTo }) =>
+      effectiveFrom <= day && (effectiveTo === null || day <= effectiveTo)
+  );
+  return (limit ?? limits.b2clInvoiceValue[0]).value;
 }
