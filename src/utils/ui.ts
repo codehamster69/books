@@ -539,6 +539,23 @@ export async function selectTextFile(filters?: SelectFileOptions['filters']) {
   return { text, filePath, name };
 }
 
+export async function selectBinaryFile(filters?: SelectFileOptions['filters']) {
+  const { success, canceled, filePath, data, name } = await ipc.selectFile({
+    title: t`Select File`,
+    filters,
+  });
+
+  if (canceled || !success || !data?.length) {
+    showToast({
+      type: 'error',
+      message: t`File selection failed`,
+    });
+    return {};
+  }
+
+  return { data, filePath, name };
+}
+
 export enum ShortcutKey {
   enter = 'enter',
   ctrl = 'ctrl',

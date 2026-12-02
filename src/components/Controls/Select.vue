@@ -152,6 +152,16 @@ export default defineComponent({
       default: true,
     },
   },
+  watch: {
+    value() {
+      // `selectValue` is shown in preference to `value`, keep it in sync when
+      // the value is changed from outside (eg: columns assigned on file load)
+      this.syncSelectValue();
+    },
+  },
+  created() {
+    this.syncSelectValue();
+  },
   computed: {
     options(): SelectOption[] {
       if (this.df.fieldtype !== 'Select') {
@@ -162,6 +172,10 @@ export default defineComponent({
     },
   },
   methods: {
+    syncSelectValue() {
+      const option = this.options.find((o) => o.value === this.value);
+      this.selectValue = option ? option.label : this.value;
+    },
     closeDropdown() {
       this.dropdownVisible = false;
       this.highlightedIndex = -1;
