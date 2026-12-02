@@ -4,7 +4,7 @@
       {{ df.label }}
     </div>
     <div
-      v-on-outside-click="() => (dropdownVisible = false)"
+      v-on-outside-click="closeDropdown"
       class="relative flex items-center justify-between"
       :class="[
         inputClasses,
@@ -12,7 +12,15 @@
         dropdownVisible ? 'dark:hover:bg-gray-850' : '',
       ]"
     >
-      <div class="w-full" @click="toggleDropdown">
+      <div
+        class="w-full"
+        data-form-field
+        :tabindex="isReadOnly ? -1 : 0"
+        :aria-disabled="isReadOnly"
+        @click="toggleDropdown"
+        @blur="closeDropdown"
+        @keydown="onKeydown"
+      >
         <div
           class="
             flex
@@ -81,9 +89,11 @@
             "
           >
             <li
-              v-for="option in options"
+              v-for="(option, index) in options"
               :key="option.value"
-              @click="selectOption(option)"
+              @click.stop="selectOption(option)"
+              @mousedown.prevent
+              @mouseenter="highlightedIndex = index"
               class="
                 p-1.5
                 rounded-md
@@ -91,7 +101,10 @@
                 dark:hover:bg-gray-875
                 flex
               "
-              :class="selectValue !== option.label ? 'pl-6' : 'pl-2'"
+              :class="[
+                selectValue !== option.label ? 'pl-6' : 'pl-2',
+                index === highlightedIndex && 'bg-gray-100 dark:bg-gray-875',
+              ]"
             >
               <svg
                 v-if="selectValue === option.label"
@@ -129,6 +142,7 @@ export default defineComponent({
   data() {
     return {
       dropdownVisible: false,
+      highlightedIndex: -1,
       selectValue: this.value,
     };
   },
@@ -148,6 +162,50 @@ export default defineComponent({
     },
   },
   methods: {
+    closeDropdown() {
+      this.dropdownVisible = false;
+      this.highlightedIndex = -1;
+    },
+    onKeydown(event: KeyboardEvent) {
+      if (
+        this.isReadOnly ||
+        !this.closeDropDown ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      ) {
+        return;
+      }
+
+      if (event.key === 'Escape' && this.dropdownVisible) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.closeDropdown();
+      } else if (
+        event.key === ' ' ||
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp'
+      ) {
+        event.preventDefault();
+        this.dropdownVisible = true;
+        const step = event.key === 'ArrowUp' ? -1 : 1;
+        this.highlightedIndex = Math.min(
+          this.options.length - 1,
+          Math.max(0, this.highlightedIndex + step)
+        );
+      } else if (event.key === 'Enter' && this.dropdownVisible) {
+        if (event.shiftKey) {
+          this.closeDropdown();
+          return;
+        }
+        event.preventDefault();
+        const option = this.options[this.highlightedIndex];
+        if (option) {
+          this.selectOption(option);
+        }
+      }
+    },
     toggleDropdown() {
       if (!this.closeDropDown) {
         this.dropdownVisible = true;
@@ -160,7 +218,7 @@ export default defineComponent({
       this.triggerChange(option.value);
 
       if (this.closeDropDown) {
-        this.dropdownVisible = !this.dropdownVisible;
+        this.closeDropdown();
       }
     },
   },

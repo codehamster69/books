@@ -87,7 +87,7 @@ interface B2CSInvRecord {
 export default function getGSTRExportActions(report: BaseGSTR): Action[] {
   const exportExtention = ['csv', 'json'] as ExportExtention[];
 
-  return exportExtention.map((ext) => ({
+  const actions: Action[] = exportExtention.map((ext) => ({
     group: `Export`,
     label: ext.toUpperCase(),
     type: 'primary',
@@ -95,6 +95,52 @@ export default function getGSTRExportActions(report: BaseGSTR): Action[] {
       await exportReport(ext, report);
     },
   }));
+
+  if (report.gstrType === 'GSTR-1') {
+    actions.push({
+      group: `Export`,
+      label: report.fyo.t`Full GSTR-1 JSON`,
+      type: 'primary',
+      action: async () => {
+        await exportFullGstr1(report);
+      },
+    });
+  }
+
+  return actions;
+}
+
+/** Every GSTR-1 section for the report's date range, in one GSTN JSON file. */
+async function exportFullGstr1(report: BaseGSTR) {
+  if (!(await getCanExport(report))) {
+    return;
+  }
+
+  const { getFullGstr1Json } = await import('./gstr1Json');
+  const { json, warnings } = await getFullGstr1Json(
+    report.fyo,
+    report.fromDate!,
+    report.toDate!
+  );
+
+  const { getSavePath } = await import('src/utils/ui');
+  const { filePath, canceled } = await getSavePath(
+    `${report.reportName}-full`,
+    'json'
+  );
+  if (canceled || !filePath) {
+    return;
+  }
+
+  await saveExportData(json, filePath);
+  if (warnings.length) {
+    const { showDialog } = await import('src/utils/interactive');
+    await showDialog({
+      title: report.fyo.t`Exported with warnings`,
+      detail: warnings.slice(0, 20).join('\n'),
+      type: 'warning',
+    });
+  }
 }
 
 async function exportReport(extention: ExportExtention, report: BaseGSTR) {

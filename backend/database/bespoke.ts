@@ -22,6 +22,9 @@ import { safeParseFloat } from 'utils/index';
 import { getGeneralLedgerPage } from './generalLedger';
 import { getLedgerIntegrityIssues } from './ledgerIntegrity';
 import { postLedgerEntries } from './postLedgerEntries';
+import { getDayBookPage } from './dayBook';
+import { getOutstanding } from './outstanding';
+import { getStockSummary } from './stockSummary';
 
 export class BespokeQueries {
   [key: string]: BespokeFunction;
@@ -29,6 +32,9 @@ export class BespokeQueries {
   static getGeneralLedgerPage = getGeneralLedgerPage;
   static getLedgerIntegrityIssues = getLedgerIntegrityIssues;
   static postLedgerEntries = postLedgerEntries;
+  static getDayBookPage = getDayBookPage;
+  static getOutstanding = getOutstanding;
+  static getStockSummary = getStockSummary;
 
   static async getLastInserted(
     db: DatabaseCore,

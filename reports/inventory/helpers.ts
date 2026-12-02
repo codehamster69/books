@@ -1,4 +1,5 @@
 import { Fyo } from 'fyo';
+import { DateTime } from 'luxon';
 import { StockQueue } from 'models/inventory/stockQueue';
 import { ValuationMethod } from 'models/inventory/types';
 import { ModelNameEnum } from 'models/types';
@@ -185,6 +186,26 @@ export function getStockLedgerEntries(
   return computedSLEs;
 }
 
+/**
+ * Report date filters as millisecond bounds. A date-only filter covers the
+ * whole local day: `fromDate` starts at local midnight and `toDate` runs to
+ * the next local midnight (exclusive). Date.parse would read 'YYYY-MM-DD' as
+ * UTC midnight, which drops later entries on the last day and, east of UTC,
+ * counts early entries on the first day as opening stock.
+ */
+export function getDateBounds(fromDate?: string, toDate?: string) {
+  const isDateOnly = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const start = (value: string) => DateTime.fromISO(value).toMillis();
+  const from = fromDate ? start(fromDate) : null;
+  let toExclusive: number | null = null;
+  if (toDate) {
+    toExclusive = isDateOnly(toDate)
+      ? DateTime.fromISO(toDate).plus({ days: 1 }).toMillis()
+      : start(toDate) + 1;
+  }
+  return { from, toExclusive };
+}
+
 export function getStockBalanceEntries(
   computedSLEs: ComputedStockLedgerEntry[],
   filters: {
@@ -202,8 +223,10 @@ export function getStockBalanceEntries(
     Record<Location, Record<Batch, Record<string, StockBalanceEntry>>>
   > = {};
 
-  const fromDate = filters.fromDate ? Date.parse(filters.fromDate) : null;
-  const toDate = filters.toDate ? Date.parse(filters.toDate) : null;
+  const { from: fromDate, toExclusive } = getDateBounds(
+    filters.fromDate,
+    filters.toDate
+  );
 
   for (const sle of computedSLEs) {
     if (filters.item && sle.item !== filters.item) {
@@ -245,7 +268,7 @@ export function getStockBalanceEntries(
       continue;
     }
 
-    if (toDate && date > toDate) {
+    if (toExclusive && date >= toExclusive) {
       continue;
     }
 

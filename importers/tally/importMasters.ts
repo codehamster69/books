@@ -10,7 +10,9 @@ import type {
 import { unitsFromParts, unitsToDecimal } from 'utils/exactMoney';
 import type { TallyGroup, TallyMasters } from './masters';
 
-const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
+import { withImportQueue, saveVoucherMapping } from './voucherContext';
+
+export const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
 
 type Doctype =
   | 'Account'
@@ -41,6 +43,7 @@ export interface TallyImportResult {
   groupMapping: Record<string, string>;
   ledgerMapping: Record<string, string>;
   warnings: string[];
+  voucherTypes?: TallyGroup[];
   openingDate: string;
   openingJournalEntry?: string;
   /** Credit minus debit before the offsetting Temporary Opening row. */
@@ -91,7 +94,6 @@ const reservedGroups = new Map<string, [string, AccountType?]>([
 const suspense = 'Suspense A/c';
 const profitAndLoss = 'Profit & Loss A/c';
 const temporaryOpening = 'Temporary Opening';
-const importQueue = new Map<string | Fyo, Promise<TallyImportResult>>();
 
 function getOpeningDate(masters: TallyMasters, openingDate?: string | Date) {
   const today = DateTime.now().setZone('Asia/Kolkata');
@@ -140,22 +142,9 @@ export async function importTallyMasters(
   masters: TallyMasters,
   options: { openingDate?: string | Date } = {}
 ): Promise<TallyImportResult> {
-  // Serialize imports sharing an open company so the existence checks and writes
-  // stay ordered, including when a previous import needs to clean up.
-  const path = fyo.db.dbPath;
-  const key = path && path !== ':memory:' ? path : fyo;
-  const previous = importQueue.get(key);
-  const run = Promise.resolve(previous)
-    .catch(() => undefined)
-    .then(() => runImport(fyo, masters, options.openingDate));
-  importQueue.set(key, run);
-  try {
-    return await run;
-  } finally {
-    if (importQueue.get(key) === run) {
-      importQueue.delete(key);
-    }
-  }
+  return withImportQueue(fyo, () =>
+    runImport(fyo, masters, options.openingDate)
+  );
 }
 
 async function runImport(
@@ -609,7 +598,9 @@ async function runImport(
     }
     if (!difference.isZero()) {
       warnings.push(
-        `Tally openings differ by ${difference.store} (credit minus debit); balancing account is "${temporaryOpening}"`
+        `Tally openings differ by ${difference.round(
+          2
+        )} (credit minus debit); balancing account is "${temporaryOpening}"`
       );
     }
 
@@ -673,14 +664,21 @@ async function runImport(
       };
     });
 
+    const ledgerMapping = Object.fromEntries(
+      [...ledgers].map(([name, account]) => [name, account.name])
+    );
+    await saveVoucherMapping(fyo, {
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
+    });
+
     return {
       counts,
       groupMapping: Object.fromEntries(
         [...groups].map(([name, group]) => [name, group.account.name])
       ),
-      ledgerMapping: Object.fromEntries(
-        [...ledgers].map(([name, account]) => [name, account.name])
-      ),
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
       warnings,
       openingDate: date.toISODate(),
       openingJournalEntry,

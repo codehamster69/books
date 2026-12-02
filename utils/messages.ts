@@ -35,10 +35,13 @@ export enum IPC_ACTIONS {
   INIT_SHEDULER = 'init-scheduler',
   DELETE_FILE = 'delete-file',
   GET_DB_DEFAULT_PATH = 'get-db-default-path',
-  SEND_API_REQUEST = 'send-api-request',
   // Database messages
   DB_CREATE = 'db-create',
   DB_CONNECT = 'db-connect',
+  LIST_BACKUPS = 'list-backups',
+  BACK_UP_NOW = 'back-up-now',
+  RESTORE_BACKUP = 'restore-backup',
+  OPEN_BACKUP_FOLDER = 'open-backup-folder',
   DB_CALL = 'db-call',
   DB_BESPOKE = 'db-bespoke',
   DB_SCHEMA = 'db-schema',
@@ -46,7 +49,6 @@ export enum IPC_ACTIONS {
 
 // ipcMain.send(...)
 export enum IPC_CHANNELS {
-  TRIGGER_ERPNEXT_SYNC = 'trigger-erpnext-sync',
   LOG_MAIN_PROCESS_ERROR = 'main-process-error',
   CONSOLE_LOG = 'console-log',
 }
