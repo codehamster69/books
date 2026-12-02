@@ -1,19 +1,29 @@
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
+import { DayBook } from './DayBook/DayBook';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
+import {
+  OutstandingPayables,
+  OutstandingReceivables,
+} from './Outstanding/Outstanding';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
 import { StockLedger } from './inventory/StockLedger';
+import { StockSummary } from './inventory/StockSummary';
 
 export const reports = {
   GeneralLedger,
+  DayBook,
   ProfitAndLoss,
   BalanceSheet,
   TrialBalance,
+  OutstandingReceivables,
+  OutstandingPayables,
   GSTR1,
   GSTR2,
   StockLedger,
   StockBalance,
+  StockSummary,
 } as const;
