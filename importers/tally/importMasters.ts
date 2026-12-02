@@ -598,7 +598,9 @@ async function runImport(
     }
     if (!difference.isZero()) {
       warnings.push(
-        `Tally openings differ by ${difference.store} (credit minus debit); balancing account is "${temporaryOpening}"`
+        `Tally openings differ by ${difference.round(
+          2
+        )} (credit minus debit); balancing account is "${temporaryOpening}"`
       );
     }
 

@@ -13,6 +13,7 @@ import path from 'path';
 import { SelectFileOptions, SelectFileReturn } from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
+import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
 import { IPC_ACTIONS } from '../utils/messages';
@@ -291,6 +292,19 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_BESPOKE,
     async (_, method: string, ...args: unknown[]) => {
       return await getErrorHandledReponse(async () => {
+        if (method === 'runTallyImport') {
+          const [dbPath, masters, vouchers, options] = args as [
+            string,
+            Parameters<typeof runTallyImport>[1],
+            Parameters<typeof runTallyImport>[2],
+            Parameters<typeof runTallyImport>[3]
+          ];
+          const db = databaseManager.db;
+          if (!db || db.dbPath !== dbPath) {
+            throw new Error('The selected company database has changed');
+          }
+          return await runTallyImport(db, masters, vouchers, options);
+        }
         return await databaseManager.callBespoke(method, ...args);
       });
     }

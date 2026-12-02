@@ -326,6 +326,11 @@ function getCompleteSidebar(): SidebarConfig {
           route: '/import-wizard',
         },
         {
+          label: t`Import from Tally`,
+          name: 'import-from-tally',
+          route: '/import-from-tally',
+        },
+        {
           label: t`Print Templates`,
           name: 'print-template',
           route: `/list/PrintTemplate/${t`Print Templates`}`,
