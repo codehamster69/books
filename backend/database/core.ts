@@ -15,6 +15,7 @@ import {
 } from '../../utils';
 import { DatabaseBase, GetAllOptions, QueryFilter } from '../../utils/db/types';
 import { getDefaultMetaFieldValueMap, sqliteTypeMap, SYSTEM } from '../helpers';
+import { getIndexName, tableIndexes } from './indexes';
 import {
   AlterConfig,
   ColumnDiff,
@@ -121,6 +122,7 @@ export default class DatabaseCore extends DatabaseBase {
     );
 
     if (!shouldMigrate) {
+      await this.ensureIndexes();
       return;
     }
 
@@ -138,7 +140,42 @@ export default class DatabaseCore extends DatabaseBase {
     }
 
     await this.#initializeSingles(singlesConfig);
+    await this.ensureIndexes();
     await config.post?.();
+  }
+
+  /**
+   * Creates the secondary indexes listed in `./indexes.ts` and a `parent`
+   * index on every child table. Idempotent: existing indexes are left as is.
+   */
+  async ensureIndexes() {
+    for (const [schemaName, schema] of Object.entries(this.schemaMap)) {
+      if (!schema || schema.isSingle || schema.isAbstract) {
+        continue;
+      }
+
+      const specs = [...(tableIndexes[schemaName] ?? [])];
+      if (schema.isChild) {
+        specs.unshift(['parent']);
+      }
+
+      if (!specs.length || !(await this.#tableExists(schemaName))) {
+        continue;
+      }
+
+      const columns = new Set(await this.#getTableColumns(schemaName));
+      for (const spec of specs) {
+        if (!spec.every((c) => columns.has(c))) {
+          continue;
+        }
+
+        const name = getIndexName(schemaName, spec);
+        const cols = spec.map((c) => `"${c}"`).join(', ');
+        await this.knex!.raw(
+          `CREATE INDEX IF NOT EXISTS "${name}" ON "${schemaName}" (${cols})`
+        );
+      }
+    }
   }
 
   async #getCreateAlterList() {
