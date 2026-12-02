@@ -174,6 +174,12 @@ export abstract class InvoiceItem extends Doc {
     },
     rate: {
       formula: async (fieldname) => {
+        // A credit note reverses the original invoice at the original
+        // price, even when its date or party is changed afterwards.
+        if (this.isReturn && this.rate?.float) {
+          return this.rate;
+        }
+
         const rate = await getItemRate(this);
         if (!rate?.float && this.rate?.float) {
           return this.rate;
