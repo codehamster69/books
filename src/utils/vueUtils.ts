@@ -8,6 +8,7 @@ import {
   ref,
 } from 'vue';
 import { getIsMac } from './misc';
+import { isFunctionKey } from './shortcutRegistry';
 import { Shortcuts } from './shortcuts';
 import { DocRef } from './types';
 import {
@@ -31,7 +32,10 @@ export function useKeys() {
   });
 
   const keydownListener = (e: KeyboardEvent) => {
-    const notMods = !(e.altKey || e.metaKey || e.ctrlKey);
+    // Function keys never type text, so Tally-style voucher keys (F4-F9)
+    // work while a field has focus.
+    const notMods =
+      !(e.altKey || e.metaKey || e.ctrlKey) && !isFunctionKey(e.code);
     if (e.target instanceof HTMLInputElement && notMods) {
       return;
     }

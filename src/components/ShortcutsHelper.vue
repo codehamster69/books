@@ -50,6 +50,7 @@
 <script lang="ts">
 import { t } from 'fyo';
 import { PRODUCT_NAME } from 'utils/brand';
+import { getDisplayKeys, voucherShortcuts } from 'src/utils/shortcutRegistry';
 import { ShortcutKey } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import FormHeader from './FormHeader.vue';
@@ -91,6 +92,15 @@ export default defineComponent({
             description: t`Open Documentation`,
           },
         ],
+      },
+      {
+        label: t`Vouchers`,
+        description: t`Create a new voucher from anywhere, as in Tally`,
+        collapsed: false,
+        shortcuts: voucherShortcuts.map((voucher) => ({
+          shortcut: getDisplayKeys(voucher),
+          description: voucher.label(),
+        })),
       },
       {
         label: t`Entry`,

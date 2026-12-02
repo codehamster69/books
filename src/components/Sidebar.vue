@@ -223,7 +223,8 @@ import {
 } from 'src/utils/retailFeatures';
 import { getSidebarConfig } from 'src/utils/sidebarConfig';
 import { SidebarConfig, SidebarItem, SidebarRoot } from 'src/utils/types';
-import { routeTo, toggleSidebar } from 'src/utils/ui';
+import { voucherShortcuts, VoucherShortcut } from 'src/utils/shortcutRegistry';
+import { getFormRoute, routeTo, toggleSidebar } from 'src/utils/ui';
 import { DOCS_URL } from 'utils/brand';
 import { defineComponent, inject } from 'vue';
 import router from '../router';
@@ -298,6 +299,12 @@ export default defineComponent({
       }
     });
     this.shortcuts?.set(COMPONENT_NAME, ['F1'], () => this.openDocumentation());
+    for (const voucher of voucherShortcuts) {
+      const shortcuts = voucher.ctrl ? this.shortcuts?.ctrl : this.shortcuts;
+      shortcuts?.set(COMPONENT_NAME, [voucher.code], () =>
+        this.openVoucher(voucher)
+      );
+    }
 
     this.showDevMode = this.fyo.store.isDevelopment;
   },
@@ -309,6 +316,10 @@ export default defineComponent({
   },
   methods: {
     routeTo,
+    async openVoucher(voucher: VoucherShortcut) {
+      const doc = fyo.doc.getNewDoc(voucher.schemaName, voucher.initData);
+      await routeTo(getFormRoute(voucher.schemaName, doc.name!));
+    },
     reportIssue,
     toggleSidebar,
     openDocumentation() {
