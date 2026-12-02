@@ -23,6 +23,24 @@ type IPCRendererListener = Parameters<typeof ipcRenderer.on>[1];
 const ipc = {
   desktop: true,
 
+  listBackups(): Promise<{ name: string; date: string; size: number }[]> {
+    return ipcRenderer.invoke(IPC_ACTIONS.LIST_BACKUPS) as Promise<
+      { name: string; date: string; size: number }[]
+    >;
+  },
+
+  async backUpNow(): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.BACK_UP_NOW);
+  },
+
+  async restoreBackup(name: string): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.RESTORE_BACKUP, name);
+  },
+
+  async openBackupFolder(): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.OPEN_BACKUP_FOLDER);
+  },
+
   reloadWindow() {
     return ipcRenderer.send(IPC_MESSAGES.RELOAD_MAIN_WINDOW);
   },

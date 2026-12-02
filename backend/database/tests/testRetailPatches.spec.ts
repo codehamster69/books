@@ -44,7 +44,7 @@ test('an upgrade preserves access to existing retail records and respects a late
       status: 'Open',
     });
 
-    await dm.db!.close();
+    await dm.call('close');
     await dm.connectToDatabase(dbPath, 'in');
     const upgraded = dm.db!.knex!;
     const [setting] = await dm.db!.getSingleValues(retailSetting);
@@ -52,7 +52,7 @@ test('an upgrade preserves access to existing retail records and respects a late
     t.ok(await upgraded('Lead').where({ name: 'existing-lead' }).first());
 
     await dm.db!.update('AccountingSettings', { showRetailFeatures: 0 });
-    await dm.db!.close();
+    await dm.call('close');
     await dm.connectToDatabase(dbPath, 'in');
     const [optedOut] = await dm.db!.getSingleValues(retailSetting);
     t.equal(Number(optedOut?.value), 0, 'opt-out persists on reconnect');
@@ -67,7 +67,7 @@ test('an upgrade preserves visibility for a previously enabled retail feature', 
     await dm.db!.update('SystemSettings', { version: '0.37.0' });
     await dm.db!.update('InventorySettings', { enablePointOfSale: 1 });
 
-    await dm.db!.close();
+    await dm.call('close');
     await dm.connectToDatabase(dbPath, 'in');
     const [setting] = await dm.db!.getSingleValues(retailSetting);
     t.equal(Number(setting?.value), 1);

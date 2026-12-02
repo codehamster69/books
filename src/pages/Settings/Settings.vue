@@ -39,6 +39,49 @@
           :errors="errors"
           @value-change="onValueChange"
         />
+        <section v-if="showBackups" class="p-4 border-t dark:border-gray-800">
+          <h3 class="font-semibold mb-3">{{ t`Backups` }}</h3>
+          <div class="flex gap-2 mb-4">
+            <Button
+              type="primary"
+              :disabled="backupBusy"
+              @click="createBackup"
+              >{{ t`Back Up Now` }}</Button
+            >
+            <Button :disabled="backupBusy" @click="openBackupFolder">{{
+              t`Open Backup Folder`
+            }}</Button>
+          </div>
+          <p v-if="backupError" class="text-red-600 mb-3">{{ backupError }}</p>
+          <p v-if="!backups.length" class="text-gray-600">
+            {{ t`No backups found.` }}
+          </p>
+          <div
+            v-for="backup in backups"
+            :key="backup.name"
+            class="
+              flex
+              items-center
+              justify-between
+              py-2
+              border-t
+              dark:border-gray-800
+            "
+          >
+            <div>
+              <div>{{ backup.name }}</div>
+              <small class="text-gray-600"
+                >{{ new Date(backup.date).toLocaleString() }} ·
+                {{ formatBackupSize(backup.size) }}</small
+              >
+            </div>
+            <Button
+              :disabled="backupBusy"
+              @click="restoreBackup(backup.name)"
+              >{{ t`Restore` }}</Button
+            >
+          </div>
+        </section>
       </div>
 
       <!-- Tab Bar -->
@@ -117,13 +160,24 @@ export default defineComponent({
       errors: {},
       activeTab: ModelNameEnum.AccountingSettings,
       groupedFields: null,
+      backups: [] as { name: string; date: string; size: number }[],
+      backupBusy: false,
+      backupError: '',
     } as {
       errors: Record<string, string>;
       activeTab: string;
       groupedFields: null | UIGroupedFields;
+      backups: { name: string; date: string; size: number }[];
+      backupBusy: boolean;
+      backupError: string;
     };
   },
   computed: {
+    showBackups(): boolean {
+      return (
+        this.fyo.isElectron && this.activeTab === ModelNameEnum.SystemSettings
+      );
+    },
     canSave() {
       return [
         ModelNameEnum.AccountingSettings,
@@ -198,6 +252,13 @@ export default defineComponent({
       return group;
     },
   },
+  watch: {
+    showBackups(visible: boolean) {
+      if (visible) {
+        void this.loadBackups();
+      }
+    },
+  },
   mounted() {
     if (this.fyo.store.isDevelopment) {
       // @ts-ignore
@@ -216,6 +277,9 @@ export default defineComponent({
     }
 
     docsPathRef.value = docsPathMap.Settings ?? '';
+    if (this.showBackups) {
+      void this.loadBackups();
+    }
     this.shortcuts?.pmod.set(COMPONENT_NAME, ['KeyS'], async () => {
       if (!this.canSave) {
         return;
@@ -298,6 +362,62 @@ export default defineComponent({
     },
     update(): void {
       this.updateGroupedFields();
+    },
+    async loadBackups(): Promise<void> {
+      try {
+        this.backups = await ipc.listBackups();
+        this.backupError = '';
+      } catch (error) {
+        this.backupError =
+          error instanceof Error ? getErrorMessage(error) : String(error);
+      }
+    },
+    formatBackupSize(size: number): string {
+      if (size < 1024) return `${size} B`;
+      if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+      return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+    },
+    async createBackup(): Promise<void> {
+      this.backupBusy = true;
+      try {
+        await ipc.backUpNow();
+        await this.loadBackups();
+      } catch (error) {
+        this.backupError =
+          error instanceof Error ? getErrorMessage(error) : String(error);
+      } finally {
+        this.backupBusy = false;
+      }
+    },
+    async openBackupFolder(): Promise<void> {
+      try {
+        await ipc.openBackupFolder();
+      } catch (error) {
+        this.backupError =
+          error instanceof Error ? getErrorMessage(error) : String(error);
+      }
+    },
+    async restoreBackup(name: string): Promise<void> {
+      const confirmed = await showDialog({
+        title: this.t`Restore backup?`,
+        detail: this.t`This will replace the current data with this backup.`,
+        type: 'warning',
+        buttons: [
+          { label: this.t`Restore`, isPrimary: true, action: () => true },
+          { label: this.t`Cancel`, action: () => false, isEscape: true },
+        ],
+      });
+      if (!confirmed) return;
+      this.backupBusy = true;
+      this.backupError = '';
+      try {
+        await ipc.restoreBackup(name);
+      } catch (error) {
+        this.backupError =
+          error instanceof Error ? getErrorMessage(error) : String(error);
+      } finally {
+        this.backupBusy = false;
+      }
     },
     updateGroupedFields(): void {
       const grouped: UIGroupedFields = new Map();

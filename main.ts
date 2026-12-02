@@ -5,6 +5,7 @@ require('source-map-support').install({
 });
 
 import './main/migrateLegacyUserData';
+import databaseManager from 'backend/database/manager';
 import { emitMainProcessError } from 'backend/helpers';
 import {
   app,
@@ -127,12 +128,11 @@ export class Main {
       this.registerAppProtocol();
     }
 
+    this.setMainWindowListeners();
     await this.mainWindow.loadURL(this.winURL);
     if (this.isDevelopment && !this.isTest) {
       this.mainWindow.webContents.openDevTools();
     }
-
-    this.setMainWindowListeners();
   }
 
   setViteServerURL() {
@@ -159,6 +159,31 @@ export class Main {
     if (this.mainWindow === null) {
       return;
     }
+
+    const window = this.mainWindow;
+    let closing = false;
+    let readyToClose = false;
+    window.on('close', (event) => {
+      if (readyToClose || !databaseManager.hasOpenCompany) {
+        return;
+      }
+
+      event.preventDefault();
+      if (closing) {
+        return;
+      }
+
+      closing = true;
+      void databaseManager
+        .call('close')
+        .catch(emitMainProcessError)
+        .finally(() => {
+          readyToClose = true;
+          if (!window.isDestroyed()) {
+            window.close();
+          }
+        });
+    });
 
     this.mainWindow.on('closed', () => {
       this.mainWindow = null;

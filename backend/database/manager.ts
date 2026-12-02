@@ -6,8 +6,13 @@ import { DatabaseDemuxBase, DatabaseMethod } from 'utils/db/types';
 import { getMapFromList } from 'utils/index';
 import { Version } from 'utils/version';
 import { getSchemas } from '../../schemas';
-import { databaseMethodSet, unlinkIfExists } from '../helpers';
+import {
+  databaseMethodSet,
+  emitMainProcessError,
+  unlinkIfExists,
+} from '../helpers';
 import patches from '../patches';
+import { CompanyBackups } from './backups';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
 import { runPatches } from './runPatch';
@@ -16,6 +21,130 @@ import { BespokeFunction, Patch, RawCustomField } from './types';
 export class DatabaseManager extends DatabaseDemuxBase {
   db?: DatabaseCore;
   rawCustomFields: RawCustomField[] = [];
+  canBackUpAutomatically?: (dbPath: string) => Promise<boolean>;
+  #backupTimer?: NodeJS.Timeout;
+  #companyOperation: Promise<unknown> = Promise.resolve();
+  #pendingCompanyOperations = 0;
+
+  get hasOpenCompany() {
+    return !!this.db || this.#pendingCompanyOperations > 0;
+  }
+
+  #withCompany<T>(operation: () => Promise<T>): Promise<T> {
+    this.#pendingCompanyOperations++;
+    const result = this.#companyOperation.then(operation).finally(() => {
+      this.#pendingCompanyOperations--;
+    });
+    this.#companyOperation = result.catch(() => undefined);
+    return result;
+  }
+
+  get #backups() {
+    const dbPath = this.db?.dbPath;
+    if (!dbPath || dbPath === ':memory:') {
+      throw new DatabaseError('There is no company file open.');
+    }
+    return new CompanyBackups(dbPath);
+  }
+
+  listBackups() {
+    return this.#withCompany(() => this.#backups.list());
+  }
+
+  backUpNow() {
+    return this.#withCompany(() => this.#backups.create());
+  }
+
+  openBackupFolder() {
+    return this.#withCompany(async () => {
+      const backups = this.#backups;
+      await backups.ensureFolder();
+      return backups.folder;
+    });
+  }
+
+  restoreBackup(name: string) {
+    return this.#withCompany(async () => {
+      const backups = this.#backups;
+      const { dbPath } = backups;
+      const countryCode = await DatabaseCore.getCountryCode(dbPath);
+      const stageDir = await fs.mkdtemp(
+        path.join(path.dirname(dbPath), '.ledra-restore-')
+      );
+      const staged = path.join(stageDir, 'restore.books.db');
+      try {
+        await backups.stageRestore(name, staged);
+        await fs.chmod(staged, (await fs.stat(dbPath)).mode & 0o777);
+        await this.#close(false);
+        try {
+          await backups.create();
+          for (const suffix of ['-wal', '-shm', '-journal']) {
+            if (await fs.pathExists(dbPath + suffix)) {
+              throw new DatabaseError(
+                'Close other connections to this company before restoring.'
+              );
+            }
+          }
+          await fs.rename(staged, dbPath);
+        } catch (error) {
+          await this._connect(dbPath, countryCode);
+          this.#scheduleBackups();
+          throw error;
+        }
+      } finally {
+        await fs.remove(stageDir).catch(emitMainProcessError);
+      }
+    });
+  }
+
+  #scheduleBackups() {
+    const db = this.db;
+    this.#backupTimer = setInterval(() => {
+      void this.#withCompany(async () => {
+        if (db === this.db) {
+          await this.#backUpDaily();
+        }
+      });
+    }, 60_000);
+    this.#backupTimer.unref();
+  }
+
+  async #backUpDaily() {
+    const dbPath = this.db?.dbPath;
+    if (dbPath && (await this.#allowsAutomaticBackup(dbPath))) {
+      await this.#backups.dailyIfDue().catch(emitMainProcessError);
+    }
+  }
+
+  async #allowsAutomaticBackup(dbPath: string) {
+    try {
+      return (
+        dbPath !== ':memory:' && !!(await this.canBackUpAutomatically?.(dbPath))
+      );
+    } catch (error) {
+      emitMainProcessError(error);
+      return false;
+    }
+  }
+
+  async #close(backUp: boolean) {
+    if (this.#backupTimer) {
+      clearInterval(this.#backupTimer);
+      this.#backupTimer = undefined;
+    }
+    const db = this.db;
+    delete this.db;
+    if (!db?.knex) {
+      return;
+    }
+
+    await db.close();
+    if (backUp && (await this.#allowsAutomaticBackup(db.dbPath))) {
+      await new CompanyBackups(db.dbPath)
+        .create('close')
+        .catch(emitMainProcessError);
+    }
+  }
 
   get #isInitialized(): boolean {
     return this.db !== undefined && this.db.knex !== undefined;
@@ -30,13 +159,33 @@ export class DatabaseManager extends DatabaseDemuxBase {
   }
 
   async createNewDatabase(dbPath: string, countryCode: string) {
-    await unlinkIfExists(dbPath);
-    return await this.connectToDatabase(dbPath, countryCode);
+    return this.#withCompany(async () => {
+      await this.#close(true);
+      await unlinkIfExists(dbPath);
+      return this.#open(dbPath, countryCode);
+    });
   }
 
   async connectToDatabase(dbPath: string, countryCode?: string) {
-    countryCode = await this._connect(dbPath, countryCode);
-    await this.#migrate();
+    return this.#withCompany(async () => {
+      if (this.db && path.resolve(this.db.dbPath) === path.resolve(dbPath)) {
+        return countryCode ?? DatabaseCore.getCountryCode(dbPath);
+      }
+      await this.#close(true);
+      return this.#open(dbPath, countryCode);
+    });
+  }
+
+  async #open(dbPath: string, countryCode?: string) {
+    try {
+      countryCode = await this._connect(dbPath, countryCode);
+      await this.#migrate();
+    } catch (error) {
+      await this.#close(false);
+      throw error;
+    }
+    await this.#backUpDaily();
+    this.#scheduleBackups();
     return countryCode;
   }
 
@@ -135,21 +284,16 @@ export class DatabaseManager extends DatabaseDemuxBase {
   }
 
   async call(method: DatabaseMethod, ...args: unknown[]) {
-    if (!this.#isInitialized) {
-      return;
+    if (method === 'close') {
+      return this.#withCompany(() => this.#close(true));
     }
 
-    if (!databaseMethodSet.has(method)) {
+    if (!this.#isInitialized || !databaseMethodSet.has(method)) {
       return;
     }
 
     // @ts-ignore
-    const response = await this.db[method](...args);
-    if (method === 'close') {
-      delete this.db;
-    }
-
-    return response;
+    return await this.db[method](...args);
   }
 
   async callBespoke(method: string, ...args: unknown[]): Promise<unknown> {
@@ -181,7 +325,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   async #createBackup() {
     const { dbPath } = this.db ?? {};
-    if (!dbPath || process.env.IS_TEST) {
+    if (
+      !dbPath ||
+      process.env.IS_TEST ||
+      (this.canBackUpAutomatically &&
+        !(await this.#allowsAutomaticBackup(dbPath)))
+    ) {
       return;
     }
 
@@ -191,7 +340,11 @@ export class DatabaseManager extends DatabaseDemuxBase {
     }
 
     const db = this.getDriver();
-    await db?.backup(backupPath).then(() => db.close());
+    try {
+      await db?.backup(backupPath);
+    } finally {
+      db?.close();
+    }
   }
 
   async #getBackupFilePath() {
