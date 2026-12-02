@@ -2,6 +2,7 @@ import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
+import EDocumentsExport from 'src/pages/EDocumentsExport.vue';
 import ImportFromTally from 'src/pages/ImportFromTally.vue';
 import ImportWizard from 'src/pages/ImportWizard.vue';
 import ListView from 'src/pages/ListView/ListView.vue';
@@ -113,6 +114,11 @@ const routes: RouteRecordRaw[] = [
     path: '/import-from-tally',
     name: 'Import from Tally',
     component: ImportFromTally,
+  },
+  {
+    path: '/e-documents',
+    name: 'E-invoice and E-way Bill',
+    component: EDocumentsExport,
   },
   {
     path: '/template-builder/:name',

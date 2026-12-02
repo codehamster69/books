@@ -55,6 +55,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr3b',
           route: '/report/GSTR3B',
         },
+        {
+          label: t`E-invoice & E-way Bill`,
+          name: 'e-documents',
+          route: '/e-documents',
+        },
       ],
     },
   ];
