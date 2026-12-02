@@ -4,8 +4,9 @@ import { ModelNameEnum } from 'models/types';
 
 /**
  * # Telemetry
- * Used to check if people are using Books or not. All logging
- * happens using navigator.sendBeacon
+ * Strictly opt-in: unless the app was built with an explicit telemetry URL
+ * (see main/contactMothership.ts) `hasCreds` is false and nothing is ever
+ * sent. When enabled, logging happens using navigator.sendBeacon.
  *
  * ## `start`
  * Used to initialize state. It should be called before any logging and after an
@@ -43,7 +44,7 @@ export class TelemetryManager {
   }
 
   get hasCreds() {
-    return !!this.#url && !!this.#token;
+    return !!this.#url;
   }
 
   get started() {
@@ -53,6 +54,9 @@ export class TelemetryManager {
   async start(isOpened?: boolean) {
     this.#started = true;
     await this.#setCreds();
+    if (!this.hasCreds) {
+      return;
+    }
 
     if (isOpened) {
       this.log(Verb.Opened, 'instance');
@@ -82,6 +86,10 @@ export class TelemetryManager {
 
   async logOpened() {
     await this.#setCreds();
+    if (!this.hasCreds) {
+      return;
+    }
+
     this.#sendBeacon(Verb.Opened, 'app');
   }
 

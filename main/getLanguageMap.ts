@@ -3,14 +3,15 @@
  * newer files are available (if internet available)
  * then those will replace the current file.
  *
- * Language files are fetched from the frappe/books repo
- * the language files before storage have a ISO timestamp
+ * Language files are fetched from the fork's repo (see utils/brand.ts).
+ * The language files before storage have a ISO timestamp
  * prepended to the file.
  *
  * This timestamp denotes the commit datetime, update of the file
  * takes place only if a new update has been pushed.
  */
 
+import { REPO_NAME, REPO_OWNER } from '../utils/brand';
 import { constants } from 'fs';
 import fs from 'fs/promises';
 import path from 'path';
@@ -93,7 +94,7 @@ async function fetchAndStoreFile(code: string, date?: Date) {
 }
 
 async function fetchContentsFromApi(code: string) {
-  const url = `https://api.github.com/repos/frappe/books/contents/translations/${code}.csv`;
+  const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/translations/${code}.csv`;
   const res = await errorHandledFetch(url);
   if (res === null || res.status !== 200) {
     return null;
@@ -104,7 +105,7 @@ async function fetchContentsFromApi(code: string) {
 }
 
 async function fetchContentsFromRaw(code: string) {
-  const url = `https://raw.githubusercontent.com/frappe/books/master/translations/${code}.csv`;
+  const url = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/master/translations/${code}.csv`;
   const res = await errorHandledFetch(url);
   if (res === null || res.status !== 200) {
     return null;
@@ -131,7 +132,7 @@ async function shouldUpdateFile(code: string, contents: string) {
 }
 
 async function getLastUpdated(code: string): Promise<Date> {
-  const url = `https://api.github.com/repos/frappe/books/commits?path=translations%2F${code}.csv&page=1&per_page=1`;
+  const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/commits?path=translations%2F${code}.csv&page=1&per_page=1`;
   const res = await errorHandledFetch(url);
   if (res === null || res.status !== 200) {
     return new Date(VALENTINES_DAY);

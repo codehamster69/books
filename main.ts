@@ -4,6 +4,7 @@ require('source-map-support').install({
   environment: 'node',
 });
 
+import './main/migrateLegacyUserData';
 import { emitMainProcessError } from 'backend/helpers';
 import {
   app,
@@ -16,6 +17,7 @@ import {
 import { autoUpdater } from 'electron-updater';
 import fs from 'fs';
 import path from 'path';
+import { PRODUCT_NAME } from 'utils/brand';
 import registerAppLifecycleListeners from './main/registerAppLifecycleListeners';
 import registerAutoUpdaterListeners from './main/registerAutoUpdaterListeners';
 import registerIpcMainActionListeners from './main/registerIpcMainActionListeners';
@@ -23,7 +25,7 @@ import registerIpcMainMessageListeners from './main/registerIpcMainMessageListen
 import registerProcessListeners from './main/registerProcessListeners';
 
 export class Main {
-  title = 'Frappe Books';
+  title = PRODUCT_NAME;
   icon: string;
 
   winURL = '';

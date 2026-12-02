@@ -1,4 +1,5 @@
 import { t } from 'fyo';
+import { PRODUCT_NAME } from 'utils/brand';
 import { Action } from 'fyo/model/types';
 import { Verb } from 'fyo/telemetry/types';
 import { getSavePath, showExportInFolder } from 'src/utils/ui';
@@ -122,7 +123,7 @@ function getJsonData(report: Report): string {
    */
   exportObject.timestamp = new Date().toISOString();
   exportObject.reportName = report.reportName;
-  exportObject.softwareName = 'Frappe Books';
+  exportObject.softwareName = PRODUCT_NAME;
   exportObject.softwareVersion = report.fyo.store.appVersion;
 
   return JSON.stringify(exportObject);

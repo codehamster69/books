@@ -8,12 +8,17 @@ const root = path.join(dirname, '..');
 const appSourcePath = path.join(root, 'dist_electron', 'build', 'main.js');
 
 (async function run() {
-  const electronApp = await _electron.launch({ args: [appSourcePath] });
+  // Linux CI runners cannot use Chromium's setuid sandbox.
+  const args =
+    process.platform === 'linux' && process.env.CI
+      ? [appSourcePath, '--no-sandbox']
+      : [appSourcePath];
+  const electronApp = await _electron.launch({ args });
   const window = await electronApp.firstWindow();
   window.setDefaultTimeout(60_000);
 
   test('load app', async (t) => {
-    t.equal(await window.title(), 'Frappe Books', 'title matches');
+    t.equal(await window.title(), 'Ledra', 'title matches');
 
     await new Promise((r) => window.once('load', () => r()));
     t.ok(true, 'window has loaded');
@@ -21,7 +26,7 @@ const appSourcePath = path.join(root, 'dist_electron', 'build', 'main.js');
 
   test('navigate to database selector', async (t) => {
     /**
-     * When running on local, Frappe Books will open
+     * When running on local, the app will open
      * the last selected database.
      */
     const changeDb = window.getByTestId('change-db');
