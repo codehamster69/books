@@ -4,7 +4,7 @@ import { syncDocumentsToERPNext } from 'src/utils/erpnextSync';
 
 export default function registerIpcRendererListeners() {
   ipc.registerMainProcessErrorListener(
-    (_, error: unknown, more?: Record<string, unknown>) => {
+    (error: unknown, more?: Record<string, unknown>) => {
       if (!(error instanceof Error)) {
         throw error;
       }
@@ -30,7 +30,7 @@ export default function registerIpcRendererListeners() {
     await syncDocumentsToERPNext(fyo);
   });
 
-  ipc.registerConsoleLogListener((_, ...stuff: unknown[]) => {
+  ipc.registerConsoleLogListener((...stuff: unknown[]) => {
     if (!fyo.store.isDevelopment) {
       return;
     }

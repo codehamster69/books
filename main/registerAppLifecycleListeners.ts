@@ -18,6 +18,10 @@ export default function registerAppLifecycleListeners(main: Main) {
   });
 
   app.on('ready', () => {
+    if (!main.isDevelopment) {
+      main.registerAppProtocol();
+    }
+
     if (main.isDevelopment && !main.isTest) {
       installDevTools(main).catch((err) => emitMainProcessError(err));
     }

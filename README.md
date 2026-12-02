@@ -13,10 +13,11 @@ Docs and wiki: https://github.com/codehamster69/books/wiki
 
 ## Building from source
 
-Requires **Node.js 20.18.1** and Yarn 1.x.
+Requires **Node.js 24.23.0** and Yarn Classic 1.22.22. The Node version is
+recorded in `.nvmrc`; Corepack activates the pinned Yarn version in CI.
 
 ```bash
-nvm use 20.18.1      # or install Node 20.18.1 any other way
+nvm use              # reads .nvmrc (or install Node 24.23.0 any other way)
 yarn                 # install dependencies
 yarn dev             # run in development mode
 yarn build --nosign  # build and package for your platform without code signing

@@ -17,26 +17,26 @@ export default function registerProcessListeners(main: Main) {
     }
   }
 
-  process.on(CUSTOM_EVENTS.MAIN_PROCESS_ERROR, (error, more) => {
-    main.mainWindow!.webContents.send(
-      IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR,
-      error,
-      more
-    );
-  });
+  // Errors can happen before the window exists (or after it closes); log
+  // them instead of throwing again from the handler, which hides the cause.
+  const report = (error: unknown, more?: unknown) => {
+    const window = main.mainWindow;
+    if (window && !window.isDestroyed()) {
+      window.webContents.send(IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR, error, more);
+      return;
+    }
+    // eslint-disable-next-line no-console
+    console.error(error, more ?? '');
+  };
 
-  process.on('unhandledRejection', (error) => {
-    main.mainWindow!.webContents.send(
-      IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR,
-      error
-    );
-  });
+  process.on(CUSTOM_EVENTS.MAIN_PROCESS_ERROR, (error, more) =>
+    report(error, more)
+  );
+
+  process.on('unhandledRejection', (error) => report(error));
 
   process.on('uncaughtException', (error) => {
-    main.mainWindow!.webContents.send(
-      IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR,
-      error
-    );
+    report(error);
     setTimeout(() => process.exit(1), 10000);
   });
 }

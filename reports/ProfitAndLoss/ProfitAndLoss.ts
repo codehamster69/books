@@ -77,12 +77,7 @@ export class ProfitAndLoss extends AccountReport {
     incomeRoots: AccountTreeNode[] | undefined,
     expenseRoots: AccountTreeNode[] | undefined
   ): ReportData {
-    if (
-      incomeRoots &&
-      incomeRoots.length &&
-      !expenseRoots &&
-      !expenseRoots.length
-    ) {
+    if (incomeRoots?.length && !expenseRoots?.length) {
       return this.getIncomeOrExpenseRows(
         incomeRoots,
         incomeRows,
@@ -185,6 +180,6 @@ export class ProfitAndLoss extends AccountReport {
       totalExpenseRow,
       emptyRow,
       totalProfitRow,
-    ].flat() as ReportData;
+    ].flat();
   }
 }

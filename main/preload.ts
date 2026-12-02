@@ -19,7 +19,6 @@ import type {
   TemplateFile,
 } from 'utils/types';
 
-type IPCRendererListener = Parameters<typeof ipcRenderer.on>[1];
 const ipc = {
   desktop: true,
 
@@ -210,16 +209,24 @@ const ipc = {
     >;
   },
 
-  registerMainProcessErrorListener(listener: IPCRendererListener) {
-    ipcRenderer.on(IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR, listener);
+  registerMainProcessErrorListener(
+    listener: (error: unknown, more?: Record<string, unknown>) => void
+  ) {
+    ipcRenderer.on(
+      IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR,
+      (_event, error: unknown, more?: Record<string, unknown>) =>
+        listener(error, more)
+    );
   },
 
-  registerTriggerFrontendActionListener(listener: IPCRendererListener) {
-    ipcRenderer.on(IPC_CHANNELS.TRIGGER_ERPNEXT_SYNC, listener);
+  registerTriggerFrontendActionListener(listener: () => void) {
+    ipcRenderer.on(IPC_CHANNELS.TRIGGER_ERPNEXT_SYNC, () => listener());
   },
 
-  registerConsoleLogListener(listener: IPCRendererListener) {
-    ipcRenderer.on(IPC_CHANNELS.CONSOLE_LOG, listener);
+  registerConsoleLogListener(listener: (...args: unknown[]) => void) {
+    ipcRenderer.on(IPC_CHANNELS.CONSOLE_LOG, (_event, ...args: unknown[]) =>
+      listener(...args)
+    );
   },
 
   db: {
