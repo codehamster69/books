@@ -189,7 +189,7 @@ async function runImport(
       });
       if (!rows.length || !balance.isZero())
         throw new Error(
-          `Empty or unbalanced Tally voucher "${number}" (${balance.store})`
+          `Empty or unbalanced Tally voucher "${number}" (${balance.round(2)})`
         );
       const candidate = await buildVoucherCandidate(
         fyo,

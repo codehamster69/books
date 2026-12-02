@@ -50,7 +50,9 @@ export function postingDifference(
     const postedCredit = actual.get(name)?.credit ?? zero;
     if (!debit.eq(postedDebit) || !credit.eq(postedCredit)) {
       differences.push(
-        `${name} (Tally Dr ${debit.store}, Cr ${credit.store}; Ledra Dr ${postedDebit.store}, Cr ${postedCredit.store})`
+        `${name} (Tally Dr ${debit.round(2)}, Cr ${credit.round(
+          2
+        )}; Ledra Dr ${postedDebit.round(2)}, Cr ${postedCredit.round(2)})`
       );
     }
   }

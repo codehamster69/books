@@ -112,6 +112,11 @@ test('voucher import submits matching invoices and payments, preserves exact jou
   ]);
   t.ok(result.warnings.some((warning) => warning.includes('SAL-R')));
   t.match(byNumber.get('SAL-R')?.reason ?? '', /round|post|discrep|mismatch/i);
+  t.match(
+    byNumber.get('SAL-R')?.reason ?? '',
+    /Tally Dr -?\d+\.\d{2}, Cr -?\d+\.\d{2}/,
+    'money in fallback reason shows 2 decimals'
+  );
 
   const doc = async (number: string) => {
     const { doctype, name } = byNumber.get(number)!;
