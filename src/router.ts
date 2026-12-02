@@ -2,6 +2,7 @@ import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
+import ImportFromTally from 'src/pages/ImportFromTally.vue';
 import ImportWizard from 'src/pages/ImportWizard.vue';
 import ListView from 'src/pages/ListView/ListView.vue';
 import PrintView from 'src/pages/PrintView/PrintView.vue';
@@ -14,6 +15,12 @@ import CustomizeForm from 'src/pages/CustomizeForm/CustomizeForm.vue';
 import POS from 'src/pages/POS/POS.vue';
 import type { HistoryState } from 'vue-router';
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
+import { fyo } from './initFyo';
+import {
+  canOpenPointOfSale,
+  isRetailSchema,
+  showRetailFeatures,
+} from './utils/retailFeatures';
 import { historyState } from './utils/refs';
 
 const routes: RouteRecordRaw[] = [
@@ -103,6 +110,11 @@ const routes: RouteRecordRaw[] = [
     component: ImportWizard,
   },
   {
+    path: '/import-from-tally',
+    name: 'Import from Tally',
+    component: ImportFromTally,
+  },
+  {
     path: '/template-builder/:name',
     name: 'Template Builder',
     component: TemplateBuilder,
@@ -140,6 +152,24 @@ const routes: RouteRecordRaw[] = [
 ];
 
 const router = createRouter({ routes, history: createWebHistory() });
+
+router.beforeEach((to) => {
+  if (to.name === 'Point of Sale' && !canOpenPointOfSale(fyo)) {
+    return '/';
+  }
+
+  if (showRetailFeatures(fyo)) {
+    return;
+  }
+
+  if (isRetailSchema(to.params.schemaName)) {
+    return '/';
+  }
+
+  if (isRetailSchema(to.query.schemaName) || isRetailSchema(to.query.tab)) {
+    return { path: to.path, hash: to.hash };
+  }
+});
 
 router.afterEach(({ fullPath }) => {
   const state = history.state as HistoryState;

@@ -14,6 +14,7 @@ import path from 'path';
 import { SelectFileOptions, SelectFileReturn } from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
+import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
 import { IPC_ACTIONS } from '../utils/messages';
@@ -29,7 +30,6 @@ import {
   setAndGetCleanedConfigFiles,
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
-import { sendAPIRequest } from './api';
 import { initScheduler } from './initSheduler';
 
 export default function registerIpcMainActionListeners(main: Main) {
@@ -302,16 +302,9 @@ export default function registerIpcMainActionListeners(main: Main) {
     }
   );
 
-  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async (_, interval: string) => {
-    return initScheduler(interval);
+  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async () => {
+    return initScheduler();
   });
-
-  ipcMain.handle(
-    IPC_ACTIONS.SEND_API_REQUEST,
-    async (e, endpoint: string, options: RequestInit | undefined) => {
-      return sendAPIRequest(endpoint, options);
-    }
-  );
 
   /**
    * Database Related Actions
@@ -348,6 +341,19 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_BESPOKE,
     async (_, method: string, ...args: unknown[]) => {
       return await getErrorHandledReponse(async () => {
+        if (method === 'runTallyImport') {
+          const [dbPath, masters, vouchers, options] = args as [
+            string,
+            Parameters<typeof runTallyImport>[1],
+            Parameters<typeof runTallyImport>[2],
+            Parameters<typeof runTallyImport>[3]
+          ];
+          const db = databaseManager.db;
+          if (!db || db.dbPath !== dbPath) {
+            throw new Error('The selected company database has changed');
+          }
+          return await runTallyImport(db, masters, vouchers, options);
+        }
         return await databaseManager.callBespoke(method, ...args);
       });
     }

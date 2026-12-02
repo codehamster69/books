@@ -92,6 +92,8 @@
       <div
         v-if="hasDoc"
         class="overflow-auto custom-scroll custom-scroll-thumb1"
+        data-form-keyboard
+        @keydown="onFormKeydown"
       >
         <CommonFormSection
           v-for="([n, fields], idx) in activeGroup.entries()"
@@ -188,13 +190,16 @@ import FormContainer from 'src/components/FormContainer.vue';
 import FormHeader from 'src/components/FormHeader.vue';
 import StatusPill from 'src/components/StatusPill.vue';
 import { getErrorMessage } from 'src/utils';
+import { onFormKeydown } from 'src/utils/formKeyboard';
 import { shortcutsKey } from 'src/utils/injectionKeys';
 import { docsPathMap } from 'src/utils/misc';
-import { docsPathRef } from 'src/utils/refs';
+import { docsPathRef, historyState } from 'src/utils/refs';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { ActionGroup, DocRef, UIGroupedFields } from 'src/utils/types';
 import {
   commonDocSubmit,
   commonDocSync,
+  confirmFormDiscard,
   getDocFromNameIfExistsElseNew,
   getFieldsGroupedByTabAndSection,
   getFormRoute,
@@ -254,6 +259,8 @@ export default defineComponent({
       showLinks: false,
       useFullWidth: false,
       row: null,
+      leaving: false,
+      reloadDraft: false,
     } as {
       errors: Record<string, string>;
       activeTab: string;
@@ -262,6 +269,8 @@ export default defineComponent({
       showLinks: boolean;
       useFullWidth: boolean;
       row: null | { index: number; fieldname: string };
+      leaving: boolean;
+      reloadDraft: boolean;
     };
   },
   computed: {
@@ -389,17 +398,19 @@ export default defineComponent({
       window.cf = this;
     }
 
-    await this.setDoc();
-    this.replacePathAfterSync();
-    this.updateGroupedFields();
-    if (this.groupedFields) {
-      this.activeTab = [...this.groupedFields.keys()][0];
-    }
+    await this.initializeForm();
     this.isPrintable = await isPrintable(this.schemaName);
   },
   activated(): void {
+    if (this.reloadDraft) {
+      this.reloadDraft = false;
+      void this.initializeForm();
+    }
     this.useFullWidth = !!this.fyo.singles.Misc?.useFullWidth;
     docsPathRef.value = docsPathMap[this.schemaName] ?? '';
+    this.shortcuts?.set(this.context, [formShortcuts.escape.code], () =>
+      this.leaveForm()
+    );
     this.shortcuts?.pmod.set(this.context, ['KeyP'], () => {
       if (!this.canPrint) {
         return;
@@ -421,7 +432,43 @@ export default defineComponent({
     this.row = null;
   },
   methods: {
+    onFormKeydown,
     routeTo,
+    async initializeForm() {
+      await this.setDoc();
+      this.replacePathAfterSync();
+      this.updateGroupedFields();
+      if (this.groupedFields) {
+        this.activeTab = [...this.groupedFields.keys()][0];
+      }
+    },
+    async leaveForm() {
+      if (!historyState.back || this.leaving) {
+        return;
+      }
+
+      this.leaving = true;
+      try {
+        const doc = this.docOrNull;
+        if (!(await confirmFormDiscard(doc, this.$el as HTMLElement))) {
+          return;
+        }
+
+        if (doc?.notInserted) {
+          await doc.delete();
+          this.reloadDraft = true;
+          this.docOrNull = null;
+          this.errors = {};
+        } else if (doc?.dirty) {
+          await doc.load();
+          this.updateGroupedFields();
+          this.errors = {};
+        }
+        this.$router.back();
+      } finally {
+        this.leaving = false;
+      }
+    },
     async toggleWidth() {
       const value = !this.useFullWidth;
       await this.fyo.singles.Misc?.setAndSync('useFullWidth', value);

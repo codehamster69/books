@@ -1,0 +1,75 @@
+import { mkdtemp, rm } from 'fs/promises';
+import { tmpdir } from 'os';
+import path from 'path';
+import test from 'tape';
+import { getDefaultMetaFieldValueMap } from '../../helpers';
+import { DatabaseManager } from '../manager';
+
+const retailSetting = {
+  parent: 'AccountingSettings',
+  fieldname: 'showRetailFeatures',
+};
+
+async function withCompanyDatabase(
+  run: (dbPath: string, dm: DatabaseManager) => Promise<void>
+) {
+  const tempDir = await mkdtemp(path.join(tmpdir(), 'ledra-retail-patches-'));
+  const dm = new DatabaseManager();
+  try {
+    await run(path.join(tempDir, 'company.db'), dm);
+  } finally {
+    await dm.db?.close();
+    await rm(tempDir, { recursive: true, force: true });
+  }
+}
+
+test('retail visibility defaults off in a new company', async (t) => {
+  await withCompanyDatabase(async (dbPath, dm) => {
+    await dm.createNewDatabase(dbPath, 'in');
+    const [setting] = await dm.db!.getSingleValues(retailSetting);
+    t.equal(Number(setting?.value), 0);
+  });
+});
+
+test('an upgrade preserves access to existing retail records and respects a later opt-out', async (t) => {
+  await withCompanyDatabase(async (dbPath, dm) => {
+    await dm._connect(dbPath, 'in');
+    await dm.db!.migrate();
+    const knex = dm.db!.knex!;
+    await knex('SingleValue').where(retailSetting).delete();
+    await dm.db!.update('SystemSettings', { version: '0.37.0' });
+    await knex('Lead').insert({
+      ...getDefaultMetaFieldValueMap(),
+      name: 'existing-lead',
+      status: 'Open',
+    });
+
+    await dm.db!.close();
+    await dm.connectToDatabase(dbPath, 'in');
+    const upgraded = dm.db!.knex!;
+    const [setting] = await dm.db!.getSingleValues(retailSetting);
+    t.equal(Number(setting?.value), 1, 'historical records enable visibility');
+    t.ok(await upgraded('Lead').where({ name: 'existing-lead' }).first());
+
+    await dm.db!.update('AccountingSettings', { showRetailFeatures: 0 });
+    await dm.db!.close();
+    await dm.connectToDatabase(dbPath, 'in');
+    const [optedOut] = await dm.db!.getSingleValues(retailSetting);
+    t.equal(Number(optedOut?.value), 0, 'opt-out persists on reconnect');
+  });
+});
+
+test('an upgrade preserves visibility for a previously enabled retail feature', async (t) => {
+  await withCompanyDatabase(async (dbPath, dm) => {
+    await dm._connect(dbPath, 'in');
+    await dm.db!.migrate();
+    await dm.db!.knex!('SingleValue').where(retailSetting).delete();
+    await dm.db!.update('SystemSettings', { version: '0.37.0' });
+    await dm.db!.update('InventorySettings', { enablePointOfSale: 1 });
+
+    await dm.db!.close();
+    await dm.connectToDatabase(dbPath, 'in');
+    const [setting] = await dm.db!.getSingleValues(retailSetting);
+    t.equal(Number(setting?.value), 1);
+  });
+});
