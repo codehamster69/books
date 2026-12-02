@@ -1,0 +1,257 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GSTR-1 JSON fields Ledra emits (GSTN offline tool layout)",
+  "type": "object",
+  "required": ["gstin", "fp", "version", "hash"],
+  "additionalProperties": false,
+  "definitions": {
+    "gstin": { "type": "string", "pattern": "^[0-9]{2}[A-Z0-9]{13}$" },
+    "date": { "type": "string", "pattern": "^[0-9]{2}-[0-9]{2}-[0-9]{4}$" },
+    "pos": { "type": "string", "pattern": "^[0-9]{2}$" },
+    "amount": { "type": "number", "multipleOf": 0.01 },
+    "rate": { "type": "number", "minimum": 0, "maximum": 40 },
+    "itemDetail": {
+      "type": "object",
+      "required": ["rt", "txval", "iamt", "csamt"],
+      "additionalProperties": false,
+      "properties": {
+        "rt": { "$ref": "#/definitions/rate" },
+        "txval": { "$ref": "#/definitions/amount" },
+        "iamt": { "$ref": "#/definitions/amount" },
+        "camt": { "$ref": "#/definitions/amount" },
+        "samt": { "$ref": "#/definitions/amount" },
+        "csamt": { "$ref": "#/definitions/amount" }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["num", "itm_det"],
+        "additionalProperties": false,
+        "properties": {
+          "num": { "type": "integer", "minimum": 1 },
+          "itm_det": { "$ref": "#/definitions/itemDetail" }
+        }
+      }
+    },
+    "note": {
+      "type": "object",
+      "required": ["ntty", "nt_num", "nt_dt", "val", "pos", "itms"],
+      "properties": {
+        "ntty": { "enum": ["C", "D"] },
+        "nt_num": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "nt_dt": { "$ref": "#/definitions/date" },
+        "val": { "$ref": "#/definitions/amount" },
+        "pos": { "$ref": "#/definitions/pos" },
+        "rchrg": { "enum": ["Y", "N"] },
+        "inv_typ": { "enum": ["R", "SEWP", "SEWOP", "DE", "CBW"] },
+        "typ": { "enum": ["B2CL", "EXPWP", "EXPWOP"] },
+        "itms": { "$ref": "#/definitions/items" }
+      }
+    },
+    "hsnRow": {
+      "type": "object",
+      "required": [
+        "num",
+        "hsn_sc",
+        "uqc",
+        "qty",
+        "rt",
+        "txval",
+        "iamt",
+        "camt",
+        "samt",
+        "csamt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "num": { "type": "integer", "minimum": 1 },
+        "hsn_sc": { "type": "string", "pattern": "^[0-9]{4,8}$" },
+        "desc": { "type": "string", "maxLength": 30 },
+        "uqc": { "type": "string", "pattern": "^[A-Z]{2,3}$" },
+        "qty": { "type": "number" },
+        "rt": { "$ref": "#/definitions/rate" },
+        "txval": { "$ref": "#/definitions/amount" },
+        "iamt": { "$ref": "#/definitions/amount" },
+        "camt": { "$ref": "#/definitions/amount" },
+        "samt": { "$ref": "#/definitions/amount" },
+        "csamt": { "$ref": "#/definitions/amount" }
+      }
+    }
+  },
+  "properties": {
+    "gstin": { "$ref": "#/definitions/gstin" },
+    "fp": { "type": "string", "pattern": "^(0[1-9]|1[0-2])[0-9]{4}$" },
+    "version": { "type": "string" },
+    "hash": { "type": "string" },
+    "b2b": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ctin", "inv"],
+        "additionalProperties": false,
+        "properties": {
+          "ctin": { "$ref": "#/definitions/gstin" },
+          "inv": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "inum",
+                "idt",
+                "val",
+                "pos",
+                "rchrg",
+                "inv_typ",
+                "itms"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "inum": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "idt": { "$ref": "#/definitions/date" },
+                "val": { "$ref": "#/definitions/amount" },
+                "pos": { "$ref": "#/definitions/pos" },
+                "rchrg": { "enum": ["Y", "N"] },
+                "inv_typ": { "enum": ["R", "SEWP", "SEWOP", "DE", "CBW"] },
+                "itms": { "$ref": "#/definitions/items" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "b2cl": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["pos", "inv"],
+        "properties": {
+          "pos": { "$ref": "#/definitions/pos" },
+          "inv": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["inum", "idt", "val", "itms"],
+              "additionalProperties": false,
+              "properties": {
+                "inum": { "type": "string", "minLength": 1, "maxLength": 16 },
+                "idt": { "$ref": "#/definitions/date" },
+                "val": { "$ref": "#/definitions/amount" },
+                "itms": { "$ref": "#/definitions/items" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "b2cs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sply_ty", "pos", "typ", "rt", "txval", "csamt"],
+        "additionalProperties": false,
+        "properties": {
+          "sply_ty": { "enum": ["INTRA", "INTER"] },
+          "pos": { "$ref": "#/definitions/pos" },
+          "typ": { "enum": ["OE", "E"] },
+          "rt": { "$ref": "#/definitions/rate" },
+          "txval": { "$ref": "#/definitions/amount" },
+          "iamt": { "$ref": "#/definitions/amount" },
+          "camt": { "$ref": "#/definitions/amount" },
+          "samt": { "$ref": "#/definitions/amount" },
+          "csamt": { "$ref": "#/definitions/amount" }
+        }
+      }
+    },
+    "cdnr": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["ctin", "nt"],
+        "properties": {
+          "ctin": { "$ref": "#/definitions/gstin" },
+          "nt": { "type": "array", "items": { "$ref": "#/definitions/note" } }
+        }
+      }
+    },
+    "cdnur": { "type": "array", "items": { "$ref": "#/definitions/note" } },
+    "nil": {
+      "type": "object",
+      "required": ["inv"],
+      "properties": {
+        "inv": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["sply_ty", "nil_amt", "expt_amt", "ngsup_amt"],
+            "additionalProperties": false,
+            "properties": {
+              "sply_ty": {
+                "enum": ["INTRB2B", "INTRAB2B", "INTRB2C", "INTRAB2C"]
+              },
+              "nil_amt": { "$ref": "#/definitions/amount" },
+              "expt_amt": { "$ref": "#/definitions/amount" },
+              "ngsup_amt": { "$ref": "#/definitions/amount" }
+            }
+          }
+        }
+      }
+    },
+    "hsn": {
+      "type": "object",
+      "required": ["hsn_b2b", "hsn_b2c"],
+      "additionalProperties": false,
+      "properties": {
+        "hsn_b2b": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/hsnRow" }
+        },
+        "hsn_b2c": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/hsnRow" }
+        }
+      }
+    },
+    "doc_issue": {
+      "type": "object",
+      "required": ["doc_det"],
+      "properties": {
+        "doc_det": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["doc_num", "doc_typ", "docs"],
+            "properties": {
+              "doc_num": { "type": "integer", "minimum": 1, "maximum": 12 },
+              "doc_typ": { "type": "string" },
+              "docs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "num",
+                    "from",
+                    "to",
+                    "totnum",
+                    "cancel",
+                    "net_issue"
+                  ],
+                  "properties": {
+                    "num": { "type": "integer", "minimum": 1 },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "totnum": { "type": "integer", "minimum": 0 },
+                    "cancel": { "type": "integer", "minimum": 0 },
+                    "net_issue": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
