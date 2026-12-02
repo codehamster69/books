@@ -4,6 +4,7 @@ import Badge from 'src/components/Badge.vue';
 import { fyo } from 'src/initFyo';
 import { fuzzyMatch } from 'src/utils';
 import { getCreateFiltersFromListViewFilters } from 'src/utils/misc';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { markRaw } from 'vue';
 import AutoComplete from './AutoComplete.vue';
 
@@ -32,6 +33,16 @@ export default {
   props: {
     focusInput: Boolean,
     showClearButton: Boolean,
+  },
+  computed: {
+    canCreate() {
+      return (
+        !!this.doc &&
+        !!this.df.create &&
+        !this.isReadOnly &&
+        !!fyo.schemaMap[this.getTargetSchemaName()]
+      );
+    },
   },
   async created() {
     if (this.focusInput) {
@@ -112,7 +123,7 @@ export default {
               actionOnly: true,
             },
           ];
-        } else if (this.isFocused && (!this.doc || !this.df.create)) {
+        } else if (this.isFocused && !this.canCreate) {
           options = [
             {
               component: markRaw({
@@ -126,7 +137,7 @@ export default {
         }
       }
 
-      if (this.doc && this.df.create) {
+      if (this.canCreate) {
         options = options.concat(this.getCreateNewOption());
       }
 
@@ -161,6 +172,25 @@ export default {
         this.isDropdownOpen = true;
         this.updateSuggestions(keyword);
       }, 1);
+    },
+    onAltKeyDown(e, toggleDropdown) {
+      if (
+        e.code !== formShortcuts.createLink.code ||
+        e.isComposing ||
+        !this.canCreate
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat) {
+        return;
+      }
+
+      this.setLinkValue(e.currentTarget.value, true);
+      this.closeDropdown(e, toggleDropdown);
+      return this.openNewDoc();
     },
     async openNewDoc() {
       const schemaName = this.df.target;

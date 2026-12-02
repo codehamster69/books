@@ -27,6 +27,7 @@
 
 <script lang="ts">
 import { shortcutsKey } from 'src/utils/injectionKeys';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { defineComponent, inject } from 'vue';
 
 export default defineComponent({
@@ -42,15 +43,21 @@ export default defineComponent({
     return { shortcuts: inject(shortcutsKey), context };
   },
   watch: {
-    openModal(value: boolean) {
-      if (value) {
-        this.shortcuts?.set(this.context, ['Escape'], () => {
-          this.$emit('closemodal');
-        });
-      } else {
-        this.shortcuts?.delete(this.context);
-      }
+    openModal: {
+      immediate: true,
+      handler(value: boolean) {
+        if (value) {
+          this.shortcuts?.set(this.context, [formShortcuts.escape.code], () => {
+            this.$emit('closemodal');
+          });
+        } else {
+          this.shortcuts?.delete(this.context);
+        }
+      },
     },
+  },
+  unmounted() {
+    this.shortcuts?.delete(this.context);
   },
 });
 </script>

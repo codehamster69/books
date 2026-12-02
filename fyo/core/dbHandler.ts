@@ -30,7 +30,16 @@ import {
 } from './types';
 import { ReturnDocItem } from 'models/inventory/types';
 import { Money } from 'pesa';
+import type { DayBookOptions, DayBookPage } from 'reports/DayBook/types';
+import type {
+  OutstandingOptions,
+  OutstandingPartyTotals,
+} from 'reports/Outstanding/types';
 import type { LedgerPage, LedgerPageOptions } from 'reports/types';
+import type {
+  StockSummaryOptions,
+  StockSummaryRow,
+} from 'reports/inventory/stockSummaryTypes';
 
 type FieldMap = Record<string, Record<string, Field>>;
 
@@ -321,6 +330,31 @@ export class DatabaseHandler extends DatabaseBase {
       'getGeneralLedgerPage',
       options
     )) as LedgerPage;
+  }
+
+  async getDayBookPage(options: DayBookOptions): Promise<DayBookPage> {
+    return (await this.#demux.callBespoke(
+      'getDayBookPage',
+      options
+    )) as DayBookPage;
+  }
+
+  async getOutstanding(
+    options: OutstandingOptions
+  ): Promise<OutstandingPartyTotals[]> {
+    return (await this.#demux.callBespoke(
+      'getOutstanding',
+      options
+    )) as OutstandingPartyTotals[];
+  }
+
+  async getStockSummary(
+    options: StockSummaryOptions
+  ): Promise<StockSummaryRow[]> {
+    return (await this.#demux.callBespoke(
+      'getStockSummary',
+      options
+    )) as StockSummaryRow[];
   }
 
   async getLedgerTotals(

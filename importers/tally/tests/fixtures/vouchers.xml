@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE>
+  <BODY>
+    <IMPORTDATA>
+      <REQUESTDATA>
+        <TALLYMESSAGE>
+          <LEDGER NAME="CGST">
+            <PARENT>Duties &amp; Taxes</PARENT>
+            <CLOSINGBALANCE>90.00</CLOSINGBALANCE>
+          </LEDGER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <LEDGER NAME="SGST">
+            <PARENT>Duties &amp; Taxes</PARENT>
+            <CLOSINGBALANCE>90.00</CLOSINGBALANCE>
+          </LEDGER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <LEDGER NAME="IGST">
+            <PARENT>Duties &amp; Taxes</PARENT>
+            <CLOSINGBALANCE>18.00</CLOSINGBALANCE>
+          </LEDGER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <LEDGER NAME="Round-off Adjustment">
+            <PARENT>Indirect Expenses</PARENT>
+            <CLOSINGBALANCE>-0.20</CLOSINGBALANCE>
+          </LEDGER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <LEDGER NAME="Equipment at Cost">
+            <PARENT>Fixed Assets</PARENT>
+            <CLOSINGBALANCE>12.00</CLOSINGBALANCE>
+          </LEDGER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Receipt" ACTION="Create">
+            <DATE>20240402</DATE>
+            <GUID>ledra-fixture-REC-1</GUID>
+            <VOUCHERTYPENAME>Receipt</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>REC-1</VOUCHERNUMBER>
+            <REFERENCE>REC-1</REFERENCE>
+            <PARTYLEDGERNAME>Anders &amp; Sons</PARTYLEDGERNAME>
+            <ISINVOICE>No</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>City Bank</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-200.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Anders &amp; Sons</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>200.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>SAL-1</NAME>
+                <BILLTYPE>Agst Ref</BILLTYPE>
+                <AMOUNT>200.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="GST Sale" ACTION="Create">
+            <DATE>20240402</DATE>
+            <GUID>ledra-fixture-SAL-1</GUID>
+            <VOUCHERTYPENAME>GST Sale</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>SAL-1</VOUCHERNUMBER>
+            <REFERENCE>SAL-1</REFERENCE>
+            <PARTYLEDGERNAME>Anders &amp; Sons</PARTYLEDGERNAME>
+            <ISINVOICE>Yes</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Anders &amp; Sons</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-1180.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>SAL-1</NAME>
+                <BILLTYPE>New Ref</BILLTYPE>
+                <AMOUNT>-1180.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>CGST</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>90.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>SGST</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>90.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLINVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Bolts</STOCKITEMNAME>
+              <RATE>75.00/Nos</RATE>
+              <AMOUNT>750.00</AMOUNT>
+              <ACTUALQTY> 10 Nos</ACTUALQTY>
+              <BILLEDQTY> 10 Nos</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Sales</LEDGERNAME>
+                <AMOUNT>750.00</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </ALLINVENTORYENTRIES.LIST>
+            <ALLINVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Wire</STOCKITEMNAME>
+              <RATE>100.00/Kgs</RATE>
+              <AMOUNT>250.00</AMOUNT>
+              <ACTUALQTY> 2.500 Kgs</ACTUALQTY>
+              <BILLEDQTY> 2.500 Kgs</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Sales</LEDGERNAME>
+                <AMOUNT>250.00</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </ALLINVENTORYENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Sales" ACTION="Create">
+            <DATE>20240403</DATE>
+            <GUID>ledra-fixture-SAL-2</GUID>
+            <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>SAL-2</VOUCHERNUMBER>
+            <REFERENCE>SAL-2</REFERENCE>
+            <PARTYLEDGERNAME>Beta Retail</PARTYLEDGERNAME>
+            <ISINVOICE>Yes</ISINVOICE>
+            <LEDGERENTRIES.LIST>
+              <LEDGERNAME>Beta Retail</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-236.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>SAL-2</NAME>
+                <BILLTYPE>New Ref</BILLTYPE>
+                <AMOUNT>-236.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </LEDGERENTRIES.LIST>
+            <LEDGERENTRIES.LIST>
+              <LEDGERNAME>IGST</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>36.00</AMOUNT>
+            </LEDGERENTRIES.LIST>
+            <INVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Bolts</STOCKITEMNAME>
+              <RATE>100.00/Nos</RATE>
+              <AMOUNT>200.00</AMOUNT>
+              <ACTUALQTY> 2 Nos</ACTUALQTY>
+              <BILLEDQTY> 2 Nos</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Sales</LEDGERNAME>
+                <AMOUNT>200.00</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </INVENTORYENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Purchase" ACTION="Create">
+            <DATE>20240404</DATE>
+            <GUID>ledra-fixture-PUR-1</GUID>
+            <VOUCHERTYPENAME>Purchase</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>PUR-1</VOUCHERNUMBER>
+            <REFERENCE>PUR-1</REFERENCE>
+            <PARTYLEDGERNAME>Wholesale Supply</PARTYLEDGERNAME>
+            <ISINVOICE>Yes</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Wholesale Supply</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>250.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>PUR-1</NAME>
+                <BILLTYPE>New Ref</BILLTYPE>
+                <AMOUNT>250.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLINVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Wire</STOCKITEMNAME>
+              <RATE>100.00/Kgs</RATE>
+              <AMOUNT>-250.00</AMOUNT>
+              <ACTUALQTY> 2.500 Kgs</ACTUALQTY>
+              <BILLEDQTY> 2.500 Kgs</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Purchases</LEDGERNAME>
+                <AMOUNT>-250.00</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </ALLINVENTORYENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Sales" ACTION="Create">
+            <DATE>20240405</DATE>
+            <GUID>ledra-fixture-SAL-R</GUID>
+            <VOUCHERTYPENAME>Sales</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>SAL-R</VOUCHERNUMBER>
+            <REFERENCE>SAL-R</REFERENCE>
+            <PARTYLEDGERNAME>Anders &amp; Sons</PARTYLEDGERNAME>
+            <ISINVOICE>Yes</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Anders &amp; Sons</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-100.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>SAL-R</NAME>
+                <BILLTYPE>New Ref</BILLTYPE>
+                <AMOUNT>-100.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Round-off Adjustment</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-0.20</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLINVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Bolts</STOCKITEMNAME>
+              <RATE>100.20/Nos</RATE>
+              <AMOUNT>100.20</AMOUNT>
+              <ACTUALQTY> 1 Nos</ACTUALQTY>
+              <BILLEDQTY> 1 Nos</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Sales</LEDGERNAME>
+                <AMOUNT>100.20</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </ALLINVENTORYENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Payment" ACTION="Create">
+            <DATE>20240406</DATE>
+            <GUID>ledra-fixture-PAY-1</GUID>
+            <VOUCHERTYPENAME>Payment</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>PAY-1</VOUCHERNUMBER>
+            <REFERENCE>PAY-1</REFERENCE>
+            <PARTYLEDGERNAME>Wholesale Supply</PARTYLEDGERNAME>
+            <ISINVOICE>No</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Wholesale Supply</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-150.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>PUR-1</NAME>
+                <BILLTYPE>Agst Ref</BILLTYPE>
+                <AMOUNT>-150.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>City Bank</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>150.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Contra" ACTION="Create">
+            <DATE>20240407</DATE>
+            <GUID>ledra-fixture-CON-1</GUID>
+            <VOUCHERTYPENAME>Contra</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>CON-1</VOUCHERNUMBER>
+            <REFERENCE>CON-1</REFERENCE>
+            <ISINVOICE>No</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Cash</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>5.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>City Bank</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-5.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Journal" ACTION="Create">
+            <DATE>20240408</DATE>
+            <GUID>ledra-fixture-JRN-1</GUID>
+            <VOUCHERTYPENAME>Journal</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>JRN-1</VOUCHERNUMBER>
+            <REFERENCE>JRN-1</REFERENCE>
+            <ISINVOICE>No</ISINVOICE>
+            <NARRATION>Depreciation on workshop equipment</NARRATION>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Fixed Assets</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-12.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Equipment at Cost</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>12.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Credit Note" ACTION="Create">
+            <DATE>20240409</DATE>
+            <GUID>ledra-fixture-CN-1</GUID>
+            <VOUCHERTYPENAME>Credit Note</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>CN-1</VOUCHERNUMBER>
+            <REFERENCE>CN-1</REFERENCE>
+            <PARTYLEDGERNAME>Beta Retail</PARTYLEDGERNAME>
+            <ISINVOICE>Yes</ISINVOICE>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Beta Retail</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>118.00</AMOUNT>
+              <BILLALLOCATIONS.LIST>
+                <NAME>SAL-2</NAME>
+                <BILLTYPE>Agst Ref</BILLTYPE>
+                <AMOUNT>118.00</AMOUNT>
+              </BILLALLOCATIONS.LIST>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>IGST</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-18.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLINVENTORYENTRIES.LIST>
+              <STOCKITEMNAME>Steel Bolts</STOCKITEMNAME>
+              <RATE>100.00/Nos</RATE>
+              <AMOUNT>-100.00</AMOUNT>
+              <ACTUALQTY> 1 Nos</ACTUALQTY>
+              <BILLEDQTY> 1 Nos</BILLEDQTY>
+              <ACCOUNTINGALLOCATIONS.LIST>
+                <LEDGERNAME>Sales</LEDGERNAME>
+                <AMOUNT>-100.00</AMOUNT>
+              </ACCOUNTINGALLOCATIONS.LIST>
+            </ALLINVENTORYENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Journal" ACTION="Create">
+            <DATE>20240410</DATE>
+            <GUID>ledra-fixture-CANCEL-1</GUID>
+            <VOUCHERTYPENAME>Journal</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>CANCEL-1</VOUCHERNUMBER>
+            <REFERENCE>CANCEL-1</REFERENCE>
+            <ISINVOICE>No</ISINVOICE>
+            <ISCANCELLED>Yes</ISCANCELLED>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Cash</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-999.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Owner Capital</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>999.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHER VCHTYPE="Journal" ACTION="Create">
+            <DATE>20240410</DATE>
+            <GUID>ledra-fixture-MEMO-1</GUID>
+            <VOUCHERTYPENAME>Journal</VOUCHERTYPENAME>
+            <VOUCHERNUMBER>MEMO-1</VOUCHERNUMBER>
+            <REFERENCE>MEMO-1</REFERENCE>
+            <ISINVOICE>No</ISINVOICE>
+            <ISOPTIONAL>Yes</ISOPTIONAL>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Cash</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
+              <AMOUNT>-999.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+            <ALLLEDGERENTRIES.LIST>
+              <LEDGERNAME>Owner Capital</LEDGERNAME>
+              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
+              <AMOUNT>999.00</AMOUNT>
+            </ALLLEDGERENTRIES.LIST>
+          </VOUCHER>
+        </TALLYMESSAGE>
+        <TALLYMESSAGE>
+          <VOUCHERTYPE NAME="GST Sale">
+            <PARENT>Sales</PARENT>
+          </VOUCHERTYPE>
+        </TALLYMESSAGE>
+      </REQUESTDATA>
+    </IMPORTDATA>
+  </BODY>
+</ENVELOPE>

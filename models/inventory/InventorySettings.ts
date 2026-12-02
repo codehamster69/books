@@ -1,5 +1,5 @@
 import { Doc } from 'fyo/model/doc';
-import { FiltersMap, ReadOnlyMap } from 'fyo/model/types';
+import { FiltersMap, HiddenMap, ReadOnlyMap } from 'fyo/model/types';
 import { AccountTypeEnum } from 'models/baseModels/Account/types';
 
 export class InventorySettings extends Doc {
@@ -27,6 +27,11 @@ export class InventorySettings extends Doc {
       isGroup: false,
       accountType: AccountTypeEnum['Cost of Goods Sold'],
     }),
+  };
+
+  override hidden: HiddenMap = {
+    enablePointOfSale: () =>
+      !this.fyo.singles.AccountingSettings?.showRetailFeatures,
   };
 
   readOnly: ReadOnlyMap = {
