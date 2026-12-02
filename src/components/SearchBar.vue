@@ -44,7 +44,7 @@
           @keydown.up="up"
           @keydown.down="down"
           @keydown.enter="() => select()"
-          @keydown.esc="close"
+          @keydown.esc.stop.prevent="close"
         />
       </div>
       <hr v-if="suggestions.length" class="dark:border-gray-800" />

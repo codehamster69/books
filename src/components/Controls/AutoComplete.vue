@@ -3,6 +3,7 @@
     <template
       #default="{
         toggleDropdown,
+        isShown,
         highlightItemUp,
         highlightItemDown,
         selectHighlightedItem,
@@ -30,15 +31,18 @@
           @click="(e) => !isReadOnly && onClick(e, toggleDropdown)"
           @blur="(e) => !isReadOnly && onBlur(e.target.value, toggleDropdown)"
           @input="(e) => onInput(e, toggleDropdown)"
-          @keydown.up="onKeyDownUp($event, toggleDropdown, highlightItemUp)"
+          @keydown.up="
+            onKeyDownUp($event, toggleDropdown, highlightItemUp, isShown)
+          "
           @keydown.down="
-            onKeyDownDown($event, toggleDropdown, highlightItemDown)
+            onKeyDownDown($event, toggleDropdown, highlightItemDown, isShown)
           "
           @keydown.enter="
-            onPressEnter($event, toggleDropdown, selectHighlightedItem)
+            onPressEnter($event, toggleDropdown, selectHighlightedItem, isShown)
           "
           @keydown.tab="closeDropdown($event, toggleDropdown)"
-          @keydown.esc="closeDropdown($event, toggleDropdown)"
+          @keydown.esc="onPressEscape($event, toggleDropdown, isShown)"
+          @keydown.alt.exact="onAltKeyDown($event, toggleDropdown)"
         />
 
         <svg
@@ -308,7 +312,7 @@ export default {
     },
     async onBlur(label, toggleDropdown) {
       this.isFocused = false;
-      this.isDropdownOpen = false;
+      this.closeDropdown(null, toggleDropdown);
       if (!label && !this.value) {
         return;
       }
@@ -339,21 +343,44 @@ export default {
       if (!e.target.value || this.focInp) {
         e.target.value = null;
         this.focInp = false;
-        toggleDropdown(false);
+        this.closeDropdown(e, toggleDropdown);
         return;
       }
 
       this.triggerChange(e.target.value);
       this.updateSuggestions(e.target.value);
+      if (e.target.closest('[data-form-keyboard]')) {
+        toggleDropdown(true);
+        this.isDropdownOpen = true;
+      }
     },
 
-    async onPressEnter(e, toggleDropdown, selectHighlightedItem) {
+    async onPressEnter(e, toggleDropdown, selectHighlightedItem, isShown) {
+      if (this.isReadOnly || e.isComposing) {
+        return;
+      }
+
+      const inForm = e.currentTarget.closest('[data-form-keyboard]');
+      if (inForm) {
+        if (!isShown || e.altKey || e.ctrlKey || e.metaKey) {
+          return;
+        }
+        if (e.shiftKey) {
+          this.closeDropdown(e, toggleDropdown);
+          return;
+        }
+        e.stopPropagation();
+      }
+
       e.preventDefault();
+      if (inForm && e.repeat) {
+        return;
+      }
 
       if (
         this.suggestions.length > 0 &&
         this.isFocused &&
-        this.isDropdownOpen
+        (inForm ? isShown : this.isDropdownOpen)
       ) {
         await selectHighlightedItem();
         this.closeDropdown(e, toggleDropdown);
@@ -365,17 +392,43 @@ export default {
       this.isDropdownOpen = true;
     },
 
-    onKeyDownUp(e, toggleDropdown, highlightItemUp) {
+    onPressEscape(e, toggleDropdown, isShown) {
+      if (e.isComposing) {
+        return;
+      }
+
+      if (isShown) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      this.closeDropdown(e, toggleDropdown);
+    },
+
+    onAltKeyDown() {
+      // Link handles quick creation.
+    },
+
+    onKeyDownUp(e, toggleDropdown, highlightItemUp, isShown) {
+      if (this.isReadOnly) {
+        return;
+      }
       if (this.suggestions.length === 0) {
         this.updateSuggestions();
+      }
+      if (!isShown) {
         toggleDropdown(true);
         this.isDropdownOpen = true;
       }
       highlightItemUp();
     },
-    onKeyDownDown(e, toggleDropdown, highlightItemDown) {
+    onKeyDownDown(e, toggleDropdown, highlightItemDown, isShown) {
+      if (this.isReadOnly) {
+        return;
+      }
       if (this.suggestions.length === 0) {
         this.updateSuggestions();
+      }
+      if (!isShown) {
         toggleDropdown(true);
         this.isDropdownOpen = true;
       }
