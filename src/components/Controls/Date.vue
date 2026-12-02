@@ -20,9 +20,10 @@
       v-show="!showInput"
       class="flex"
       :class="[containerClasses, sizeClasses]"
-      tabindex="0"
-      @click="activateInput"
-      @focus="activateInput"
+      :tabindex="isReadOnly ? '-1' : '0'"
+      :data-form-field="isReadOnly ? undefined : ''"
+      @click="activateInput(true)"
+      @focus="activateInput(false)"
     >
       <p
         v-if="!isEmpty"
@@ -124,7 +125,7 @@ export default defineComponent({
 
       this.triggerChange(value);
     },
-    activateInput() {
+    activateInput(showPicker: boolean) {
       if (this.isReadOnly) {
         return;
       }
@@ -133,8 +134,12 @@ export default defineComponent({
       nextTick(() => {
         this.focus();
 
-        // @ts-ignore
-        this.$refs.input.showPicker();
+        // Keyboard focus (Enter/Tab from the previous field) lets the user
+        // type the date; only a click opens the calendar.
+        if (showPicker) {
+          // @ts-ignore
+          this.$refs.input.showPicker();
+        }
       });
     },
   },

@@ -612,46 +612,6 @@ test('audit verifier keeps reporting a deleted suffix after later appends', asyn
   t.end();
 });
 
-test('real queue schemas are excluded from audit logging', async (t) => {
-  const map = getBuiltTestSchemaMap();
-  const realSchemas = getSchemas('-', []);
-  map.AuditLog = AuditLog as Schema;
-  map.ERPNextSyncQueue = realSchemas.ERPNextSyncQueue!;
-  map.FetchFromERPNextQueue = realSchemas.FetchFromERPNextQueue!;
-  const db = await getDb(map);
-  const before = (await entries(db)).length;
-  const meta = getDefaultMetaFieldValueMap();
-  await db.insert('ERPNextSyncQueue', {
-    ...meta,
-    name: 'sync-queue-entry',
-    referenceType: 'SalesInvoice',
-    documentName: 'INV-QUEUE',
-  });
-  await db.update('ERPNextSyncQueue', {
-    name: 'sync-queue-entry',
-    documentName: 'INV-QUEUE-2',
-  });
-  await db.delete('ERPNextSyncQueue', 'sync-queue-entry');
-  await db.insert('FetchFromERPNextQueue', {
-    ...meta,
-    name: 'fetch-queue-entry',
-    referenceType: 'SalesInvoice',
-    documentName: 'INV-FETCH',
-  });
-  t.equal(
-    (await entries(db)).length,
-    before,
-    'queue inserts, updates, and deletes do not append audit rows'
-  );
-  t.equal(
-    await db.exists('FetchFromERPNextQueue', 'fetch-queue-entry'),
-    true,
-    'real fetch queue schema is writable'
-  );
-  await db.close();
-  t.end();
-});
-
 test('genesis records an existing legacy trial balance', async (t) => {
   const db = new DatabaseCore();
   await db.connect();

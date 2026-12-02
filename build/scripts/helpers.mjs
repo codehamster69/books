@@ -20,7 +20,7 @@ export function getMainProcessCommonConfig(root) {
     platform: 'node',
     target: 'node20',
     external: ['knex', 'electron', 'better-sqlite3', 'electron-store'],
-    plugins: [excludeVendorFromSourceMap],
+    plugins: [excludeRendererUI, excludeVendorFromSourceMap],
     write: true,
     // Opt-in only: empty unless set when building, see main/contactMothership.ts
     define: Object.fromEntries(
@@ -30,6 +30,17 @@ export function getMainProcessCommonConfig(root) {
     ),
   };
 }
+
+// Shared models lazily load these modules for renderer interactions.
+const excludeRendererUI = {
+  name: 'exclude-renderer-ui',
+  setup(build) {
+    build.onResolve(
+      { filter: /^src\/utils\/(interactive|printTemplates|ui)$/ },
+      ({ kind }) => (kind === 'dynamic-import' ? { external: true } : null)
+    );
+  },
+};
 
 /**
  * ESBuild plugin used to prevent source maps from being generated for

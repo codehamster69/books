@@ -8,6 +8,8 @@ import setPaymentReferenceType from './setPaymentReferenceType';
 import fixLedgerDateTime from './v0_21_0/fixLedgerDateTime';
 import fixItemHSNField from './fixItemHSNField';
 import createPaymentMethods from './createPaymentMethods';
+import removeERPNextIntegration from './removeERPNextIntegration';
+import showExistingRetailFeatures from './showExistingRetailFeatures';
 
 export default [
   { name: 'testPatch', version: '0.5.0-beta.0', patch: testPatch },
@@ -50,5 +52,15 @@ export default [
     name: 'createPaymentMethods',
     version: '0.25.1',
     patch: createPaymentMethods,
+  },
+  {
+    name: 'removeERPNextIntegration',
+    version: '0.37.0',
+    patch: removeERPNextIntegration,
+  },
+  {
+    name: 'showExistingRetailFeatures',
+    version: '0.37.0',
+    patch: showExistingRetailFeatures,
   },
 ] as Patch[];

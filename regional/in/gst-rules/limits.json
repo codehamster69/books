@@ -1,0 +1,16 @@
+{
+  "b2clInvoiceValue": [
+    {
+      "value": "250000",
+      "effectiveFrom": "2017-07-01",
+      "effectiveTo": "2024-07-31",
+      "note": "Inter-state invoices to unregistered buyers above this value go to B2CL"
+    },
+    {
+      "value": "100000",
+      "effectiveFrom": "2024-08-01",
+      "effectiveTo": null,
+      "note": "Lowered to Rs 1 lakh from 1 August 2024 (Notification 12/2024-Central Tax)"
+    }
+  ]
+}
