@@ -11,7 +11,11 @@
 import { DEFAULT_LANGUAGE } from 'fyo/utils/consts';
 import { OptionField } from 'schemas/types';
 import { fyo } from 'src/initFyo';
-import { languageCodeMap, setLanguageMap } from 'src/utils/language';
+import {
+  languageCodeMap,
+  languageLabelMap,
+  setLanguageMap,
+} from 'src/utils/language';
 import { defineComponent } from 'vue';
 import AutoComplete from './AutoComplete.vue';
 
@@ -39,7 +43,7 @@ export default defineComponent({
         label: this.t`Language`,
         fieldtype: 'AutoComplete',
         options: Object.keys(languageCodeMap).map((value) => ({
-          label: value,
+          label: languageLabelMap[value] ?? value,
           value,
         })),
         default: language,
