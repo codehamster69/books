@@ -37,6 +37,10 @@ import { ReturnDocItem } from 'models/inventory/types';
 import { Money } from 'pesa';
 import type { DayBookOptions, DayBookPage } from 'reports/DayBook/types';
 import type {
+  BankBookEntry,
+  BankBookOptions,
+} from 'reports/BankReconciliation/types';
+import type {
   OutstandingOptions,
   OutstandingPartyTotals,
 } from 'reports/Outstanding/types';
@@ -391,6 +395,13 @@ export class DatabaseHandler extends DatabaseBase {
       'getOutstanding',
       options
     )) as OutstandingPartyTotals[];
+  }
+
+  async getBankBookEntries(options: BankBookOptions): Promise<BankBookEntry[]> {
+    return (await this.#demux.callBespoke(
+      'getBankBookEntries',
+      options
+    )) as BankBookEntry[];
   }
 
   async getStockSummary(
