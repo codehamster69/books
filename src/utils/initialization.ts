@@ -13,7 +13,8 @@ export async function initializeInstance(
   dbPath: string,
   isNew: boolean,
   countryCode: string,
-  fyo: Fyo
+  fyo: Fyo,
+  auditDamaged?: Promise<boolean>
 ) {
   if (isNew) {
     await closeDbIfConnected(fyo);
@@ -25,14 +26,29 @@ export async function initializeInstance(
   const regionalModels = await getRegionalModels(countryCode);
   await fyo.initializeAndRegister(models, regionalModels);
 
-  await checkSingleLinks(fyo);
-  await setSingles(fyo);
-  await setCreds(fyo);
-  await setVersion(fyo);
+  let maintenanceComplete = true;
+  try {
+    await checkSingleLinks(fyo);
+    await setSingles(fyo);
+    await setCreds(fyo);
+    await setVersion(fyo);
+    await setInstanceId(fyo);
+    await setOpenCount(fyo);
+  } catch (error) {
+    if (!(await auditDamaged)) {
+      throw error;
+    }
+    // A missing audit head prevents even the open counter from being saved.
+    // Discard any unsaved model changes and load the books for inspection.
+    maintenanceComplete = false;
+    await fyo.initializeAndRegister(models, regionalModels, true);
+    await setSingles(fyo);
+    await setCreds(fyo);
+    fyo.store.instanceId = fyo.singles.SystemSettings?.instanceId as string;
+  }
   setDeviceId(fyo);
-  await setInstanceId(fyo);
-  await setOpenCount(fyo);
   await setCurrencySymbols(fyo);
+  return maintenanceComplete;
 }
 
 async function closeDbIfConnected(fyo: Fyo) {
@@ -74,12 +90,12 @@ async function checkSingleLinks(fyo: Fyo) {
   const linkFieldsMap = getMapFromList(linkFields, 'fieldKey');
 
   const singleValues = (await fyo.db.getAllRaw('SingleValue', {
-    fields: ['name', 'parent', 'fieldname', 'value'],
-  })) as { name: string; parent: string; fieldname: string; value: string }[];
+    fields: ['parent', 'fieldname', 'value'],
+  })) as { parent: string; fieldname: string; value: string }[];
 
   const exists: Record<string, Record<string, boolean>> = {};
 
-  for (const { name, fieldname, parent, value } of singleValues) {
+  for (const { fieldname, parent, value } of singleValues) {
     const fieldKey = `${parent}.${fieldname}`;
     if (!linkFieldsMap[fieldKey]) {
       continue;
@@ -99,7 +115,7 @@ async function checkSingleLinks(fyo: Fyo) {
       continue;
     }
 
-    await fyo.db.delete('SingleValue', name);
+    await fyo.db.delete(parent, fieldname);
   }
 }
 

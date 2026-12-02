@@ -59,6 +59,7 @@ import StockTransferItem from './app/inventory/StockTransferItem.json';
 import UOMConversionItem from './app/inventory/UOMConversionItem.json';
 import CustomField from './core/CustomField.json';
 import CustomForm from './core/CustomForm.json';
+import AuditLog from './core/AuditLog.json';
 import PatchRun from './core/PatchRun.json';
 import SingleValue from './core/SingleValue.json';
 import SystemSettings from './core/SystemSettings.json';
@@ -86,6 +87,7 @@ import { Schema, SchemaStub } from './types';
 import ItemEnquiry from './app/ItemEnquiry.json';
 
 export const coreSchemas: Schema[] = [
+  AuditLog as Schema,
   PatchRun as Schema,
   SingleValue as Schema,
   SystemSettings as Schema,

@@ -102,7 +102,7 @@ export function addMetaFields(schemaMap: SchemaMap): SchemaMap {
 
   for (const name in schemaMap) {
     const schema = schemaMap[name] as Schema;
-    if (schema.isSingle) {
+    if (schema.isSingle || name === 'AuditLog') {
       continue;
     }
 
@@ -301,6 +301,10 @@ function getFieldMapFromRawCustomFields(
         references,
       }
     ) => {
+      if (parent === 'AuditLog') {
+        return map;
+      }
+
       schemaFieldMap[parent] ??= getMapFromList(
         schemaMap[parent]?.fields ?? [],
         'fieldname'

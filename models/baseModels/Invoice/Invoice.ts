@@ -283,24 +283,22 @@ export abstract class Invoice extends Transactional {
       await this._removeLoyaltyPointEntry();
       await this._updateIsItemsReturned();
       this.reduceUsedCountOfCoupons();
-      await this.updateIsItemsFullyReturned(this);
     }
 
     if (this.isQuote) {
       return;
     }
 
-    let lpAddedBaseGrandTotal: Money | undefined;
-
-    if (this.redeemLoyaltyPoints) {
-      lpAddedBaseGrandTotal = await this.getLPAddedBaseGrandTotal();
+    // A return's refundable balance is calculated from payments on the
+    // original invoice before submission.
+    if (!this.isReturn) {
+      const outstandingAmount = this.redeemLoyaltyPoints
+        ? (await this.getLPAddedBaseGrandTotal()) ?? this.baseGrandTotal!
+        : this.baseGrandTotal!;
+      if (!this.outstandingAmount?.eq(outstandingAmount)) {
+        await this.updateVoucherState({ outstandingAmount });
+      }
     }
-
-    // update outstanding amounts
-    await this.fyo.db.update(this.schemaName, {
-      name: this.name as string,
-      outstandingAmount: lpAddedBaseGrandTotal! || this.baseGrandTotal!,
-    });
 
     const party = (await this.fyo.doc.getDoc(
       ModelNameEnum.Party,
@@ -323,7 +321,6 @@ export abstract class Invoice extends Transactional {
       await this.load();
     }
 
-    await this._updateIsItemsReturned();
     if (!this.isReturn) {
       await this._createLoyaltyPointEntry();
     }
@@ -946,40 +943,14 @@ export abstract class Invoice extends Transactional {
     }
   }
 
-  async updateIsItemsFullyReturned(doc?: Invoice) {
-    if (!doc?.returnAgainst || doc.schemaName !== ModelNameEnum.SalesInvoice) {
-      return;
-    }
-
-    const sinvDoc = await this.fyo.doc.getDoc(
-      ModelNameEnum.SalesInvoice,
-      doc.returnAgainst
-    );
-
-    const totalQtyOfReturnedItems = await getReturnQtyTotal(
-      (sinvDoc as Invoice) ?? this
-    );
-    const isFullyReturned = Object.values(totalQtyOfReturnedItems).every(
-      (value) =>
-        typeof value === 'number' ? value === 0 : value?.quantity === 0
-    );
-    if (!isFullyReturned) {
-      return;
-    }
-    const invoiceDoc = await this.fyo.doc.getDoc(
-      this.schemaName,
-      this.returnAgainst
-    );
-    await invoiceDoc.setAndSync({ isFullyReturned });
-    await invoiceDoc.submit();
-  }
-
   async _updateIsItemsReturned() {
     if (!this.isReturn || !this.returnAgainst || this.isQuote) {
       return;
     }
 
     const returnInvoices = await this.fyo.db.getAll(this.schema.name, {
+      fields: ['name'],
+      limit: 1,
       filters: {
         submitted: true,
         cancelled: false,
@@ -992,8 +963,17 @@ export abstract class Invoice extends Transactional {
       this.schemaName,
       this.returnAgainst
     );
-    await invoiceDoc.setAndSync({ isReturned });
-    await invoiceDoc.submit();
+    const values: DocValueMap = { isReturned };
+    if (this.schemaName === ModelNameEnum.SalesInvoice) {
+      const remaining = await getReturnQtyTotal(invoiceDoc as Invoice);
+      values.isFullyReturned =
+        isReturned &&
+        Object.values(remaining).every((value) =>
+          typeof value === 'number' ? value === 0 : value.quantity === 0
+        );
+    }
+
+    await invoiceDoc.updateVoucherState(values);
   }
 
   async _createLoyaltyPointEntry() {
@@ -1042,6 +1022,7 @@ export abstract class Invoice extends Transactional {
     const returnInvoices = await this.fyo.db.getAll(this.schemaName, {
       filters: {
         returnAgainst: this.name,
+        cancelled: false,
       },
     });
 
@@ -1462,9 +1443,7 @@ export abstract class Invoice extends Transactional {
         paymentType = PaymentTypeEnum.Receive;
       }
     }
-    const paymentAmount = this.isReturn
-      ? outstandingAmount
-      : outstandingAmount?.abs();
+    const paymentAmount = outstandingAmount.abs();
 
     const data = {
       party: this.party,
@@ -1477,7 +1456,7 @@ export abstract class Invoice extends Transactional {
         {
           referenceType: this.schemaName,
           referenceName: this.name,
-          amount: this.isReturn ? this.grandTotal : outstandingAmount,
+          amount: paymentAmount,
         },
       ],
     };

@@ -3,7 +3,12 @@ import { Converter } from 'fyo/core/converter';
 import { DocValue, DocValueMap, RawValueMap } from 'fyo/core/types';
 import { Verb } from 'fyo/telemetry/types';
 import { DEFAULT_USER } from 'fyo/utils/consts';
-import { ConflictError, MandatoryError, NotFoundError } from 'fyo/utils/errors';
+import {
+  ConflictError,
+  MandatoryError,
+  NotFoundError,
+  ValueError,
+} from 'fyo/utils/errors';
 import Observable from 'fyo/utils/observable';
 import {
   DynamicLinkField,
@@ -14,6 +19,7 @@ import {
   TargetField,
 } from 'schemas/types';
 import { getIsNullOrUndef, getMapFromList, getRandomString } from 'utils';
+import type { VoucherItemState } from 'utils/db/types';
 import { markRaw, reactive } from 'vue';
 import { isPesa } from '../utils/index';
 import { getDbSyncError } from './errorHelpers';
@@ -152,19 +158,7 @@ export class Doc extends Observable<DocValue | Doc[]> {
       return false;
     }
 
-    if (!this.schema.isSubmittable) {
-      return true;
-    }
-
-    if (this.schema.isSubmittable && this.isCancelled) {
-      return true;
-    }
-
-    if (this.schema.isSubmittable && !this.isSubmitted) {
-      return true;
-    }
-
-    return false;
+    return !this.schema.isSubmittable || !(this.submitted || this.cancelled);
   }
 
   get canEdit() {
@@ -579,7 +573,7 @@ export class Doc extends Observable<DocValue | Doc[]> {
 
     const data: DocValueMap = {};
     for (const field of fields) {
-      let value = this[field.fieldname] as DocValue | DocValueMap[];
+      let value = this.get(field.fieldname) as DocValue | DocValueMap[];
 
       if (Array.isArray(value)) {
         value = value.map((doc) =>
@@ -963,10 +957,6 @@ export class Doc extends Observable<DocValue | Doc[]> {
         (!(isSalesInvoice && this.isSyncedWithErp) ||
           (isSalesInvoice && !!this.isReturn))
       ) {
-        if (isSalesInvoice && !this.isReturn) {
-          await this.setAndSync('isSyncedWithErp', true);
-        }
-
         const isDocExistsInQueue = await this.fyo.db.getAll(
           ModelNameEnum.ERPNextSyncQueue,
           {
@@ -985,6 +975,10 @@ export class Doc extends Observable<DocValue | Doc[]> {
             })
             .sync();
         }
+
+        if (isSalesInvoice && !this.isReturn) {
+          await this.updateVoucherState({ isSyncedWithErp: true });
+        }
       }
     }
 
@@ -993,6 +987,10 @@ export class Doc extends Observable<DocValue | Doc[]> {
   }
 
   async delete() {
+    if (this.schema.isSubmittable && (this.submitted || this.cancelled)) {
+      throw new ValueError(this.fyo.t`Posted documents are immutable`);
+    }
+
     if (this.notInserted && this.name) {
       this.fyo.doc.removeFromCache(this.schemaName, this.name);
     }
@@ -1028,7 +1026,25 @@ export class Doc extends Observable<DocValue | Doc[]> {
     }
 
     await this.trigger('beforeCancel');
-    await this.setAndSync('cancelled', true);
+    await this._validateDbNotModified();
+    // The posted fields and their original precision are already in SQLite.
+    // Saving a complete form here would rerun draft formulas and metadata.
+    const previous = this.cancelled;
+    this.cancelled = true;
+    try {
+      await this._validateSync();
+      await this.trigger('validate');
+      await this.fyo.db.update(this.schemaName, {
+        name: this.name!,
+        cancelled: true,
+      });
+    } catch (error) {
+      this.cancelled = previous;
+      throw error;
+    }
+    await this.load();
+    await this.trigger('afterSync');
+    this.fyo.doc.observer.trigger(`sync:${this.schemaName}`, this.name);
     await this.trigger('afterCancel');
 
     this.fyo.telemetry.log(Verb.Cancelled, this.schemaName);
@@ -1086,6 +1102,17 @@ export class Doc extends Observable<DocValue | Doc[]> {
   async setAndSync(fieldname: string | DocValueMap, value?: DocValue | Doc[]) {
     await this.set(fieldname, value);
     return await this.sync();
+  }
+
+  async updateVoucherState(values: DocValueMap, items?: VoucherItemState[]) {
+    await this.fyo.db.updateVoucherState(
+      this.schemaName,
+      this.name!,
+      values,
+      items
+    );
+    await this.load();
+    this.fyo.doc.observer.trigger(`sync:${this.schemaName}`, this.name);
   }
 
   duplicate(): Doc {

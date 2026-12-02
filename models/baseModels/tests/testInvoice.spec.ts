@@ -22,6 +22,7 @@ const itemData = {
   trackItem: true,
   hasBatch: true,
   hasSerialNumber: true,
+  datafromErp: true,
 };
 
 const partyData = {
@@ -79,7 +80,24 @@ test('create SINV with batch then create payment against it', async (t) => {
 
   await sinvDoc.sync();
   await sinvDoc.runFormulas();
-  await sinvDoc.submit();
+
+  const syncSettings = await fyo.doc.getDoc(ModelNameEnum.ERPNextSyncSettings);
+  const previousSyncEnabled = syncSettings.isEnabled;
+  syncSettings.isEnabled = true;
+  try {
+    await sinvDoc.submit();
+  } finally {
+    syncSettings.isEnabled = previousSyncEnabled;
+  }
+
+  t.ok(sinvDoc.isSyncedWithErp, 'posted invoice projects its ERP queue status');
+  const queue = await fyo.db.getAll(ModelNameEnum.ERPNextSyncQueue, {
+    filters: {
+      referenceType: ModelNameEnum.SalesInvoice,
+      documentName: sinvDoc.name!,
+    },
+  });
+  t.equal(queue.length, 1, 'posted invoice queues for ERP once');
 
   t.ok(
     fyo.db.exists(ModelNameEnum.SalesInvoice, sinvDoc.name),
@@ -91,6 +109,12 @@ test('create SINV with batch then create payment against it', async (t) => {
   await paymentDoc?.submit();
 
   t.equals(paymentDoc?.name, 'PAY-1001');
+  const date = sinvDoc.date!.toISOString();
+  t.deepEqual(
+    await fyo.db.getTotalOutstanding(ModelNameEnum.SalesInvoice, date, date),
+    { total: fyo.pesa(itemData.rate).mul(2).float, outstanding: 0 },
+    'outstanding totals reflect payment on a posted voucher'
+  );
 });
 
 test('create SINV return for one qty', async (t) => {
@@ -184,6 +208,7 @@ test('create SINV return for balance qty', async (t) => {
     itemData.rate,
     'return doc outstanding amount matches'
   );
+  t.ok(sinvDoc.isFullyReturned, 'both posted returns cover the full quantity');
 });
 
 test('create payment for return invoice', async (t) => {
@@ -204,16 +229,68 @@ test('create payment for return invoice', async (t) => {
   );
 
   await paymentDoc.sync();
+  await paymentDoc.submit();
+  await returnDoc.load();
+  t.equal(returnDoc.outstandingAmount?.store, fyo.pesa(0).store);
+  const postedModified = paymentDoc.modified;
+  await paymentDoc.cancel();
+  t.deepEqual(
+    paymentDoc.modified,
+    postedModified,
+    'cancellation preserves the posted metadata in the loaded voucher'
+  );
+  await returnDoc.load();
+  t.equal(
+    returnDoc.outstandingAmount?.store,
+    fyo.pesa(itemData.rate).store,
+    'cancelling a refund restores the exact refundable balance'
+  );
 
   t.ok(
     await fyo.db.exists(ModelNameEnum.Payment, paymentDoc.name),
     'payment entry created for return invoice'
   );
 
+  const draftRefund = returnDoc.getPayment()!;
+  await draftRefund.sync();
   await assertDoesNotThrow(
     async () => await returnDoc.cancel(),
     'return invoice cancelled'
   );
+  await assertThrows(
+    () => draftRefund.submit(),
+    'a draft refund cannot post against a cancelled invoice'
+  );
+  t.notOk(draftRefund.submitted, 'rejected payment remains a draft');
+  const original = (await fyo.doc.getDoc(
+    ModelNameEnum.SalesInvoice,
+    returnDoc.returnAgainst
+  )) as SalesInvoice;
+  t.notOk(original.isFullyReturned, 'cancelled return frees its quantity');
+  t.ok(original.isReturned, 'the other posted return is still active');
+  const otherReturn = await fyo.doc.getDoc(
+    ModelNameEnum.SalesInvoice,
+    'SINV-1003'
+  );
+  await otherReturn.cancel();
+  await original.cancel();
+  t.ok(original.isCancelled, 'retained cancelled returns allow cancellation');
+});
+
+test('Audit Log has read-only document actions', async (t) => {
+  const [entry] = await fyo.db.getAll('AuditLog', {
+    fields: ['name'],
+    filters: { schemaName: ModelNameEnum.SalesInvoice },
+    limit: 1,
+  });
+  const doc = await fyo.doc.getDoc('AuditLog', entry.name as string);
+  t.equal(doc.schemaName, 'AuditLog');
+  t.equal(doc.get('schemaName'), ModelNameEnum.SalesInvoice);
+  t.equal(doc.getValidDict().schemaName, ModelNameEnum.SalesInvoice);
+  doc._setDirty(true);
+  t.notOk(doc.canEdit);
+  t.notOk(doc.canSave);
+  t.notOk(doc.canDelete);
 });
 
 test('creating PINV return when invoice is not paid', async (t) => {
@@ -507,6 +584,46 @@ test('after-tax purchase invoice discounts use item-discounted GST bases', async
       credit: debit,
     }))
   );
+});
+
+test('a return refunds only the amount paid on its invoice', async (t) => {
+  const invoice = fyo.doc.getNewDoc(ModelNameEnum.SalesInvoice, {
+    account: 'Debtors',
+    party: partyData.name,
+    items: [
+      {
+        item: itemData.name,
+        batch: batchMap.batchOne.name,
+        rate: itemData.rate,
+        quantity: 1,
+      },
+    ],
+  }) as SalesInvoice;
+  await invoice.sync();
+  await invoice.submit();
+
+  const settings = fyo.singles.AccountingSettings!;
+  const previousPartialPayment = settings.enablePartialPayment;
+  settings.enablePartialPayment = true;
+  try {
+    const payment = invoice.getPayment()!;
+    await payment.set('amount', fyo.pesa(40));
+    await payment.sync();
+    await payment.submit();
+
+    const returned = (await invoice.getReturnDoc())!;
+    await returned.sync();
+    await returned.submit();
+    t.equal(returned.outstandingAmount?.float, 40);
+
+    const refund = returned.getPayment()!;
+    t.equal(refund.for?.[0].amount?.float, 40);
+    await refund.sync();
+    await refund.submit();
+    t.ok(returned.outstandingAmount?.isZero());
+  } finally {
+    settings.enablePartialPayment = previousPartialPayment;
+  }
 });
 
 closeTestFyo(fyo, __filename);

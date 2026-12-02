@@ -46,7 +46,7 @@
           :show-label="true"
           :border="true"
           :df="field"
-          :value="doc[field.fieldname]"
+          :value="doc.get(field.fieldname)"
           @editrow="(doc: Doc) => $emit('editrow', doc)"
           @change="(value: DocValue) => $emit('value-change', field, value)"
           @row-change="(field:Field, value:DocValue, parentfield:Field) => $emit('row-change',field, value, parentfield)"

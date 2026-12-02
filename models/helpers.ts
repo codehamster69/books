@@ -899,6 +899,8 @@ export async function getReturnQtyTotal(
     fields: ['*'],
     filters: {
       returnAgainst: doc.name as string,
+      submitted: true,
+      cancelled: false,
     },
   });
 

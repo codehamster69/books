@@ -1,4 +1,5 @@
 import BetterSQLite3 from 'better-sqlite3';
+import { randomUUID } from 'crypto';
 import fs from 'fs-extra';
 import { DatabaseError } from 'fyo/utils/errors';
 import path from 'path';
@@ -8,6 +9,7 @@ import { Version } from 'utils/version';
 import { getSchemas } from '../../schemas';
 import { databaseMethodSet, unlinkIfExists } from '../helpers';
 import patches from '../patches';
+import { canAppendAuditLog } from './auditLog';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
 import { runPatches } from './runPatch';
@@ -36,7 +38,13 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   async connectToDatabase(dbPath: string, countryCode?: string) {
     countryCode = await this._connect(dbPath, countryCode);
-    await this.#migrate();
+    try {
+      await this.#migrate();
+    } catch (error) {
+      await this.db?.close();
+      delete this.db;
+      throw error;
+    }
     return countryCode;
   }
 
@@ -63,17 +71,25 @@ export class DatabaseManager extends DatabaseDemuxBase {
       return;
     }
 
+    const knex = this.db!.knex!;
+    const hasAuditLog = await knex.schema.hasTable('AuditLog');
+    const hasAuditMarker =
+      hasAuditLog || (await knex.schema.hasTable('VoucherState'));
+    if (hasAuditMarker && !(await canAppendAuditLog(knex))) {
+      return;
+    }
+
     const isFirstRun = await this.#getIsFirstRun();
     if (isFirstRun) {
       await this.db!.migrate();
     }
 
-    await this.#executeMigration();
+    await this.#executeMigration(hasAuditLog || isFirstRun);
   }
 
-  async #executeMigration() {
+  async #executeMigration(hasAuditLog: boolean) {
     const version = await this.#getAppVersion();
-    const patches = await this.#getPatchesToExecute(version);
+    const patches = await this.#getPatchesToExecute(version, hasAuditLog);
 
     const hasPatches = !!patches.pre.length || !!patches.post.length;
     if (hasPatches) {
@@ -94,13 +110,19 @@ export class DatabaseManager extends DatabaseDemuxBase {
   }
 
   async #getPatchesToExecute(
-    version: string
+    version: string,
+    hasAuditLog: boolean
   ): Promise<{ pre: Patch[]; post: Patch[] }> {
     if (this.db === undefined) {
       return { pre: [], post: [] };
     }
 
-    const query = (await this.db.knex!('PatchRun').select()) as {
+    const knex = this.db.knex!;
+    const query = (
+      (await knex.schema.hasTable('PatchRun'))
+        ? await knex('PatchRun').select()
+        : []
+    ) as {
       name: string;
       version?: string;
       failed?: boolean;
@@ -115,12 +137,15 @@ export class DatabaseManager extends DatabaseDemuxBase {
      */
     const filtered = patches
       .filter((p) => {
+        if (hasAuditLog && p.beforeAuditOnly) {
+          return false;
+        }
         const exec = runPatchesMap[p.name];
         if (!exec && Version.lte(version, p.version)) {
           return true;
         }
 
-        if (exec?.failed && exec?.version !== version) {
+        if (exec?.failed && (p.beforeAuditOnly || exec.version !== version)) {
           return true;
         }
 
@@ -172,11 +197,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
       return true;
     }
 
-    const query = await knex('sqlite_master').where({
-      type: 'table',
-      name: 'PatchRun',
-    });
-    return !query.length;
+    return !(await knex.schema.hasTable('SingleValue'));
   }
 
   async #createBackup() {
@@ -191,7 +212,11 @@ export class DatabaseManager extends DatabaseDemuxBase {
     }
 
     const db = this.getDriver();
-    await db?.backup(backupPath).then(() => db.close());
+    try {
+      await db?.backup(backupPath);
+    } finally {
+      db?.close();
+    }
   }
 
   async #getBackupFilePath() {
@@ -208,9 +233,14 @@ export class DatabaseManager extends DatabaseDemuxBase {
     const backupFolder = path.join(path.dirname(dbPath), 'backups');
     const date = new Date().toISOString().split('T')[0];
     const version = await this.#getAppVersion();
-    const backupFile = `${fileName}_${version}_${date}.books.db`;
-    fs.ensureDirSync(backupFolder);
-    return path.join(backupFolder, backupFile);
+    const prefix = `${fileName}_${version}_${date}`;
+    await fs.ensureDir(backupFolder);
+    const datedBackup = path.join(backupFolder, `${prefix}.books.db`);
+    if (!(await fs.pathExists(datedBackup))) {
+      return datedBackup;
+    }
+
+    return path.join(backupFolder, `${prefix}_${randomUUID()}.books.db`);
   }
 
   async #getAppVersion(): Promise<string> {

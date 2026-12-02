@@ -1,5 +1,13 @@
 import { getDbError, NotFoundError, ValueError } from 'fyo/utils/errors';
 import { knex, Knex } from 'knex';
+import { isEqual } from 'lodash';
+import auditSchema from '../../schemas/core/AuditLog.json';
+import { appendAuditLog, AuditAction, initializeAuditLog } from './auditLog';
+import {
+  createVoucherState,
+  readVoucherTable,
+  writeVoucherState,
+} from './voucherState';
 import {
   Field,
   FieldTypeEnum,
@@ -26,6 +34,13 @@ import {
   SingleValue,
   UpdateSinglesConfig,
 } from './types';
+
+const unauditedTables = new Set([
+  'PatchRun',
+  'ERPNextSyncQueue',
+  'FetchFromERPNextQueue',
+  'IntegrationErrorLog',
+]);
 
 /**
  * # DatabaseCore
@@ -104,6 +119,7 @@ export default class DatabaseCore extends DatabaseBase {
 
   async migrate(config: MigrationConfig = {}) {
     const { create, alter } = await this.#getCreateAlterList();
+    const needsAudit = !(await this.#tableExists('AuditLog'));
     const hasSingleValueTable = !create.includes('SingleValue');
     let singlesConfig: UpdateSinglesConfig = {
       update: [],
@@ -115,6 +131,7 @@ export default class DatabaseCore extends DatabaseBase {
     }
 
     const shouldMigrate = !!(
+      needsAudit ||
       create.length ||
       alter.length ||
       singlesConfig.update.length ||
@@ -135,13 +152,69 @@ export default class DatabaseCore extends DatabaseBase {
       await this.#alterTable(config);
     }
 
+    if (needsAudit) {
+      await this.#installAuditTrail();
+    }
     if (!hasSingleValueTable) {
       singlesConfig = await this.#getSinglesUpdateList();
     }
-
     await this.#initializeSingles(singlesConfig);
     await this.ensureIndexes();
     await config.post?.();
+  }
+
+  // The pre-0.5 importer copies rows into an empty temporary file. The normal
+  // migration anchors the imported ledger after the legacy repairs have run.
+  async createLegacyImportTables() {
+    await this.#transaction(async (db) => {
+      for (const schema of Object.values(db.schemaMap)) {
+        if (schema && !schema.isSingle && schema.name !== 'AuditLog') {
+          await db.#createTable(schema.name);
+        }
+      }
+    });
+  }
+
+  async #installAuditTrail() {
+    await this.knex!.transaction(async (trx) => {
+      if (await trx.schema.hasTable('AuditLog')) {
+        return;
+      }
+      // Both tables are installed atomically. Never re-anchor an erased trail.
+      if (await trx.schema.hasTable('VoucherState')) {
+        return;
+      }
+      await trx.schema.createTable('AuditLog', (table) => {
+        for (const field of auditSchema.fields as Field[]) {
+          if (field.fieldname === 'seq') {
+            table.increments('seq');
+          } else if (field.fieldname === 'name') {
+            table.text('name').notNullable().unique();
+          } else {
+            this.#buildColumnForTable(table, field);
+          }
+        }
+      });
+      await createVoucherState(trx);
+      await initializeAuditLog(trx);
+    });
+  }
+
+  // Each write gets its own ORM bound to the transaction's connection.
+  // Unrelated reads/writes on the manager can never join an in-flight write.
+  #transaction<T>(
+    work: (db: DatabaseCore, trx: Knex.Transaction) => Promise<T>
+  ) {
+    return this.knex!.transaction(async (trx) => {
+      const db = new DatabaseCore(this.dbPath);
+      db.schemaMap = this.schemaMap;
+      db.knex = trx;
+      return work(db, trx);
+    });
+  }
+
+  readTable(schemaName: string) {
+    return readVoucherTable(this.knex!, this.schemaMap[schemaName]!);
   }
 
   /**
@@ -183,7 +256,7 @@ export default class DatabaseCore extends DatabaseBase {
     const alter: AlterConfig[] = [];
 
     for (const [schemaName, schema] of Object.entries(this.schemaMap)) {
-      if (!schema || schema.isSingle) {
+      if (!schema || schema.isSingle || schemaName === 'AuditLog') {
         continue;
       }
 
@@ -233,15 +306,9 @@ export default class DatabaseCore extends DatabaseBase {
     schemaName: string,
     fieldValueMap: FieldValueMap
   ): Promise<FieldValueMap> {
-    // insert parent
-    if (this.schemaMap[schemaName]!.isSingle) {
-      await this.#updateSingleValues(schemaName, fieldValueMap);
-    } else {
-      await this.#insertOne(schemaName, fieldValueMap);
-    }
-
-    // insert children
-    await this.#insertOrUpdateChildren(schemaName, fieldValueMap, false);
+    await this.#transaction((db, trx) =>
+      db.#write(trx, schemaName, 'insert', fieldValueMap)
+    );
     return fieldValueMap;
   }
 
@@ -295,7 +362,7 @@ export default class DatabaseCore extends DatabaseBase {
     }
 
     if (tableFields.length) {
-      await this.#loadChildren(name, fieldValueMap, tableFields);
+      await this.#loadChildren(name, fieldValueMap, tableFields, schemaName);
     }
     return fieldValueMap;
   }
@@ -336,9 +403,16 @@ export default class DatabaseCore extends DatabaseBase {
   }
 
   async deleteAll(schemaName: string, filters: QueryFilter): Promise<number> {
-    const builder = this.knex!(schemaName);
-    this.applyFiltersToBuilder(builder, filters);
-    return await builder.delete();
+    this.#writableSchema(schemaName);
+    return this.#transaction(async (db, trx) => {
+      const builder = db.readTable(schemaName);
+      db.applyFiltersToBuilder(builder, filters);
+      const rows = (await builder.select('name')) as { name: string }[];
+      for (const { name } of rows) {
+        await db.#write(trx, schemaName, 'delete', { name });
+      }
+      return rows.length;
+    });
   }
 
   async getSingleValues(
@@ -377,43 +451,372 @@ export default class DatabaseCore extends DatabaseBase {
   }
 
   async rename(schemaName: string, oldName: string, newName: string) {
-    /**
-     * Rename is expensive mostly won't allow it.
-     * TODO: rename all links
-     * TODO: rename in childtables
-     */
-    await this.knex!(schemaName)
-      .update({ name: newName })
-      .where('name', oldName);
+    await this.#transaction((db, trx) =>
+      db.#write(trx, schemaName, 'rename', { name: oldName }, newName)
+    );
   }
 
-  async update(schemaName: string, fieldValueMap: FieldValueMap) {
-    // update parent
-    if (this.schemaMap[schemaName]!.isSingle) {
-      await this.#updateSingleValues(schemaName, fieldValueMap);
-    } else {
-      await this.#updateOne(schemaName, fieldValueMap);
-    }
-
-    // insert or update children
-    await this.#insertOrUpdateChildren(schemaName, fieldValueMap, true);
+  async update(schemaName: string, values: FieldValueMap) {
+    await this.#transaction((db, trx) =>
+      db.#write(trx, schemaName, 'update', values)
+    );
   }
 
   async delete(schemaName: string, name: string) {
-    const schema = this.schemaMap[schemaName] as Schema;
+    await this.#transaction((db, trx) =>
+      db.#write(trx, schemaName, 'delete', { name })
+    );
+  }
+
+  #writableSchema(schemaName: string) {
+    const schema = this.schemaMap[schemaName];
+    if (
+      !schema ||
+      schema.name !== schemaName ||
+      ['AuditLog', 'SingleValue'].includes(schemaName)
+    ) {
+      throw new ValueError(`Cannot write directly to ${schemaName}`);
+    }
+    return schema;
+  }
+
+  async #snapshot(schema: Schema, name: string): Promise<FieldValueMap | null> {
     if (schema.isSingle) {
-      await this.#deleteSingle(schemaName, name);
+      return this.#getSingle(schema.name);
+    }
+    const row = await this.#getOne(schema.name, name, ['*']);
+    if (!row) {
+      return null;
+    }
+    await this.#loadChildren(
+      name,
+      row,
+      this.#getTableFields(schema.name),
+      schema.name
+    );
+    return row;
+  }
+
+  async #write(
+    trx: Knex.Transaction,
+    schemaName: string,
+    operation: 'insert' | 'update' | 'delete' | 'rename',
+    values: FieldValueMap,
+    newName?: string
+  ) {
+    const schema = this.#writableSchema(schemaName);
+    if (operation === 'insert' && !schema.isSingle) {
+      values.name ||= getRandomString();
+    }
+    const name = schema.isSingle ? schemaName : (values.name as string);
+    if (!name) {
+      throw new ValueError('name is mandatory');
+    }
+    let owner = schema;
+    let docName = name;
+    if (schema.isChild) {
+      const child =
+        operation === 'insert'
+          ? values
+          : await this.#getOne(schemaName, name, ['*']);
+      if (!child) {
+        return;
+      }
+      owner = this.#writableSchema(child.parentSchemaName as string);
+      docName = child.parent as string;
+      const field = this.#getTableFields(owner.name).find(
+        (f) => f.fieldname === child.parentFieldname && f.target === schemaName
+      );
+      if (
+        !field ||
+        ['parent', 'parentSchemaName', 'parentFieldname'].some(
+          (k) => values[k] !== undefined && values[k] !== child[k]
+        )
+      ) {
+        throw new ValueError('Invalid child document owner');
+      }
+    }
+    const before =
+      operation === 'insert' && !schema.isSingle && !schema.isChild
+        ? null
+        : await this.#snapshot(owner, docName);
+    if (schema.isChild && !before) {
+      throw new ValueError('Missing parent document');
+    }
+    if (!before && operation !== 'insert') {
       return;
     }
-
-    await this.#deleteOne(schemaName, name);
-
-    // delete children
-    const tableFields = this.#getTableFields(schemaName);
-
-    for (const field of tableFields) {
-      await this.#deleteChildren(field.target, name);
+    let action: AuditAction = schema.isChild ? 'update' : operation;
+    let inserted: FieldValueMap | undefined;
+    if (owner.isSubmittable && (before?.submitted || before?.cancelled)) {
+      if (
+        schema.isChild ||
+        operation !== 'update' ||
+        before.cancelled ||
+        !(values.cancelled === true || values.cancelled === 1)
+      ) {
+        throw new ValueError('Posted documents are immutable');
+      }
+      // Model saves can send a complete document. Compare SQLite values after
+      // affinity conversion, then persist only the cancellation flag.
+      this.#validateCancellation(schema, before, values);
+      await trx(schemaName).where({ name }).update({ cancelled: 1 });
+      action = 'cancel';
+    } else if (operation === 'rename') {
+      if (schema.isSingle || !newName) {
+        throw new ValueError('Invalid document rename');
+      }
+      await this.#renameDocument(trx, schema, name, newName, owner, docName);
+      if (!schema.isChild) {
+        docName = newName;
+      }
+    } else if (operation === 'delete') {
+      if (schema.isSingle) {
+        await this.#deleteSingle(schemaName, values.name as string);
+      } else {
+        await this.#deleteOne(schemaName, name);
+        for (const field of this.#getTableFields(schemaName)) {
+          await trx(field.target)
+            .where(this.#childOwner(schemaName, name, field))
+            .delete();
+        }
+      }
+    } else {
+      if (schema.isSingle) {
+        await this.#updateSingleValues(schemaName, values);
+      } else if (operation === 'insert') {
+        [inserted] = await this.#insertOne(schemaName, values).returning<
+          FieldValueMap[]
+        >('*');
+      } else {
+        await this.#updateOne(schemaName, values);
+      }
+      await this.#insertOrUpdateChildren(
+        schemaName,
+        values,
+        operation === 'update'
+      );
     }
+    if (unauditedTables.has(owner.name)) {
+      return;
+    }
+    let after: FieldValueMap | null;
+    if (inserted && !schema.isChild) {
+      after = inserted;
+      await this.#loadChildren(
+        name,
+        after,
+        this.#getTableFields(schemaName),
+        schemaName
+      );
+    } else if (operation === 'delete' && !schema.isChild && !schema.isSingle) {
+      after = null;
+    } else {
+      after = await this.#snapshot(owner, docName);
+    }
+    if (
+      operation === 'update' &&
+      !before?.submitted &&
+      after?.submitted &&
+      !schema.isChild
+    ) {
+      action = 'submit';
+    }
+    await appendAuditLog(
+      trx,
+      owner.name,
+      docName,
+      action,
+      this.#auditValues(owner, before),
+      this.#auditValues(owner, after)
+    );
+  }
+
+  #auditValues(schema: Schema, row: FieldValueMap | null) {
+    if (!row) {
+      return null;
+    }
+    for (const field of schema.fields) {
+      if (
+        ['Secret', 'Password'].includes(field.fieldtype) &&
+        row[field.fieldname] != null
+      ) {
+        row[field.fieldname] = '[redacted]';
+      }
+      if (field.fieldtype === 'Table') {
+        const children = row[field.fieldname] as FieldValueMap[] | undefined;
+        children?.forEach((child) =>
+          this.#auditValues(this.schemaMap[field.target]!, child)
+        );
+      }
+    }
+    return row;
+  }
+
+  #validateCancellation(
+    schema: Schema,
+    before: FieldValueMap,
+    values: FieldValueMap
+  ) {
+    const matches = (row: FieldValueMap, input: FieldValueMap): boolean =>
+      Object.entries(input).every(([key, value]) => {
+        if (value === undefined) {
+          return true;
+        }
+        if (Array.isArray(value)) {
+          const children = row[key] as FieldValueMap[] | undefined;
+          return (
+            children?.length === value.length &&
+            value.every((v, i) => matches(children[i], v))
+          );
+        }
+        return isEqual(
+          row[key],
+          typeof value === 'boolean' ? Number(value) : value
+        );
+      });
+    const submittedValues = { ...values };
+    delete submittedValues.cancelled;
+    delete submittedValues.modified;
+    delete submittedValues.modifiedBy;
+    if (!schema.isSubmittable || !matches(before, submittedValues)) {
+      throw new ValueError(
+        'Only cancellation is permitted on a posted document'
+      );
+    }
+  }
+
+  #childOwner(schemaName: string, name: string, field: TargetField) {
+    return {
+      parent: name,
+      parentSchemaName: schemaName,
+      parentFieldname: field.fieldname,
+    };
+  }
+
+  async #renameDocument(
+    trx: Knex.Transaction,
+    schema: Schema,
+    oldName: string,
+    newName: string,
+    owner: Schema,
+    ownerName: string
+  ) {
+    // SQLite cascades Link columns itself. Capture each affected document
+    // before the rename, including owners of any referenced child rows.
+    const references = new Map<
+      string,
+      { schema: Schema; name: string; before: FieldValueMap }
+    >();
+    for (const other of Object.values(this.schemaMap)) {
+      if (!other || other.isSingle) {
+        continue;
+      }
+      const links = other.fields.filter(
+        (f) => f.fieldtype === 'Link' && f.target === schema.name && !f.computed
+      );
+      if (!links.length) {
+        continue;
+      }
+      const query = trx<FieldValueMap>(other.name).select(
+        other.isChild ? ['parent', 'parentSchemaName'] : ['name']
+      );
+      for (const link of links) {
+        void query.orWhere(link.fieldname, oldName);
+      }
+      for (const row of await query.distinct()) {
+        const parent = other.isChild
+          ? this.#writableSchema(row.parentSchemaName as string)
+          : other;
+        const name = (other.isChild ? row.parent : row.name) as string;
+        const key = JSON.stringify([parent.name, name]);
+        if ((parent === owner && name === ownerName) || references.has(key)) {
+          continue;
+        }
+        const before = await this.#snapshot(parent, name);
+        if (
+          !before ||
+          (parent.isSubmittable && (before.submitted || before.cancelled))
+        ) {
+          throw new ValueError(
+            `Cannot rename ${oldName}; referenced by ${parent.name} ${name}`
+          );
+        }
+        references.set(key, { schema: parent, name, before });
+      }
+    }
+
+    await trx(schema.name).where({ name: oldName }).update({ name: newName });
+    for (const field of this.#getTableFields(schema.name)) {
+      await trx(field.target)
+        .where(this.#childOwner(schema.name, oldName, field))
+        .update({ parent: newName });
+    }
+    for (const { schema: parent, name, before } of references.values()) {
+      if (!unauditedTables.has(parent.name)) {
+        const after = await this.#snapshot(parent, name);
+        await appendAuditLog(
+          trx,
+          parent.name,
+          name,
+          'update',
+          this.#auditValues(parent, before),
+          this.#auditValues(parent, after)
+        );
+      }
+    }
+  }
+
+  async updateVoucherState(
+    schemaName: string,
+    name: string,
+    values: FieldValueMap,
+    items: { name: string; stockNotTransferred: number }[] = []
+  ) {
+    await this.#transaction(async (db, trx) => {
+      const schema = db.#writableSchema(schemaName);
+      const before = await db.#snapshot(schema, name);
+      if (!schema.isSubmittable || !before?.submitted) {
+        throw new ValueError('Operational state requires a posted voucher');
+      }
+      // Cancelling an invoice cancels its payments after the voucher is
+      // frozen. Their reversals can still settle its outstanding balance.
+      if (
+        before.cancelled &&
+        (items.length ||
+          Object.keys(values).some((key) => key !== 'outstandingAmount'))
+      ) {
+        throw new ValueError(
+          'Only payment reversals can change cancelled voucher state'
+        );
+      }
+      await writeVoucherState(trx, schema, name, values);
+      const field = db
+        .#getTableFields(schemaName)
+        .find((f) => f.fieldname === 'items');
+      for (const item of items) {
+        if (
+          !field ||
+          !(before.items as FieldValueMap[]).some(
+            (row) => row.name === item.name
+          )
+        ) {
+          throw new ValueError('Invalid voucher item');
+        }
+        await writeVoucherState(trx, db.schemaMap[field.target]!, item.name, {
+          stockNotTransferred: item.stockNotTransferred,
+        });
+      }
+      const after = await db.#snapshot(schema, name);
+      await appendAuditLog(
+        trx,
+        schemaName,
+        name,
+        'update',
+        db.#auditValues(schema, before),
+        db.#auditValues(schema, after)
+      );
+    });
   }
 
   async #tableExists(schemaName: string): Promise<boolean> {
@@ -438,43 +841,11 @@ export default class DatabaseCore extends DatabaseBase {
     });
   }
 
-  async prestigeTheTable(schemaName: string, tableRows: FieldValueMap[]) {
-    // Alter table hacx for sqlite in case of schema change.
-    const tempName = `__${schemaName}`;
-
-    // Create replacement table
-    await this.knex!.schema.dropTableIfExists(tempName);
-    await this.knex!.raw('PRAGMA foreign_keys=OFF');
-    await this.#createTable(schemaName, tempName);
-
-    // Insert rows from source table into the replacement table
-    await this.knex!.batchInsert(tempName, tableRows, 200);
-
-    // Replace with the replacement table
-    await this.knex!.schema.dropTable(schemaName);
-    await this.knex!.schema.renameTable(tempName, schemaName);
-    await this.knex!.raw('PRAGMA foreign_keys=ON');
-  }
-
   async #getTableColumns(schemaName: string): Promise<string[]> {
     const info: FieldValueMap[] = await this.knex!.raw(
       `PRAGMA table_info(${schemaName})`
     );
     return info.map((d) => d.name as string);
-  }
-
-  async truncate(tableNames?: string[]) {
-    if (tableNames === undefined) {
-      const q = (await this.knex!.raw(`
-        select name from sqlite_schema
-        where type='table'
-        and name not like 'sqlite_%'`)) as { name: string }[];
-      tableNames = q.map((i) => i.name);
-    }
-
-    for (const name of tableNames) {
-      await this.knex!(name).del();
-    }
   }
 
   async #getForeignKeys(schemaName: string): Promise<string[]> {
@@ -491,7 +862,7 @@ export default class DatabaseCore extends DatabaseBase {
     options: GetQueryBuilderOptions
   ): Knex.QueryBuilder {
     /* eslint-disable @typescript-eslint/no-floating-promises */
-    const builder = this.knex!.select(fields).from(schemaName);
+    const builder = this.readTable(schemaName).select(fields);
 
     this.applyFiltersToBuilder(builder, filters);
 
@@ -697,16 +1068,15 @@ export default class DatabaseCore extends DatabaseBase {
     }
   }
 
-  async #createTable(schemaName: string, tableName?: string) {
-    tableName ??= schemaName;
+  async #createTable(
+    schemaName: string,
+    tableName = schemaName,
+    db = this.knex!
+  ) {
     const fields = this.schemaMap[schemaName]!.fields.filter(
       (f) => !f.computed
     );
-    return await this.#runCreateTableQuery(tableName, fields);
-  }
-
-  #runCreateTableQuery(schemaName: string, fields: Field[]) {
-    return this.knex!.schema.createTable(schemaName, (table) => {
+    await db.schema.createTable(tableName, (table) => {
       for (const field of fields) {
         this.#buildColumnForTable(table, field);
       }
@@ -743,22 +1113,6 @@ export default class DatabaseCore extends DatabaseBase {
       .delete();
   }
 
-  #deleteChildren(schemaName: string, parentName: string) {
-    return this.knex!(schemaName).where('parent', parentName).delete();
-  }
-
-  #runDeleteOtherChildren(
-    field: TargetField,
-    parentName: string,
-    added: string[]
-  ) {
-    // delete other children
-    return this.knex!(field.target)
-      .where('parent', parentName)
-      .andWhere('name', 'not in', added)
-      .delete();
-  }
-
   #prepareChild(
     parentSchemaName: string,
     parentName: string,
@@ -776,28 +1130,58 @@ export default class DatabaseCore extends DatabaseBase {
   }
 
   async #addForeignKeys(schemaName: string) {
-    const tableRows = await this.knex!.select().from(schemaName);
-    await this.prestigeTheTable(schemaName, tableRows);
+    const knex = this.knex!;
+    const client = knex.client as Knex.Client;
+    const replacement = `__${schemaName}`;
+    const connection: unknown = await client.acquireConnection();
+    try {
+      await knex.raw('PRAGMA foreign_keys=OFF').connection(connection);
+      await knex.transaction(
+        async (trx) => {
+          await trx.schema.dropTableIfExists(replacement);
+          await this.#createTable(schemaName, replacement, trx);
+          // Copy inside SQLite so legacy INTEGER money never passes through a
+          // JavaScript number on the way to a Currency (TEXT) column.
+          const columns = Object.keys(await trx(replacement).columnInfo());
+          await trx.raw('insert into ?? (??) select ?? from ??', [
+            replacement,
+            columns,
+            columns,
+            schemaName,
+          ]);
+          await trx.schema.dropTable(schemaName);
+          await trx.schema.renameTable(replacement, schemaName);
+        },
+        { connection }
+      );
+    } finally {
+      try {
+        await knex.raw('PRAGMA foreign_keys=ON').connection(connection);
+      } finally {
+        await client.releaseConnection(connection);
+      }
+    }
   }
 
   async #loadChildren(
     parentName: string,
     fieldValueMap: FieldValueMap,
-    tableFields: TargetField[]
+    tableFields: TargetField[],
+    parentSchemaName: string
   ) {
     for (const field of tableFields) {
       fieldValueMap[field.fieldname] = await this.getAll(field.target, {
         fields: ['*'],
-        filters: { parent: parentName },
-        orderBy: 'idx',
+        filters: this.#childOwner(parentSchemaName, parentName, field),
+        orderBy: ['idx', 'name'],
         order: 'asc',
       });
     }
   }
 
   async #getOne(schemaName: string, name: string, fields: string[]) {
-    const fieldValueMap = (await this.knex!.select(fields)
-      .from(schemaName)
+    const fieldValueMap = (await this.readTable(schemaName)
+      .select(fields)
       .where('name', name)
       .first()) as FieldValueMap;
     return fieldValueMap;
@@ -818,7 +1202,12 @@ export default class DatabaseCore extends DatabaseBase {
     ) as FieldValueMap;
     const tableFields: TargetField[] = this.#getTableFields(schemaName);
     if (tableFields.length) {
-      await this.#loadChildren(schemaName, fieldValueMap, tableFields);
+      await this.#loadChildren(
+        schemaName,
+        fieldValueMap,
+        tableFields,
+        schemaName
+      );
     }
 
     return fieldValueMap;
@@ -874,7 +1263,7 @@ export default class DatabaseCore extends DatabaseBase {
       .where(updateKey)) as { name: string }[];
 
     if (!names?.length) {
-      this.#insertSingleValue(singleSchemaName, fieldname, value);
+      await this.#insertSingleValue(singleSchemaName, fieldname, value);
     } else {
       return await this.knex!('SingleValue').where(updateKey).update({
         value,
@@ -943,7 +1332,7 @@ export default class DatabaseCore extends DatabaseBase {
         return acc;
       }, {} as FieldValueMap);
 
-      await this.#updateSingleValues(schemaName, defaultValues);
+      await this.insert(schemaName, defaultValues);
     }
   }
 
@@ -951,21 +1340,26 @@ export default class DatabaseCore extends DatabaseBase {
     schemaName,
     nonExtant,
   }: NonExtantConfig) {
-    for (const { fieldname, value } of nonExtant) {
-      await this.#updateSingleValue(schemaName, fieldname, value);
-    }
+    await this.update(
+      schemaName,
+      Object.fromEntries(
+        nonExtant.map(({ fieldname, value }) => [fieldname, value])
+      )
+    );
   }
 
   async #updateOne(schemaName: string, fieldValueMap: FieldValueMap) {
-    const updateMap = { ...fieldValueMap };
-    delete updateMap.name;
+    const updateMap: FieldValueMap = {};
     const schema = this.schemaMap[schemaName] as Schema;
     for (const { fieldname, fieldtype, computed } of schema.fields) {
-      if (fieldtype !== FieldTypeEnum.Table && !computed) {
-        continue;
+      if (
+        fieldname !== 'name' &&
+        fieldtype !== FieldTypeEnum.Table &&
+        !computed &&
+        fieldValueMap[fieldname] !== undefined
+      ) {
+        updateMap[fieldname] = fieldValueMap[fieldname];
       }
-
-      delete updateMap[fieldname];
     }
 
     if (Object.keys(updateMap).length === 0) {
@@ -1000,13 +1394,23 @@ export default class DatabaseCore extends DatabaseBase {
         continue;
       }
 
+      if (!this.#writableSchema(field.target).isChild) {
+        throw new ValueError(`Invalid child table ${field.target}`);
+      }
+
       for (const child of tableFieldValue) {
         this.#prepareChild(schemaName, parentName, child, field, added.length);
 
-        if (
+        const existing =
           isUpdate &&
-          (await this.exists(field.target, child.name as string))
-        ) {
+          (await this.knex!<FieldValueMap>(field.target)
+            .where({ name: child.name })
+            .first('parent', 'parentSchemaName', 'parentFieldname'));
+        if (existing) {
+          const expected = this.#childOwner(schemaName, parentName, field);
+          if (!isEqual(existing, expected)) {
+            throw new ValueError('Child document belongs to another parent');
+          }
           await this.#updateOne(field.target, child);
         } else {
           await this.#insertOne(field.target, child);
@@ -1016,7 +1420,10 @@ export default class DatabaseCore extends DatabaseBase {
       }
 
       if (isUpdate) {
-        await this.#runDeleteOtherChildren(field, parentName, added);
+        await this.knex!(field.target)
+          .where(this.#childOwner(schemaName, parentName, field))
+          .whereNotIn('name', added)
+          .delete();
       }
     }
   }

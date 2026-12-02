@@ -123,11 +123,13 @@ export default defineComponent({
       dbPath: '',
       companyName: '',
       darkMode: false,
+      auditCheckId: 0,
     } as {
       activeScreen: null | Screen;
       dbPath: string;
       companyName: string;
       darkMode: boolean | undefined;
+      auditCheckId: number;
     };
   },
   computed: {
@@ -178,10 +180,33 @@ export default defineComponent({
       await this.setSearcher();
       updateConfigFiles(fyo);
     },
+    async checkAuditLog(
+      filePath: string,
+      auditCheckId: number
+    ): Promise<boolean> {
+      const result = await fyo.db.verifyAuditLog().catch(() => undefined);
+      if (
+        auditCheckId !== this.auditCheckId ||
+        fyo.db.dbPath !== filePath ||
+        result?.ok
+      ) {
+        return false;
+      }
+
+      const message = !result
+        ? this.t`Unable to verify the company audit log.`
+        : this.t`Audit log integrity check failed at entry ${
+            result.brokenSeq ?? this.t`unknown`
+          }.`;
+      showToast({ type: 'warning', message });
+      return result?.ok === false;
+    },
     newDatabase() {
+      this.auditCheckId += 1;
       this.activeScreen = Screen.SetupWizard;
     },
     async fileSelected(filePath: string): Promise<void> {
+      const auditCheckId = ++this.auditCheckId;
       fyo.config.set('lastSelectedFilePath', filePath);
       if (filePath !== ':memory:' && !(await ipc.checkDbAccess(filePath))) {
         await showDialog({
@@ -196,20 +221,25 @@ export default defineComponent({
       }
 
       try {
-        await this.showSetupWizardOrDesk(filePath);
+        await this.showSetupWizardOrDesk(filePath, auditCheckId);
       } catch (error) {
         await handleErrorWithDialog(error, undefined, true, true);
         await this.showDbSelector();
       }
     },
     async setupComplete(setupWizardOptions: SetupWizardOptions): Promise<void> {
+      const auditCheckId = ++this.auditCheckId;
       const companyName = setupWizardOptions.companyName;
       const filePath = await ipc.getDbDefaultPath(companyName);
       await setupInstance(filePath, setupWizardOptions, fyo);
       fyo.config.set('lastSelectedFilePath', filePath);
+      void this.checkAuditLog(filePath, auditCheckId);
       await this.setDesk(filePath);
     },
-    async showSetupWizardOrDesk(filePath: string): Promise<void> {
+    async showSetupWizardOrDesk(
+      filePath: string,
+      auditCheckId: number
+    ): Promise<void> {
       const { countryCode, error, actionSymbol } = await connectToDatabase(
         this.fyo,
         filePath
@@ -219,6 +249,7 @@ export default defineComponent({
         return await this.handleConnectionFailed(error, actionSymbol);
       }
 
+      const auditDamaged = this.checkAuditLog(filePath, auditCheckId);
       const setupComplete = await fyo.getValue(
         ModelNameEnum.AccountingSettings,
         'setupComplete'
@@ -229,7 +260,17 @@ export default defineComponent({
         return;
       }
 
-      await initializeInstance(filePath, false, countryCode, fyo);
+      if (
+        !(await initializeInstance(
+          filePath,
+          false,
+          countryCode,
+          fyo,
+          auditDamaged
+        ))
+      ) {
+        return this.setDesk(filePath);
+      }
       await updatePrintTemplates(fyo);
 
       const syncSettingsDoc = (await fyo.doc.getDoc(
@@ -311,6 +352,7 @@ export default defineComponent({
       await routeTo(route);
     },
     async showDbSelector(): Promise<void> {
+      this.auditCheckId += 1;
       localStorage.clear();
       fyo.config.set('lastSelectedFilePath', null);
       fyo.telemetry.stop();
