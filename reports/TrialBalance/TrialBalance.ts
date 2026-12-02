@@ -1,5 +1,4 @@
 import { t } from 'fyo';
-import { ValueError } from 'fyo/utils/errors';
 import { DateTime } from 'luxon';
 import {
   AccountRootType,
@@ -18,7 +17,6 @@ import {
   AccountNameValueMapMap,
   ColumnField,
   DateRange,
-  GroupedMap,
   LedgerEntry,
   ReportCell,
   ReportData,
@@ -56,11 +54,11 @@ export class TrialBalance extends AccountReport {
   async setReportData(filter?: string, force?: boolean) {
     this.loading = true;
     if (force || filter !== 'hideGroupAmounts') {
-      await this._setRawData();
+      await this._setDateRanges();
+      await this._setRangeTotals();
     }
 
-    const map = this._getGroupedMap(true, 'account');
-    const rangeGroupedMap = await this._getGroupedByDateRanges(map);
+    const rangeGroupedMap = await this._getGroupedByDateRanges();
     const accountTree = await this._getAccountTree(rangeGroupedMap);
 
     const rootTypeRows: RootTypeRow[] = this.rootTypes
@@ -95,35 +93,23 @@ export class TrialBalance extends AccountReport {
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
-  async _getGroupedByDateRanges(
-    map: GroupedMap
-  ): Promise<AccountNameValueMapMap> {
+  async _getGroupedByDateRanges(): Promise<AccountNameValueMapMap> {
     const accountValueMap: AccountNameValueMapMap = new Map();
 
-    for (const account of map.keys()) {
-      const valueMap: ValueMap = new Map();
+    for (const {
+      account,
+      range,
+      debit,
+      credit,
+    } of this._iterateRangeTotals()) {
+      const valueMap: ValueMap =
+        accountValueMap.get(account) ?? (new Map() as ValueMap);
+      const map = valueMap.get(range);
 
-      /**
-       * Set Balance for every DateRange key
-       */
-      for (const entry of map.get(account)!) {
-        const key = this._getRangeMapKey(entry);
-        if (key === null) {
-          throw new ValueError(
-            `invalid entry in trial balance ${entry.date?.toISOString() ?? ''}`
-          );
-        }
-
-        const map = valueMap.get(key);
-        const totalCredit = map?.credit ?? 0;
-        const totalDebit = map?.debit ?? 0;
-
-        valueMap.set(key, {
-          credit: totalCredit + (entry.credit ?? 0),
-          debit: totalDebit + (entry.debit ?? 0),
-        });
-      }
-
+      valueMap.set(range, {
+        credit: (map?.credit ?? 0n) + credit,
+        debit: (map?.debit ?? 0n) + debit,
+      });
       accountValueMap.set(account, valueMap);
     }
 
@@ -165,16 +151,19 @@ export class TrialBalance extends AccountReport {
       const map = al.valueMap?.get(k);
       const hide = this.hideGroupAmounts && al.isGroup;
 
+      const debit = map?.debit ?? 0n;
+      const credit = map?.credit ?? 0n;
+
       return [
         {
-          rawValue: map?.debit ?? 0,
-          value: hide ? '' : this.fyo.format(map?.debit ?? 0, 'Currency'),
+          rawValue: this.unitsToRawValue(debit),
+          value: hide ? '' : this.formatUnits(debit),
           align: 'right',
           width: ACC_BAL_WIDTH,
         },
         {
-          rawValue: map?.credit ?? 0,
-          value: hide ? '' : this.fyo.format(map?.credit ?? 0, 'Currency'),
+          rawValue: this.unitsToRawValue(credit),
+          value: hide ? '' : this.formatUnits(credit),
           align: 'right',
           width: ACC_BAL_WIDTH,
         } as ReportCell,

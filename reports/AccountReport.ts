@@ -15,7 +15,6 @@ import {
   BasedOn,
   ColumnField,
   DateRange,
-  GroupedMap,
   LedgerEntry,
   Periodicity,
   ReportCell,
@@ -27,7 +26,13 @@ import {
 } from 'reports/types';
 import { Field } from 'schemas/types';
 import { getMapFromList } from 'utils';
-import { QueryFilter } from 'utils/db/types';
+import { LedgerRangeTotal, QueryFilter } from 'utils/db/types';
+import {
+  DEFAULT_MONEY_SCALE,
+  unitsFromParts,
+  unitsToDecimal,
+  unitsToNumber,
+} from 'utils/exactMoney';
 
 export const ACC_NAME_WIDTH = 2;
 export const ACC_BAL_WIDTH = 1.25;
@@ -43,9 +48,75 @@ export abstract class AccountReport extends LedgerReport {
   basedOn: BasedOn = 'Until Date';
 
   _rawData: LedgerEntry[] = [];
+  _rangeTotals: LedgerRangeTotal[] = [];
   _dateRanges?: DateRange[];
 
   accountMap?: Record<string, Account>;
+
+  /**
+   * Number of fraction digits money is stored with, read off the store
+   * format so that it follows the configured internal precision.
+   */
+  get moneyScale(): number {
+    const store = this.fyo.pesa(0).store;
+    const dot = store.indexOf('.');
+    return dot === -1 ? DEFAULT_MONEY_SCALE : store.length - dot - 1;
+  }
+
+  /**
+   * Fetch exact debit and credit totals per account for each date range,
+   * grouped in SQL instead of loading every ledger row.
+   */
+  async _setRangeTotals() {
+    if (!this._dateRanges) {
+      await this._setDateRanges();
+    }
+
+    const ranges = this._dateRanges!.map((dr) => ({
+      fromDate: dr.fromDate.toISODate(),
+      toDate: dr.toDate.toISODate(),
+    }));
+
+    this._rangeTotals = await this.fyo.db.getLedgerTotals(
+      ranges,
+      this.moneyScale
+    );
+  }
+
+  /**
+   * Yields each fetched total with its date range and exact debit and
+   * credit units.
+   */
+  *_iterateRangeTotals(): Generator<{
+    account: string;
+    range: DateRange;
+    debit: bigint;
+    credit: bigint;
+  }> {
+    const scale = this.moneyScale;
+    for (const row of this._rangeTotals) {
+      const range = this._dateRanges![row.bucket];
+      if (!range) {
+        continue;
+      }
+
+      yield {
+        account: row.account,
+        range,
+        debit: unitsFromParts(row.debitWhole, row.debitFrac, scale),
+        credit: unitsFromParts(row.creditWhole, row.creditFrac, scale),
+      };
+    }
+  }
+
+  formatUnits(units: bigint): string {
+    const decimal = unitsToDecimal(units, this.moneyScale);
+    return this.fyo.format(this.fyo.pesa(decimal), 'Currency');
+  }
+
+  unitsToRawValue(units: bigint): number {
+    return unitsToNumber(units, this.moneyScale);
+  }
 
   async setDefaultFilters(): Promise<void> {
     if (this.basedOn === 'Until Date' && !this.toDate) {
@@ -97,8 +168,8 @@ export abstract class AccountReport extends LedgerReport {
 
     const totalMap = leafNodes.reduce((acc, node) => {
       for (const key of this._dateRanges!) {
-        const bal = acc.get(key)?.balance ?? 0;
-        const val = node.valueMap?.get(key)?.balance ?? 0;
+        const bal = acc.get(key)?.balance ?? 0n;
+        const val = node.valueMap?.get(key)?.balance ?? 0n;
         acc.set(key, { balance: bal + val });
       }
 
@@ -125,8 +196,9 @@ export abstract class AccountReport extends LedgerReport {
     } as ReportCell;
 
     const balanceCells = this._dateRanges!.map((k) => {
-      const rawValue = al.valueMap?.get(k)?.balance ?? 0;
-      let value = this.fyo.format(rawValue, 'Currency');
+      const units = al.valueMap?.get(k)?.balance ?? 0n;
+      const rawValue = this.unitsToRawValue(units);
+      let value = this.formatUnits(units);
       if (this.hideGroupAmounts && al.isGroup) {
         value = '';
       }
@@ -148,40 +220,30 @@ export abstract class AccountReport extends LedgerReport {
     } as ReportRow;
   }
 
-  async _getGroupedByDateRanges(
-    map: GroupedMap
-  ): Promise<AccountNameValueMapMap> {
+  async _getGroupedByDateRanges(): Promise<AccountNameValueMapMap> {
     const accountValueMap: AccountNameValueMapMap = new Map();
-    if (!this.accountMap) {
-      await this._setAndReturnAccountMap();
+    await this._setAndReturnAccountMap();
+
+    const hasMissingAccount = this._rangeTotals.some(
+      (row) => !this.accountMap?.[row.account]
+    );
+    if (hasMissingAccount) {
+      await this._setAndReturnAccountMap(true);
     }
 
-    for (const account of map.keys()) {
-      const valueMap: ValueMap = new Map();
+    for (const {
+      account,
+      range,
+      debit,
+      credit,
+    } of this._iterateRangeTotals()) {
+      const valueMap: ValueMap =
+        accountValueMap.get(account) ?? (new Map() as ValueMap);
+      const rootType = this.accountMap![account]?.rootType;
+      const balance = isCredit(rootType) ? credit - debit : debit - credit;
+      const total = valueMap.get(range)?.balance ?? 0n;
 
-      /**
-       * Set Balance for every DateRange key
-       */
-      for (const entry of map.get(account)!) {
-        const key = this._getRangeMapKey(entry);
-        if (key === null) {
-          continue;
-        }
-
-        if (!this.accountMap?.[entry.account]) {
-          await this._setAndReturnAccountMap(true);
-        }
-
-        const totalBalance = valueMap.get(key)?.balance ?? 0;
-        const balance = (entry.debit ?? 0) - (entry.credit ?? 0);
-        const rootType = this.accountMap![entry.account]?.rootType;
-
-        if (isCredit(rootType)) {
-          valueMap.set(key, { balance: totalBalance - balance });
-        } else {
-          valueMap.set(key, { balance: totalBalance + balance });
-        }
-      }
+      valueMap.set(range, { balance: total + balance });
       accountValueMap.set(account, valueMap);
     }
 
@@ -532,10 +594,10 @@ function updateParentAccountWithChildValues(
   for (const key of valueMap.keys()) {
     const value = parentAccount.valueMap.get(key);
     const childValue = valueMap.get(key);
-    const map: Record<string, number> = {};
+    const map: Record<string, bigint> = {};
 
     for (const key of Object.keys(childValue!)) {
-      map[key] = (value?.[key] ?? 0) + (childValue?.[key] ?? 0);
+      map[key] = (value?.[key] ?? 0n) + (childValue?.[key] ?? 0n);
     }
     parentAccount.valueMap.set(key, map);
   }

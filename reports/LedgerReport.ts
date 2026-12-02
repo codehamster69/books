@@ -4,6 +4,7 @@ import { ModelNameEnum } from 'models/types';
 import { Report } from 'reports/Report';
 import { GroupedMap, LedgerEntry, RawLedgerEntry } from 'reports/types';
 import { QueryFilter } from 'utils/db/types';
+import { DEFAULT_MONEY_SCALE, unitsFromDecimal } from 'utils/exactMoney';
 import { safeParseFloat, safeParseInt } from 'utils/index';
 import getCommonExportActions from './commonExporter';
 
@@ -101,12 +102,16 @@ export abstract class LedgerReport extends Report {
     )) as RawLedgerEntry[];
 
     this._rawData = entries.map((entry) => {
+      const debitUnits = absUnits(entry.debit);
+      const creditUnits = absUnits(entry.credit);
       return {
         name: safeParseInt(entry.name),
         account: entry.account,
         date: new Date(entry.date),
         debit: Math.abs(safeParseFloat(entry.debit)),
         credit: Math.abs(safeParseFloat(entry.credit)),
+        debitUnits,
+        creditUnits,
         balance: 0,
         referenceType: entry.referenceType,
         referenceName: entry.referenceName,
@@ -122,4 +127,12 @@ export abstract class LedgerReport extends Report {
   getActions(): Action[] {
     return getCommonExportActions(this);
   }
+}
+
+function absUnits(value: unknown): bigint {
+  const units = unitsFromDecimal(
+    value === null || value === undefined ? null : String(value),
+    DEFAULT_MONEY_SCALE
+  );
+  return units < 0n ? -units : units;
 }

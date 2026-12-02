@@ -105,3 +105,16 @@ export type TotalCreditAndDebit = {
   totalCredit: number;
   totalDebit: number;
 };
+/**
+ * Exact ledger totals for one account in one date bucket. Each amount is
+ * `<x>Whole + <x>Frac / 10^scale`, see utils/exactMoney.ts.
+ */
+export type LedgerRangeTotal = {
+  account: string;
+  bucket: number;
+  debitWhole: number;
+  debitFrac: number;
+  creditWhole: number;
+  creditFrac: number;
+};
+export type LedgerTotalsRange = { fromDate: string; toDate: string };

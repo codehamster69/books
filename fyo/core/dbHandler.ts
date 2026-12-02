@@ -12,6 +12,8 @@ import {
   DatabaseDemuxBase,
   GetAllOptions,
   IncomeExpense,
+  LedgerRangeTotal,
+  LedgerTotalsRange,
   QueryFilter,
   TopExpenses,
   TotalCreditAndDebit,
@@ -311,6 +313,17 @@ export class DatabaseHandler extends DatabaseBase {
     return (await this.#demux.callBespoke(
       'getTotalCreditAndDebit'
     )) as TotalCreditAndDebit[];
+  }
+
+  async getLedgerTotals(
+    ranges: LedgerTotalsRange[],
+    scale?: number
+  ): Promise<LedgerRangeTotal[]> {
+    return (await this.#demux.callBespoke(
+      'getLedgerTotals',
+      ranges,
+      scale
+    )) as LedgerRangeTotal[];
   }
 
   async getStockQuantity(
