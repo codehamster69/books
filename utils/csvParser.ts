@@ -114,9 +114,11 @@ function getFormattedItem(item: unknown): string {
   }
 
   if (typeof item === 'object') {
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- arbitrary object; stringification is intentionally unchanged
     return item.toString();
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- remaining item types are primitives or unknown; output is intentionally unchanged
   return String(item);
 }
 

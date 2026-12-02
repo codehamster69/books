@@ -91,7 +91,7 @@ export async function validateSinv(
   await validateSinvItems(
     sinvDoc.items as SalesInvoiceItem[],
     itemQtyMap,
-    sinvDoc.returnAgainst as string
+    sinvDoc.returnAgainst
   );
 }
 
@@ -213,7 +213,7 @@ export function validateClosingAmounts(posShiftDoc: POSClosingShift) {
         );
       }
     });
-  } catch (error) {}
+  } catch {}
 }
 
 export async function transferPOSCashAndWriteOff(

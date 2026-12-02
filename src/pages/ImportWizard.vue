@@ -463,7 +463,7 @@ export default defineComponent({
     Check,
     Select,
   },
-  data() {
+  data(): ImportWizardData {
     return {
       showColumnPicker: false,
       complete: false,
@@ -476,7 +476,7 @@ export default defineComponent({
       isMakingEntries: false,
       percentLoading: 0,
       messageLoading: '',
-    } as ImportWizardData;
+    };
   },
   computed: {
     gridTemplateColumn(): string {
@@ -754,6 +754,7 @@ export default defineComponent({
     }): string {
       const title: string[] = [];
       if (vmi.value != null) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value may be an object; output is intentionally unchanged
         title.push(this.t`Value: ${String(vmi.value)}`);
       }
 

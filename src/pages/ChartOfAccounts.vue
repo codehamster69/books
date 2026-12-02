@@ -237,6 +237,7 @@ export default defineComponent({
       schemaName: 'Account',
       newAccountName: '',
       insertingAccount: false,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       totals: {} as Record<string, { totalDebit: number; totalCredit: number }>,
       refetchTotals: false,
       settings: null as null | TreeViewSettings,

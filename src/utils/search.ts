@@ -148,14 +148,14 @@ function getCreateList(fyo: Fyo): SearchItem[] {
       schemaName: ModelNameEnum.Item,
       create: createFilters.Items,
     },
-  ].map(({ label, create, schemaName }) => {
+  ].map(({ label, create, schemaName }): SearchItem => {
     return {
       label,
       group: 'Create',
       action: getCreateAction(fyo, schemaName, create),
       schemaName,
       initData: create,
-    } as SearchItem;
+    };
   });
 
   return [formEditCreateList, filteredCreateList].flat();
@@ -234,12 +234,11 @@ function getListViewList(fyo: Fyo): SearchItem[] {
     .map((s) => fyo.schemaMap[s])
     .filter((s) => s && !s.isChild && !s.isSingle)
     .map(
-      (s) =>
-        ({
-          label: s!.label,
-          route: `/list/${s!.name}`,
-          group: 'List',
-        } as SearchItem)
+      (s): SearchItem => ({
+        label: s!.label,
+        route: `/list/${s!.name}`,
+        group: 'List',
+      })
     );
 
   const filteredLists = [
@@ -283,11 +282,11 @@ function getListViewList(fyo: Fyo): SearchItem[] {
       route: `/list/Payment/${t`Purchase Payments`}`,
       filters: routeFilters.PurchasePayments,
     },
-  ].map((i) => {
+  ].map((i): SearchItem => {
     const label = i.label;
     const route = encodeURI(`${i.route}?filters=${JSON.stringify(i.filters)}`);
 
-    return { label, route, group: 'List' } as SearchItem;
+    return { label, route, group: 'List' };
   });
 
   return [standardLists, filteredLists].flat();
@@ -412,7 +411,7 @@ export class Search {
     try {
       const raw = localStorage.getItem(this.recentKey);
       return raw ? (JSON.parse(raw) as StoredRecentItem[]) : [];
-    } catch (error) {
+    } catch {
       return [];
     }
   }
@@ -469,7 +468,7 @@ export class Search {
       }));
 
       return result;
-    } catch (error) {
+    } catch {
       return [];
     }
   }
@@ -931,7 +930,7 @@ export class Search {
       const keyword: Keyword = { values: [], meta: {}, priority: 0 };
       this._setKeywordValues(map, searchable, keyword);
       this._setMeta(map, searchable, keyword);
-      this.keywords[searchable.schemaName]!.push(keyword);
+      this.keywords[searchable.schemaName].push(keyword);
     }
 
     this._setPriority(searchable);

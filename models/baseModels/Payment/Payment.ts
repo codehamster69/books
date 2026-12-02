@@ -417,7 +417,7 @@ export class Payment extends Transactional {
     for (const row of this.for ?? []) {
       const referenceDoc = (await this.fyo.doc.getDoc(
         row.referenceType as string,
-        row.referenceName as string
+        row.referenceName
       )) as Invoice;
 
       outstandingAmount = outstandingAmount.add(
@@ -602,7 +602,7 @@ export class Payment extends Transactional {
 
     if (
       refDoc &&
-      refDoc.schema.name === ModelNameEnum.SalesInvoice &&
+      refDoc.schema.name === (ModelNameEnum.SalesInvoice as string) &&
       refDoc.isReturned
     ) {
       const accountsMap = await this._getAccountsMap();
@@ -737,7 +737,7 @@ export class Payment extends Transactional {
         for (const row of this.for ?? []) {
           const referenceDoc = (await this.fyo.doc.getDoc(
             row.referenceType as string,
-            row.referenceName as string
+            row.referenceName
           )) as Invoice;
 
           this.totalAmount = (this.totalAmount as Money).add(
@@ -757,7 +757,7 @@ export class Payment extends Transactional {
       } else if ((value as Money).isZero()) {
         throw new ValidationError(
           this.fyo.t`Payment amount cannot be ${this.fyo.format(
-            value as Money,
+            value,
             'Currency'
           )}.`
         );
@@ -774,14 +774,14 @@ export class Payment extends Transactional {
   };
 
   static filters: FiltersMap = {
-    party: (doc: Doc) => {
+    party: (doc: Doc): QueryFilter => {
       const paymentType = (doc as Payment).paymentType;
       if (paymentType === 'Pay') {
-        return { role: ['in', ['Supplier', 'Both']] } as QueryFilter;
+        return { role: ['in', ['Supplier', 'Both']] };
       }
 
       if (paymentType === 'Receive') {
-        return { role: ['in', ['Customer', 'Both']] } as QueryFilter;
+        return { role: ['in', ['Customer', 'Both']] };
       }
 
       return {};

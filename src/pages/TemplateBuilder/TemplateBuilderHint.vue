@@ -94,10 +94,10 @@ export default defineComponent({
     },
     level: { type: Number, default: 0 },
   },
-  data() {
-    return { rows: [] } as {
-      rows: HintRow[];
-    };
+  data(): {
+    rows: HintRow[];
+  } {
+    return { rows: [] };
   },
   mounted() {
     this.rows = Object.entries(this.hints)

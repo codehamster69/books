@@ -124,13 +124,24 @@ export default defineComponent({
   setup() {
     return {
       shortcuts: inject(shortcutsKey),
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       list: ref<InstanceType<typeof List> | null>(null),
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       makeNewDocButton: ref<InstanceType<typeof Button> | null>(null),
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       exportButton: ref<InstanceType<typeof Button> | null>(null),
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       filterDropdown: ref<InstanceType<typeof FilterDropdown> | null>(null),
     };
   },
-  data() {
+  data(): {
+    listConfig: undefined | ReturnType<typeof getListConfig>;
+    openExportModal: boolean;
+    listFilters: QueryFilter;
+    isSelectionMode: boolean;
+    showDropdown: boolean;
+    selectedItems: string[];
+  } {
     return {
       listConfig: undefined,
       openExportModal: false,
@@ -138,13 +149,6 @@ export default defineComponent({
       isSelectionMode: false,
       showDropdown: false,
       selectedItems: [] as string[],
-    } as {
-      listConfig: undefined | ReturnType<typeof getListConfig>;
-      openExportModal: boolean;
-      listFilters: QueryFilter;
-      isSelectionMode: boolean;
-      showDropdown: boolean;
-      selectedItems: string[];
     };
   },
   computed: {
@@ -236,9 +240,9 @@ export default defineComponent({
     },
     async createInvoice(value: string) {
       if (
-        value === ModelNameEnum.SalesQuote ||
-        value === ModelNameEnum.SalesInvoice ||
-        value === ModelNameEnum.PurchaseInvoice
+        value === (ModelNameEnum.SalesQuote as string) ||
+        value === (ModelNameEnum.SalesInvoice as string) ||
+        value === (ModelNameEnum.PurchaseInvoice as string)
       ) {
         const doc = fyo.doc.getNewDoc(value);
 

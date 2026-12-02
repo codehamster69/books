@@ -242,10 +242,19 @@ export default defineComponent({
       docOrNull,
       shortcuts,
       context,
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       printButton: ref<InstanceType<typeof Button> | null>(null),
     };
   },
-  data() {
+  data(): {
+    errors: Record<string, string>;
+    activeTab: string;
+    groupedFields: null | UIGroupedFields;
+    isPrintable: boolean;
+    showLinks: boolean;
+    useFullWidth: boolean;
+    row: null | { index: number; fieldname: string };
+  } {
     return {
       errors: {},
       activeTab: this.t`Default`,
@@ -254,14 +263,6 @@ export default defineComponent({
       showLinks: false,
       useFullWidth: false,
       row: null,
-    } as {
-      errors: Record<string, string>;
-      activeTab: string;
-      groupedFields: null | UIGroupedFields;
-      isPrintable: boolean;
-      showLinks: boolean;
-      useFullWidth: boolean;
-      row: null | { index: number; fieldname: string };
     };
   },
   computed: {

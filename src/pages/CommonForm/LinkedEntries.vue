@@ -220,13 +220,13 @@ export default defineComponent({
   setup() {
     return { shortcuts: inject(shortcutsKey) };
   },
-  data() {
-    return { entries: {} } as {
-      entries: Record<
-        string,
-        { collapsed: boolean; details: Record<string, unknown>[] }
-      >;
-    };
+  data(): {
+    entries: Record<
+      string,
+      { collapsed: boolean; details: Record<string, unknown>[] }
+    >;
+  } {
+    return { entries: {} };
   },
   computed: {
     sequence(): string[] {

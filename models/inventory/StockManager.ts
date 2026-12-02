@@ -337,7 +337,7 @@ class StockManagerItem {
       location,
       referenceName: this.referenceName,
       referenceType: this.referenceType,
-    }) as StockLedgerEntry;
+    });
   }
 
   #clear() {

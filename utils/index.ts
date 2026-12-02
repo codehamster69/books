@@ -258,4 +258,7 @@ export function removeAtIndex<T>(array: T[], index: number): T[] {
 /**
  * Asserts that `value` is of type T. Use with care.
  */
-export const assertIsType = <T>(value: unknown): value is T => true;
+export const assertIsType = <T>(value: unknown): value is T => {
+  void value;
+  return true;
+};

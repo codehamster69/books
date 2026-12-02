@@ -137,19 +137,20 @@ export default defineComponent({
     }
 
     return {
+      // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
       form: ref<InstanceType<typeof TwoColumnForm> | null>(null),
       doc,
       context,
       shortcuts,
     };
   },
-  data() {
+  data(): {
+    titleField: null | Field;
+    imageField: null | Field;
+  } {
     return {
       titleField: null,
       imageField: null,
-    } as {
-      titleField: null | Field;
-      imageField: null | Field;
     };
   },
   computed: {
@@ -230,7 +231,7 @@ export default defineComponent({
     async setDoc() {
       try {
         this.doc = await fyo.doc.getDoc(this.schemaName, this.name);
-      } catch (e) {
+      } catch {
         return this.$router.back();
       }
     },

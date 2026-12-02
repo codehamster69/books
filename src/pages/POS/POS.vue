@@ -245,7 +245,7 @@ export default defineComponent({
 
       loyaltyPoints: 0,
       appliedLoyaltyPoints: 0,
-      loyaltyProgram: '' as string,
+      loyaltyProgram: '',
 
       appliedCouponsCount: 0,
       appliedCoupons: [] as AppliedCouponCodes[],
@@ -260,17 +260,20 @@ export default defineComponent({
       paymentDoc: {} as Payment,
       sinvDoc: {} as SalesInvoice,
       posProfile: {} as POSProfile,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       itemQtyMap: {} as ItemQtyMap,
       coupons: {} as AppliedCouponCodes,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       itemSerialNumbers: {} as ItemSerialNumbers,
       quickQtyActive: false,
-      quickQtyBuffer: '' as string,
+      quickQtyBuffer: '',
       quickQtyRow: null as SalesInvoiceItem | null,
       quickQtyKeyDownHandler: null as ((e: KeyboardEvent) => void) | null,
       quickQtyKeyUpHandler: null as ((e: KeyboardEvent) => void) | null,
-      selectedItemForBatch: '' as string,
+      selectedItemForBatch: '',
       pendingBatchItem: null as { item: POSItem; quantity: number } | null,
       expandedBatchId: undefined as string | null | undefined,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       itemVisibilityValue: 'Inventory Items' as ItemVisibility,
     };
   },
@@ -475,15 +478,11 @@ export default defineComponent({
 
         const existingItems = (this.sinvDoc.items || []).filter(
           (invoiceItem) =>
-            (invoiceItem as InvoiceItem).item === row!.item &&
+            (invoiceItem as InvoiceItem).item === row.item &&
             !(invoiceItem as InvoiceItem).isFreeItem
         ) as InvoiceItem[];
 
-        await validateQty(
-          this.sinvDoc as SalesInvoice,
-          row,
-          existingItems as unknown as InvoiceItem[]
-        );
+        await validateQty(this.sinvDoc as SalesInvoice, row, existingItems);
       } catch (error) {
         await row.set('quantity', prevQty);
         showToast({
@@ -537,10 +536,10 @@ export default defineComponent({
         return;
       }
 
-      this.posProfile = (await fyo.doc.getDoc(
+      this.posProfile = await fyo.doc.getDoc(
         ModelNameEnum.POSProfile,
         posProfileName as string
-      )) as POSProfile;
+      );
     },
 
     async handleItemSearch(searchTerm: string, addItem?: boolean) {

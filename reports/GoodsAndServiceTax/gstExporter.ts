@@ -199,11 +199,11 @@ export async function getGstrJsonData(report: BaseGSTR): Promise<string> {
     fp: DateTime.fromISO(toDate).toFormat('MMyyyy'),
   };
 
-  if (transferType === TransferTypeEnum.B2B) {
+  if (transferType === (TransferTypeEnum.B2B as string)) {
     gstData.b2b = await generateB2bData(report);
-  } else if (transferType === TransferTypeEnum.B2CL) {
+  } else if (transferType === (TransferTypeEnum.B2CL as string)) {
     gstData.b2cl = await generateB2clData(report);
-  } else if (transferType === TransferTypeEnum.B2CS) {
+  } else if (transferType === (TransferTypeEnum.B2CS as string)) {
     gstData.b2cs = generateB2csData(report);
   }
 

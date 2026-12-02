@@ -181,6 +181,7 @@ export default defineComponent({
       data: [] as RenderData[],
       pageStart: 0,
       pageEnd: 0,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       statusMap: {} as Record<string, string>,
       selectedItems: [] as string[],
     };
@@ -293,6 +294,7 @@ export default defineComponent({
           .map((entry) => entry[0]);
 
         filteredData = tableData.filter((row) =>
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value may be an object; output is intentionally unchanged
           matchedNames.includes(String(row.name))
         );
       }

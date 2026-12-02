@@ -330,7 +330,23 @@ export default defineComponent({
       shortcuts,
     };
   },
-  data() {
+  data(): {
+    editMode: boolean;
+    showHints: boolean;
+    hints?: PrintTemplateHint;
+    values: null | PrintValues;
+    displayDoc: PrintTemplate | null;
+    showTypeModal: boolean;
+    showSizeModal: boolean;
+    scale: number;
+    panelWidth: number;
+    templateChanged: boolean;
+    preEditMode: {
+      scale: number;
+      showSidebar: boolean;
+      panelWidth: number;
+    };
+  } {
     return {
       editMode: false,
       showHints: false,
@@ -347,22 +363,6 @@ export default defineComponent({
         showSidebar: true,
         panelWidth: 22 * 16,
       },
-    } as {
-      editMode: boolean;
-      showHints: boolean;
-      hints?: PrintTemplateHint;
-      values: null | PrintValues;
-      displayDoc: PrintTemplate | null;
-      showTypeModal: boolean;
-      showSizeModal: boolean;
-      scale: number;
-      panelWidth: number;
-      templateChanged: boolean;
-      preEditMode: {
-        scale: number;
-        showSidebar: boolean;
-        panelWidth: number;
-      };
     };
   },
   computed: {
@@ -397,7 +397,7 @@ export default defineComponent({
         return [];
       }
 
-      const actions = getActionsForDoc(this.doc as Doc);
+      const actions = getActionsForDoc(this.doc);
       actions.push({
         label: this.t`Print Settings`,
         group: this.t`View`,
@@ -568,6 +568,7 @@ export default defineComponent({
         return fallback;
       }
 
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- CodeMirror Text defines toString; its type is unresolved in the linter
       return this.view.state.doc.toString();
     },
     async setTemplate(value?: string) {
@@ -687,7 +688,7 @@ export default defineComponent({
       try {
         await doc.sync();
       } catch (error) {
-        await handleErrorWithDialog(error, doc as Doc);
+        await handleErrorWithDialog(error, doc);
       }
     },
     async setDoc() {
@@ -695,10 +696,10 @@ export default defineComponent({
         return;
       }
 
-      this.doc = (await getDocFromNameIfExistsElseNew(
+      this.doc = await getDocFromNameIfExistsElseNew(
         ModelNameEnum.PrintTemplate,
         this.name
-      )) as PrintTemplate;
+      );
     },
     async setType(value: unknown) {
       if (typeof value !== 'string') {

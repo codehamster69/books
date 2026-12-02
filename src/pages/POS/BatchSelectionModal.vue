@@ -73,7 +73,7 @@ export default defineComponent({
   emits: ['toggleModal', 'batchSelected'],
   data() {
     return {
-      selectedBatch: '' as string,
+      selectedBatch: '',
     };
   },
   methods: {
@@ -89,7 +89,7 @@ export default defineComponent({
         })) as { name: string; itemCode: string }[];
 
         return batches.map((b) => ({ label: b.name, value: b.name }));
-      } catch (error) {
+      } catch {
         showToast({ type: 'error', message: t`Failed to load batches` });
         return [];
       }

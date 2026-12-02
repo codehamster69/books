@@ -351,10 +351,7 @@ export class Doc extends Observable<DocValue | Doc[]> {
   async setMultiple(docValueMap: DocValueMap): Promise<boolean> {
     let hasSet = false;
     for (const fieldname in docValueMap) {
-      const isSet = await this.set(
-        fieldname,
-        docValueMap[fieldname] as DocValue | Doc[]
-      );
+      const isSet = await this.set(fieldname, docValueMap[fieldname]);
       hasSet ||= isSet;
     }
 
@@ -382,7 +379,7 @@ export class Doc extends Observable<DocValue | Doc[]> {
       return true;
     }
 
-    return !areDocValuesEqual(currentValue as DocValue, value as DocValue);
+    return !areDocValuesEqual(currentValue, value as DocValue);
   }
 
   async _applyChange(
@@ -922,7 +919,8 @@ export class Doc extends Observable<DocValue | Doc[]> {
     return this;
   }
   async _hasERPSyncableItems(): Promise<boolean> {
-    const isSalesInvoice = this.schemaName === ModelNameEnum.SalesInvoice;
+    const isSalesInvoice =
+      this.schemaName === (ModelNameEnum.SalesInvoice as string);
     if (!isSalesInvoice) {
       return true;
     }
@@ -955,7 +953,8 @@ export class Doc extends Observable<DocValue | Doc[]> {
     this.fyo.doc.observer.trigger(`sync:${this.schemaName}`, this.name);
 
     if (this._addDocToSyncQueue && !!this.shouldDocSyncToERPNext) {
-      const isSalesInvoice = this.schemaName === ModelNameEnum.SalesInvoice;
+      const isSalesInvoice =
+        this.schemaName === (ModelNameEnum.SalesInvoice as string);
       const hasERPSyncableItems = await this._hasERPSyncableItems();
 
       if (
@@ -1065,9 +1064,11 @@ export class Doc extends Observable<DocValue | Doc[]> {
           try {
             return this.fyo.pesa(value as string | number);
           } catch (err) {
-            (err as Error).message += ` value: '${String(
-              value
-            )}' of type: ${typeof value}, fieldname: '${tablefield}', childfield: '${childfield}'`;
+            // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value may be an object; error text is intentionally unchanged
+            const valueStr = String(value);
+            (
+              err as Error
+            ).message += ` value: '${valueStr}' of type: ${typeof value}, fieldname: '${tablefield}', childfield: '${childfield}'`;
             throw err;
           }
         }
@@ -1104,6 +1105,7 @@ export class Doc extends Observable<DocValue | Doc[]> {
     if (this.numberSeries) {
       delete updateMap.name;
     } else {
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- name may be a non-string DocValue; output is intentionally unchanged
       updateMap.name = String(updateMap.name) + ' CPY';
     }
 

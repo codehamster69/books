@@ -126,7 +126,18 @@ export default defineComponent({
     schemaName: { type: String as PropType<string>, required: true },
     darkMode: { type: Boolean, default: false },
   },
-  data() {
+  data(): {
+    show: boolean;
+    period: PeriodKey;
+    total: number;
+    unpaid: number;
+    hasData: boolean;
+    paid: number;
+    count: number;
+    unpaidCount: number;
+    paidCount: number;
+    barWidth: number;
+  } {
     return {
       show: false,
       total: 0,
@@ -138,17 +149,6 @@ export default defineComponent({
       paidCount: 0,
       barWidth: 40,
       period: 'This Year',
-    } as {
-      show: boolean;
-      period: PeriodKey;
-      total: number;
-      unpaid: number;
-      hasData: boolean;
-      paid: number;
-      count: number;
-      unpaidCount: number;
-      paidCount: number;
-      barWidth: number;
     };
   },
   computed: {

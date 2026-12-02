@@ -108,7 +108,7 @@ export async function deleteDocWithPrompt(doc: Doc) {
                 type: 'error',
               });
             } else {
-              await handleErrorWithDialog(err as Error, doc);
+              await handleErrorWithDialog(err, doc);
             }
 
             return false;
@@ -148,12 +148,12 @@ export async function cancelDocWithPrompt(doc: Doc) {
       })
     ).filter(({ parent }) => payments.includes(parent));
 
-    const paymentList = [...new Set(query.map(({ parent }) => parent))];
+    const paymentList = [
+      ...new Set(query.map(({ parent }) => parent as string)),
+    ];
 
     if (paymentList.length === 1) {
-      detail = t`This action is permanent and will cancel the following payment: ${
-        paymentList[0] as string
-      }`;
+      detail = t`This action is permanent and will cancel the following payment: ${paymentList[0]}`;
     } else if (paymentList.length > 1) {
       detail = t`This action is permanent and will cancel the following payments: ${paymentList.join(
         ', '
@@ -172,7 +172,7 @@ export async function cancelDocWithPrompt(doc: Doc) {
           try {
             await doc.cancel();
           } catch (err) {
-            await handleErrorWithDialog(err as Error, doc);
+            await handleErrorWithDialog(err, doc);
             return false;
           }
 
@@ -316,7 +316,7 @@ function getDuplicateAction(doc: Doc): Action {
         const dupe = doc.duplicate();
         await openEdit(dupe);
       } catch (err) {
-        await handleErrorWithDialog(err as Error, doc);
+        await handleErrorWithDialog(err, doc);
       }
     },
   };
@@ -331,7 +331,7 @@ function getNewAction(doc: Doc): Action {
         const newDoc = fyo.doc.getNewDoc(doc.schemaName);
         await openEdit(newDoc);
       } catch (err) {
-        await handleErrorWithDialog(err as Error, doc);
+        await handleErrorWithDialog(err, doc);
       }
     },
   };

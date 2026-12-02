@@ -45,7 +45,10 @@ async function closeDbIfConnected(fyo: Fyo) {
 
 async function setSingles(fyo: Fyo) {
   for (const schema of Object.values(fyo.schemaMap)) {
-    if (!schema?.isSingle || schema.name === ModelNameEnum.SetupWizard) {
+    if (
+      !schema?.isSingle ||
+      schema.name === (ModelNameEnum.SetupWizard as string)
+    ) {
       continue;
     }
 
@@ -152,11 +155,7 @@ export async function setCurrencySymbols(fyo: Fyo) {
     fields: ['name', 'symbol'],
   })) as { name: string; symbol: string }[];
 
-  fyo.currencySymbols = getValueMapFromList(
-    currencies,
-    'name',
-    'symbol'
-  ) as Record<string, string | undefined>;
+  fyo.currencySymbols = getValueMapFromList(currencies, 'name', 'symbol');
 }
 
 async function setOpenCount(fyo: Fyo) {

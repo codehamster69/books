@@ -26,12 +26,12 @@ export default defineComponent({
     hints: { type: Object, default: undefined },
   },
   emits: ['input', 'blur'],
-  data() {
-    return { state: null, view: null, compartments: {} } as {
-      state: EditorState | null;
-      view: EditorView | null;
-      compartments: Record<string, Compartment>;
-    };
+  data(): {
+    state: EditorState | null;
+    view: EditorView | null;
+    compartments: Record<string, Compartment>;
+  } {
+    return { state: null, view: null, compartments: {} };
   },
   computed: {
     container() {
@@ -95,10 +95,12 @@ export default defineComponent({
     },
     updateListener(update: ViewUpdate) {
       if (update.docChanged) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- CodeMirror Text defines toString; its type is unresolved in the linter
         this.$emit('input', this.view?.state.doc.toString() ?? '');
       }
 
       if (update.focusChanged && !this.view?.hasFocus) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- CodeMirror Text defines toString; its type is unresolved in the linter
         this.$emit('blur', this.view?.state.doc.toString() ?? '');
       }
     },

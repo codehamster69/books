@@ -112,15 +112,15 @@ export default defineComponent({
       shortcuts: inject(shortcutsKey),
     };
   },
-  data() {
+  data(): {
+    errors: Record<string, string>;
+    activeTab: string;
+    groupedFields: null | UIGroupedFields;
+  } {
     return {
       errors: {},
       activeTab: ModelNameEnum.AccountingSettings,
       groupedFields: null,
-    } as {
-      errors: Record<string, string>;
-      activeTab: string;
-      groupedFields: null | UIGroupedFields;
     };
   },
   computed: {

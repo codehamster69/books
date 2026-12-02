@@ -79,7 +79,14 @@ export default defineComponent({
     schemaName: { type: String, required: true },
     name: { type: String, required: true },
   },
-  data() {
+  data(): {
+    doc: null | Doc;
+    scale: number;
+    values: null | PrintValues;
+    templateDoc: null | PrintTemplate;
+    templateName: null | string;
+    templateList: string[];
+  } {
     return {
       doc: null,
       scale: 1,
@@ -87,13 +94,6 @@ export default defineComponent({
       templateDoc: null,
       templateName: null,
       templateList: [],
-    } as {
-      doc: null | Doc;
-      scale: number;
-      values: null | PrintValues;
-      templateDoc: null | PrintTemplate;
-      templateName: null | string;
-      templateList: string[];
     };
   },
   computed: {
@@ -233,10 +233,10 @@ export default defineComponent({
 
       this.templateName = value;
       try {
-        this.templateDoc = (await this.fyo.doc.getDoc(
+        this.templateDoc = await this.fyo.doc.getDoc(
           ModelNameEnum.PrintTemplate,
           this.templateName
-        )) as PrintTemplate;
+        );
       } catch (error) {
         await handleErrorWithDialog(error);
       }
@@ -269,7 +269,7 @@ export default defineComponent({
       let templateName;
 
       if (
-        this.schemaName == ModelNameEnum.SalesInvoice &&
+        this.schemaName == (ModelNameEnum.SalesInvoice as string) &&
         (this.doc as Doc).isPOS
       ) {
         templateName = this.fyo.singles.Defaults?.posPrintTemplate;

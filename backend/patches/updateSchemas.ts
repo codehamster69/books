@@ -120,9 +120,7 @@ async function copyNumberSeries(
   destKnex: Knex,
   schema: Schema
 ) {
-  const values = (await sourceKnex(
-    ModelNameEnum.NumberSeries
-  )) as RawValueMap[];
+  const values = await sourceKnex<RawValueMap>(ModelNameEnum.NumberSeries);
 
   const refMap = invertMap(defaultNumberSeriesMap);
 
@@ -138,14 +136,14 @@ async function copyNumberSeries(
       continue;
     }
 
-    const indices = (await sourceKnex.raw(
+    const indices = await sourceKnex.raw<{ idx: number }[]>(
       `
       select cast(substr(name, ??) as int) as idx
       from ?? 
       order by idx desc 
       limit 1`,
       [name.length + 1, referenceType]
-    )) as { idx: number }[];
+    );
 
     value.start = 1001;
     value.current = indices[0]?.idx ?? value.current ?? value.start;
@@ -167,9 +165,9 @@ async function copyLedgerEntries(
   destKnex: Knex,
   schema: Schema
 ) {
-  const values = (await sourceKnex(
+  const values = await sourceKnex<RawValueMap>(
     ModelNameEnum.AccountingLedgerEntry
-  )) as RawValueMap[];
+  );
   await copyValues(
     destKnex,
     ModelNameEnum.AccountingLedgerEntry,
@@ -195,7 +193,7 @@ async function copyOtherTables(
   ];
 
   for (const sn of schemaNames) {
-    const values = (await sourceKnex(sn)) as RawValueMap[];
+    const values = await sourceKnex<RawValueMap>(sn);
     await copyValues(destKnex, sn, values, [], {}, schemaMap[sn]);
   }
 }
@@ -214,7 +212,7 @@ async function copyTransactionalTables(
   ];
 
   for (const sn of schemaNames) {
-    const values = (await sourceKnex(sn)) as RawValueMap[];
+    const values = await sourceKnex<RawValueMap>(sn);
     values.forEach((v) => {
       if (!v.submitted) {
         v.submitted = 0;
@@ -257,7 +255,7 @@ async function copyChildTables(
   );
 
   for (const sn of childSchemaNames) {
-    const values = (await sourceKnex(sn)) as RawValueMap[];
+    const values = await sourceKnex<RawValueMap>(sn);
     await copyValues(
       destKnex,
       sn,
@@ -270,7 +268,7 @@ async function copyChildTables(
 }
 
 async function copyItem(sourceKnex: Knex, destKnex: Knex, schema: Schema) {
-  const values = (await sourceKnex(ModelNameEnum.Item)) as RawValueMap[];
+  const values = await sourceKnex<RawValueMap>(ModelNameEnum.Item);
   values.forEach((value) => {
     value.for = 'Both';
   });
@@ -279,7 +277,7 @@ async function copyItem(sourceKnex: Knex, destKnex: Knex, schema: Schema) {
 }
 
 async function copyParty(sourceKnex: Knex, destKnex: Knex, schema: Schema) {
-  const values = (await sourceKnex(ModelNameEnum.Party)) as RawValueMap[];
+  const values = await sourceKnex<RawValueMap>(ModelNameEnum.Party);
   values.forEach((value) => {
     // customer will be mapped onto role
     if (Number(value.supplier) === 1) {

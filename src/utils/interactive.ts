@@ -18,6 +18,8 @@ export async function showDialog<DO extends DialogOptions>(options: DO) {
           try {
             resolve(await config.action());
           } catch (error) {
+            // Rejection value is passed through unchanged; wrapping it in an Error would change what callers receive.
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
             reject(error);
           }
         },

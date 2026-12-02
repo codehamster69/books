@@ -91,10 +91,10 @@ export default defineComponent({
       required: true,
     },
   },
-  data() {
-    return { error: null } as {
-      error: null | { name: string; message: string; detail?: string };
-    };
+  data(): {
+    error: null | { name: string; message: string; detail?: string };
+  } {
+    return { error: null };
   },
   computed: {
     templateComponent() {
@@ -114,8 +114,7 @@ export default defineComponent({
             return '';
           },
         },
-        // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-      } as {};
+      };
     },
   },
   watch: {

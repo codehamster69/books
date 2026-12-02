@@ -169,7 +169,7 @@ export default defineComponent({
 
       this.posShiftDoc.openingAmounts.map((row) => {
         if (row.paymentMethod === 'Cash') {
-          row.amount = this.posShiftDoc?.openingCashAmount as Money;
+          row.amount = this.posShiftDoc?.openingCashAmount;
         }
       });
     },

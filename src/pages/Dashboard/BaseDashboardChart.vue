@@ -10,6 +10,7 @@ export default defineComponent({
   emits: ['period-change'],
   data() {
     return {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       period: 'This Year' as PeriodKey,
       periodOptions: [
         'This Year',

@@ -100,6 +100,7 @@ export default defineComponent({
 
       posOpeningShiftDoc: undefined as POSOpeningShift | undefined,
       posClosingShiftDoc: undefined as POSClosingShift | undefined,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       transactedAmount: {} as Record<string, Money> | undefined,
     };
   },
@@ -162,6 +163,7 @@ export default defineComponent({
 
       this.posClosingShiftDoc.closingAmounts.map((row) => {
         if (row.paymentMethod === 'Cash') {
+          // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast removes `undefined` from the optional chain; needed for the strict check on the next line
           row.closingAmount = this.posClosingShiftDoc
             ?.closingCashAmount as Money;
           row.differenceAmount = row.closingAmount.sub(

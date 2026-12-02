@@ -141,7 +141,7 @@ export class Party extends Doc {
     currency: {
       formula: () => {
         if (!this.currency) {
-          return this.fyo.singles.SystemSettings!.currency as string;
+          return this.fyo.singles.SystemSettings!.currency;
         }
       },
     },

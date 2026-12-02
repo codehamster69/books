@@ -112,7 +112,7 @@ export async function getItemQtyMap(doc: SalesInvoice): Promise<ItemQtyMap> {
       itemQtyMap[row.item][row.batch] = row.balanceQuantity;
     }
 
-    itemQtyMap[row.item]!.availableQty += row.balanceQuantity;
+    itemQtyMap[row.item].availableQty += row.balanceQuantity;
   }
   return itemQtyMap;
 }
@@ -267,7 +267,7 @@ export function getMakePaymentAction(fyo: Fyo): Action {
         hideFields.push('paymentType');
       }
 
-      if (doc.schemaName === ModelNameEnum.SalesInvoice) {
+      if (doc.schemaName === (ModelNameEnum.SalesInvoice as string)) {
         hideFields.push('account');
       } else {
         hideFields.push('paymentAccount');
@@ -674,7 +674,7 @@ export async function getExchangeRate({
 
   let exchangeRate = 0;
   if (localStorage) {
-    exchangeRate = safeParseFloat(localStorage.getItem(cacheKey) as string);
+    exchangeRate = safeParseFloat(localStorage.getItem(cacheKey));
   }
 
   if (exchangeRate && exchangeRate !== 1) {
@@ -691,7 +691,7 @@ export async function getExchangeRate({
       rates: Record<string, number>;
     };
     exchangeRate = data.rates[toCurrency];
-  } catch (error) {
+  } catch {
     exchangeRate ??= 1;
   }
 
@@ -704,15 +704,15 @@ export async function getExchangeRate({
 
 export function isCredit(rootType: AccountRootType) {
   switch (rootType) {
-    case AccountRootTypeEnum.Asset:
+    case AccountRootTypeEnum.Asset as string:
       return false;
-    case AccountRootTypeEnum.Liability:
+    case AccountRootTypeEnum.Liability as string:
       return true;
-    case AccountRootTypeEnum.Equity:
+    case AccountRootTypeEnum.Equity as string:
       return true;
-    case AccountRootTypeEnum.Expense:
+    case AccountRootTypeEnum.Expense as string:
       return false;
-    case AccountRootTypeEnum.Income:
+    case AccountRootTypeEnum.Income as string:
       return true;
     default:
       return true;
@@ -853,7 +853,7 @@ export async function addItem<M extends ModelsWithItems>(name: string, doc: M) {
 
   if (
     doc instanceof StockTransfer &&
-    doc.schemaName === ModelNameEnum.PurchaseReceipt
+    doc.schemaName === (ModelNameEnum.PurchaseReceipt as string)
   ) {
     const serialNumbers = await generateSerialNumbersForItem(doc.fyo, name, 1);
     if (serialNumbers) {
@@ -1056,7 +1056,7 @@ export function getLoyaltyProgramTier(
       if (isPesa(row.minimumTotalSpent)) {
         minimumSpent = row.minimumTotalSpent;
       } else {
-        minimumSpent = new Money(row.minimumTotalSpent as number);
+        minimumSpent = new Money(row.minimumTotalSpent);
       }
 
       if (minimumSpent.lte(grandTotal)) {

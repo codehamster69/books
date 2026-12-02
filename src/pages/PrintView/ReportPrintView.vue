@@ -187,6 +187,7 @@ export default defineComponent({
     return {
       start: 1,
       limit: 0,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       printSize: 'A4' as typeof printSizes[number],
       isLandscape: false,
       scale: 0.65,

@@ -298,7 +298,7 @@ export abstract class Invoice extends Transactional {
 
     // update outstanding amounts
     await this.fyo.db.update(this.schemaName, {
-      name: this.name as string,
+      name: this.name,
       outstandingAmount: lpAddedBaseGrandTotal! || this.baseGrandTotal!,
     });
 
@@ -328,7 +328,7 @@ export abstract class Invoice extends Transactional {
       await this._createLoyaltyPointEntry();
     }
 
-    if (this.schemaName === ModelNameEnum.SalesInvoice) {
+    if (this.schemaName === (ModelNameEnum.SalesInvoice as string)) {
       this.updateUsedCountOfCoupons();
     }
 
@@ -792,7 +792,8 @@ export abstract class Invoice extends Transactional {
           returnDocItems = docItems.map((docItem: DocValueMap) => ({
             ...docItem,
             name: undefined,
-            quantity: -(totalQtyOfReturnedItems[docItem.item as string] || 0),
+            quantity: -((totalQtyOfReturnedItems[docItem.item as string] ||
+              0) as number),
             qty:
               -(totalQtyOfReturnedItems[docItem.item as string] as number) /
               (item.unitConversionFactor as number),
@@ -970,7 +971,10 @@ export abstract class Invoice extends Transactional {
   }
 
   async updateIsItemsFullyReturned(doc?: Invoice) {
-    if (!doc?.returnAgainst || doc.schemaName !== ModelNameEnum.SalesInvoice) {
+    if (
+      !doc?.returnAgainst ||
+      doc.schemaName !== (ModelNameEnum.SalesInvoice as string)
+    ) {
       return;
     }
 
@@ -1072,7 +1076,7 @@ export abstract class Invoice extends Transactional {
       return;
     }
 
-    const names = returnInvoices.map(({ name }) => name).join(', ');
+    const names = returnInvoices.map(({ name }) => name as string).join(', ');
     throw new ValidationError(
       this.fyo
         .t`Cannot cancel ${this.name} because of the following ${this.schema.label}: ${names}`
@@ -1122,11 +1126,7 @@ export abstract class Invoice extends Transactional {
   formulas: FormulaMap = {
     account: {
       formula: async () => {
-        return (await this.fyo.getValue(
-          'Party',
-          this.party!,
-          'defaultAccount'
-        )) as string;
+        return await this.fyo.getValue('Party', this.party!, 'defaultAccount');
       },
       dependsOn: ['party'],
     },
@@ -1183,7 +1183,7 @@ export abstract class Invoice extends Transactional {
         if (!getIsNullOrUndef(currency)) {
           return currency;
         }
-        return this.fyo.singles.SystemSettings!.currency as string;
+        return this.fyo.singles.SystemSettings!.currency;
       },
       dependsOn: ['party'],
     },
@@ -1391,7 +1391,7 @@ export abstract class Invoice extends Transactional {
     numberSeries: (doc) => getNumberSeries(doc.schemaName, doc.fyo),
     terms: (doc) => {
       const defaults = doc.fyo.singles.Defaults;
-      if (doc.schemaName === ModelNameEnum.SalesInvoice) {
+      if (doc.schemaName === (ModelNameEnum.SalesInvoice as string)) {
         return defaults?.salesInvoiceTerms ?? '';
       }
 
@@ -1544,7 +1544,7 @@ export abstract class Invoice extends Transactional {
       terms,
       numberSeries,
       backReference: this.name,
-      returnAgainst: linkedEntries ? linkedEntries.Shipment![0] : '',
+      returnAgainst: linkedEntries ? linkedEntries.Shipment[0] : '',
     };
 
     let location = this.autoStockTransferLocation;

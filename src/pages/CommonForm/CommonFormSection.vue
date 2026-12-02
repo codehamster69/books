@@ -82,10 +82,10 @@ export default defineComponent({
     fields: { type: Array as PropType<Field[]>, required: true },
   },
   emits: ['editrow', 'value-change', 'row-change'],
-  data() {
-    return { collapsed: false } as {
-      collapsed: boolean;
-    };
+  data(): {
+    collapsed: boolean;
+  } {
+    return { collapsed: false };
   },
   mounted() {
     focusOrSelectFormControl(this.doc, this.$refs.nameField);

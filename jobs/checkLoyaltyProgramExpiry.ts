@@ -17,7 +17,9 @@ export async function checkLoyaltyProgramExpiry() {
 
     if (loyaltyPrograms) {
       for (const program of loyaltyPrograms) {
-        if (program.toDate && new Date(String(program.toDate)) <= currentDate) {
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- toDate is a raw db value; conversion is intentionally unchanged
+        const toDate = String(program.toDate);
+        if (program.toDate && new Date(toDate) <= currentDate) {
           await dm.db?.knex!(ModelNameEnum.LoyaltyProgram)
             .where({ name: program.name })
             .update({

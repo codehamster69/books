@@ -21,19 +21,6 @@ module.exports = {
     '@typescript-eslint/no-non-null-assertion': 'off',
     '@typescript-eslint/no-floating-promises': 'warn',
     '@typescript-eslint/no-misused-promises': 'warn',
-    // Newly reported after the TypeScript 5.9 / typescript-eslint 8 upgrade.
-    // Kept as warnings until a dedicated cleanup PR fixes the existing hits.
-    '@typescript-eslint/no-unnecessary-type-assertion': 'warn',
-    '@typescript-eslint/no-unsafe-enum-comparison': 'warn',
-    '@typescript-eslint/no-unused-vars': 'warn',
-    '@typescript-eslint/no-base-to-string': 'warn',
-    '@typescript-eslint/no-redundant-type-constituents': 'warn',
-    '@typescript-eslint/no-unused-expressions': 'warn',
-    '@typescript-eslint/no-unsafe-unary-minus': 'warn',
-    '@typescript-eslint/no-duplicate-type-constituents': 'warn',
-    '@typescript-eslint/no-empty-object-type': 'warn',
-    '@typescript-eslint/no-unsafe-member-access': 'warn',
-    '@typescript-eslint/prefer-promise-reject-errors': 'warn',
   },
   parser: 'vue-eslint-parser',
   parserOptions: {

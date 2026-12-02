@@ -386,6 +386,7 @@ export default defineComponent({
       additionalDiscounts: fyo.pesa(0),
 
       paymentDoc: {} as Payment,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- cast pins the Vue data() property type; removing it widens the inferred type
       itemSerialNumbers: {} as ItemSerialNumbers,
 
       transferRefNo: undefined as string | undefined,

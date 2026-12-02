@@ -192,7 +192,7 @@ export async function syncDocumentsFromERPNext(fyo: Fyo, shouldThrow = false) {
     }
 
     const docName = (doc.fbooksDocName || doc.name) as string;
-    if (getDocTypeName(doc) === ModelNameEnum.Item) {
+    if (getDocTypeName(doc) === (ModelNameEnum.Item as string)) {
       doc.datafromErp = true;
     }
 
@@ -282,7 +282,7 @@ async function createNewDocument(
   token: string,
   deviceID: string
 ) {
-  if (getDocTypeName(doc) === ModelNameEnum.Item) {
+  if (getDocTypeName(doc) === (ModelNameEnum.Item as string)) {
     doc.datafromErp = true;
   }
 
@@ -344,7 +344,11 @@ async function appendDocValues(newDoc: DocValueMap, doc: DocValueMap) {
               `Price list item missing required fields: item or unit`
             );
           }
-          const key = `${String(itemValue)}::${String(unitValue)}`;
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- row values are untyped DocValues; key format is intentionally unchanged
+          const itemKey = String(itemValue);
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- row values are untyped DocValues; key format is intentionally unchanged
+          const unitKey = String(unitValue);
+          const key = `${itemKey}::${unitKey}`;
           if (uniqueKeys.has(key)) {
             continue;
           }
@@ -630,9 +634,9 @@ export async function performInitialFullSync(fyo: Fyo) {
             error instanceof Error ? error.message : String(error);
           failedDocs.push(`${docName} (${docType}): ${errorMsg}`);
 
-          const fullErrorMsg = `Failed to process document ${String(
-            doc.name ?? doc.fbooksDocName
-          )} of type ${docType}: ${errorMsg}`;
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- doc fields are untyped; message text is intentionally unchanged
+          const docLabel = String(doc.name ?? doc.fbooksDocName);
+          const fullErrorMsg = `Failed to process document ${docLabel} of type ${docType}: ${errorMsg}`;
           throw new Error(fullErrorMsg);
         }
       }
@@ -920,7 +924,7 @@ function changeDocDataType(
   for (const field of fields) {
     if (field in updatedDoc) {
       switch (type) {
-        case ModelNameEnum.Currency:
+        case ModelNameEnum.Currency as string:
           updatedDoc[field] = fyo.pesa(updatedDoc[field] as number);
           break;
         default:
@@ -990,8 +994,7 @@ function isValidSyncableDocName(doctype: string): boolean {
 }
 
 function getDocTypeName(doc: DocValueMap | Doc): string {
-  const doctype =
-    doc.schemaName ?? doc.referenceType ?? (doc.doctype as string);
+  const doctype = doc.schemaName ?? doc.referenceType ?? doc.doctype;
 
   if (['Supplier', 'Customer'].includes(doctype as string)) {
     return ModelNameEnum.Party;

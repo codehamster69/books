@@ -105,6 +105,7 @@ export default defineComponent({
     provide(injectionKeys.shortcutsKey, shortcuts);
     provide(injectionKeys.languageDirectionKey, languageDirection);
 
+    // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- InstanceType of a .vue component is `any` for the linter; the union documents the null initial state
     const databaseSelector = ref<InstanceType<typeof DatabaseSelector> | null>(
       null
     );
@@ -117,17 +118,17 @@ export default defineComponent({
       databaseSelector,
     };
   },
-  data() {
+  data(): {
+    activeScreen: null | Screen;
+    dbPath: string;
+    companyName: string;
+    darkMode: boolean | undefined;
+  } {
     return {
       activeScreen: null,
       dbPath: '',
       companyName: '',
       darkMode: false,
-    } as {
-      activeScreen: null | Screen;
-      dbPath: string;
-      companyName: string;
-      darkMode: boolean | undefined;
     };
   },
   computed: {

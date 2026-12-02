@@ -185,7 +185,7 @@ async function getPayments(fyo: Fyo, invoices: Invoice[]) {
     }
 
     const doc = fyo.doc.getNewDoc(ModelNameEnum.Payment, {}, false) as Payment;
-    doc.party = invoice.party as string;
+    doc.party = invoice.party;
     doc.paymentType = invoice.isSales ? 'Receive' : 'Pay';
     doc.paymentMethod = 'Cash';
     doc.date = DateTime.fromJSDate(invoice.date as Date)

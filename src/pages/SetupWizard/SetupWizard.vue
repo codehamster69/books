@@ -119,15 +119,15 @@ export default defineComponent({
     };
   },
   emits: ['setup-complete', 'setup-canceled'],
-  data() {
+  data(): {
+    errors: Record<string, string>;
+    docOrNull: null | Doc;
+    loading: boolean;
+  } {
     return {
       docOrNull: null,
       errors: {},
       loading: false,
-    } as {
-      errors: Record<string, string>;
-      docOrNull: null | Doc;
-      loading: boolean;
     };
   },
   computed: {

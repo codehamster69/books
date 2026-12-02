@@ -9,6 +9,7 @@ import { Doc } from './doc';
 export function validateEmail(value: DocValue) {
   if (typeof value !== 'string') {
     throw new TypeError(
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value may be an Attachment object; message text is intentionally unchanged
       `Invalid email ${String(value)} of type ${typeof value}`
     );
   }
@@ -22,6 +23,7 @@ export function validateEmail(value: DocValue) {
 export function validatePhoneNumber(value: DocValue) {
   if (typeof value !== 'string') {
     throw new TypeError(
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- value may be an Attachment object; message text is intentionally unchanged
       `Invalid phone ${String(value)} of type ${typeof value}`
     );
   }
