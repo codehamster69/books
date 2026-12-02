@@ -336,15 +336,14 @@ test('failed posting restores a previously imported bill after a new receipt set
     ]);
   const before = await snapshot();
   const voucherMap = await readVoucherMap();
-  const insert = fyo.db.insert.bind(fyo.db);
+  // Ledger rows are written in one call per voucher (atomic posting).
+  const post = fyo.db.postLedgerEntries.bind(fyo.db);
   let postedPayment = false;
-  fyo.db.insert = async (doctype, data) => {
-    if (doctype === 'AccountingLedgerEntry') {
-      if (data.referenceType === 'Payment') postedPayment = true;
-      if (data.referenceType === 'JournalEntry')
-        throw new Error('Injected journal posting failure');
-    }
-    return await insert(doctype, data);
+  fyo.db.postLedgerEntries = async (referenceType, ...rest) => {
+    if (referenceType === 'Payment') postedPayment = true;
+    if (referenceType === 'JournalEntry')
+      throw new Error('Injected journal posting failure');
+    return await post(referenceType, ...rest);
   };
   try {
     await importTallyVouchers(fyo, [receipt, journal], {});
@@ -352,7 +351,7 @@ test('failed posting restores a previously imported bill after a new receipt set
   } catch (error) {
     t.match(String(error), /Injected journal posting failure/);
   } finally {
-    fyo.db.insert = insert;
+    fyo.db.postLedgerEntries = post;
   }
   t.ok(postedPayment, 'receipt posted before journal failure');
   t.deepEqual(await snapshot(), before);
@@ -372,16 +371,16 @@ test('a submission-time posting change falls back and restores invoice outstandi
     return t.end();
   }
   const sale = await fyo.db.get('SalesInvoice', name, ['outstandingAmount']);
-  const insert = fyo.db.insert.bind(fyo.db);
-  fyo.db.insert = (schema, data) => {
-    if (
-      schema === 'AccountingLedgerEntry' &&
-      data.referenceType === 'Payment'
-    ) {
-      return insert(schema, { ...data, account: 'Cash' });
-    }
-    return insert(schema, data);
-  };
+  const post = fyo.db.postLedgerEntries.bind(fyo.db);
+  fyo.db.postLedgerEntries = (referenceType, referenceName, entries, options) =>
+    post(
+      referenceType,
+      referenceName,
+      referenceType === 'Payment'
+        ? entries.map((entry) => ({ ...entry, account: 'Cash' }))
+        : entries,
+      options
+    );
   try {
     const result = await importTallyVouchers(fyo, [receipt]);
     t.equal(result.documents[0].doctype, 'JournalEntry');
@@ -391,7 +390,7 @@ test('a submission-time posting change falls back and restores invoice outstandi
     ]);
     t.equal(String(updated.outstandingAmount), String(sale.outstandingAmount));
   } finally {
-    fyo.db.insert = insert;
+    fyo.db.postLedgerEntries = post;
   }
   t.end();
 });

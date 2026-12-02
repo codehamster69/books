@@ -36,6 +36,54 @@
       @setup-canceled="showDbSelector"
     />
 
+    <dialog
+      v-if="ledgerIntegrityDetails.length"
+      open
+      aria-labelledby="ledger-integrity-title"
+      class="
+        fixed
+        inset-auto
+        z-20
+        m-0
+        rounded-lg
+        border border-orange-300
+        bg-white
+        p-4
+        text-gray-900
+        shadow-2xl
+        dark:bg-gray-850 dark:text-gray-25
+      "
+      style="
+        inset-block-end: 1.5rem;
+        inset-inline-end: 1.5rem;
+        width: min(32rem, calc(100% - 3rem));
+      "
+      @keydown.esc.stop="ledgerIntegrityDetails = []"
+    >
+      <div class="flex items-center gap-2">
+        <FeatherIcon
+          name="alert-triangle"
+          class="h-6 w-6 text-orange-500"
+          aria-hidden="true"
+        />
+        <h1 id="ledger-integrity-title" class="font-semibold">
+          {{ t`Ledger integrity issues` }}
+        </h1>
+      </div>
+      <ul
+        class="my-4 space-y-2 overflow-y-auto break-words"
+        style="max-height: 50vh"
+        tabindex="0"
+      >
+        <li v-for="(line, index) in ledgerIntegrityDetails" :key="index">
+          {{ line }}
+        </li>
+      </ul>
+      <div class="flex justify-end">
+        <Button @click="ledgerIntegrityDetails = []">{{ t`Okay` }}</Button>
+      </div>
+    </dialog>
+
     <!-- Render target for toasts -->
     <div
       id="toast-container"
@@ -50,6 +98,8 @@ import { ModelNameEnum } from 'models/types';
 import { PRODUCT_NAME } from 'utils/brand';
 import { systemLanguageRef } from 'src/utils/refs';
 import { defineComponent, provide, ref, Ref } from 'vue';
+import Button from './components/Button.vue';
+import FeatherIcon from './components/FeatherIcon.vue';
 import WindowsTitleBar from './components/WindowsTitleBar.vue';
 import { handleErrorWithDialog } from './errorHandling';
 import { fyo } from './initFyo';
@@ -81,9 +131,11 @@ enum Screen {
 export default defineComponent({
   name: 'App',
   components: {
+    Button,
     Desk,
     SetupWizard,
     DatabaseSelector,
+    FeatherIcon,
     WindowsTitleBar,
   },
   setup() {
@@ -117,11 +169,13 @@ export default defineComponent({
       dbPath: '',
       companyName: '',
       darkMode: false,
+      ledgerIntegrityDetails: [],
     } as {
       activeScreen: null | Screen;
       dbPath: string;
       companyName: string;
       darkMode: boolean | undefined;
+      ledgerIntegrityDetails: string[];
     };
   },
   computed: {
@@ -227,6 +281,46 @@ export default defineComponent({
       await updatePrintTemplates(fyo);
 
       await this.setDesk(filePath);
+      void this.warnAboutLedgerIntegrity(filePath);
+    },
+    async warnAboutLedgerIntegrity(filePath: string): Promise<void> {
+      try {
+        const issues = await fyo.db.getLedgerIntegrityIssues();
+        if (this.dbPath !== filePath) {
+          return;
+        }
+        this.ledgerIntegrityDetails = issues.map((issue) => {
+          const referenceType = issue.referenceType ?? this.t`Unknown type`;
+          const referenceName = issue.referenceName ?? this.t`Unknown name`;
+          if (issue.kind === 'unbalanced') {
+            return this
+              .t`${referenceType} ${referenceName} has unequal ledger debits and credits.`;
+          }
+
+          if (issue.kind === 'missing-reference') {
+            return this
+              .t`Ledger entry ${issue.entryName} refers to missing ${referenceType} ${referenceName}.`;
+          }
+
+          if (issue.kind === 'missing-entries') {
+            return this
+              .t`${referenceType} ${referenceName} is submitted but has no ledger entries.`;
+          }
+
+          return this
+            .t`Ledger entry ${issue.entryName} has an incomplete reversal for cancelled ${referenceType} ${referenceName}.`;
+        });
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn('Ledger integrity check failed', error);
+        if (this.dbPath === filePath) {
+          showToast({
+            type: 'warning',
+            message: this
+              .t`Could not check the ledger integrity of this company.`,
+          });
+        }
+      }
     },
     async handleConnectionFailed(error: Error, actionSymbol: symbol) {
       await this.showDbSelector();
@@ -260,6 +354,7 @@ export default defineComponent({
       await fyo.purgeCache();
       this.activeScreen = Screen.DatabaseSelector;
       this.dbPath = '';
+      this.ledgerIntegrityDetails = [];
       this.searcher = null;
       this.companyName = '';
     },
