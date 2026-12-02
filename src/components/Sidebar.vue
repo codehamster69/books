@@ -109,6 +109,55 @@
 
     <!-- Report Issue and DB Switcher -->
     <div class="window-no-drag flex flex-col gap-2 py-2 px-4">
+      <div
+        v-if="user"
+        class="relative border dark:border-gray-800 rounded px-2 py-1 text-sm"
+        data-testid="session-user"
+      >
+        <button
+          class="w-full text-start text-gray-800 dark:text-gray-200"
+          data-testid="session-menu"
+          @click="showUserMenu = !showUserMenu"
+        >
+          <p class="font-medium truncate">{{ user.displayName }}</p>
+          <p class="text-xs text-gray-600 dark:text-gray-500">
+            {{ user.role }}
+          </p>
+        </button>
+        <div
+          v-if="showUserMenu"
+          class="
+            absolute
+            bottom-full
+            start-0
+            end-0
+            mb-1
+            border
+            dark:border-gray-800
+            rounded
+            bg-white
+            dark:bg-gray-850
+            py-1
+            z-10
+          "
+        >
+          <button
+            class="block w-full text-start px-2 py-1 dark:text-gray-200"
+            data-testid="change-password"
+            @click="openChangePassword"
+          >
+            {{ t`Change password` }}
+          </button>
+          <button
+            class="block w-full text-start px-2 py-1 dark:text-gray-200"
+            data-testid="sign-out"
+            @click="signOut"
+          >
+            {{ t`Sign out` }}
+          </button>
+        </div>
+      </div>
+
       <button
         class="
           flex
@@ -208,6 +257,11 @@
       <feather-icon name="chevrons-left" class="w-4 h-4" />
     </button>
 
+    <ChangePasswordModal
+      :open="showChangePassword"
+      @close="showChangePassword = false"
+    />
+
     <Modal :open-modal="viewShortcuts" @closemodal="viewShortcuts = false">
       <ShortcutsHelper class="w-form" />
     </Modal>
@@ -223,6 +277,8 @@ import { routeTo, toggleSidebar } from 'src/utils/ui';
 import { DOCS_URL } from 'utils/brand';
 import { defineComponent, inject } from 'vue';
 import router from '../router';
+import { session } from 'src/utils/session';
+import ChangePasswordModal from './ChangePasswordModal.vue';
 import Icon from './Icon.vue';
 import Modal from './Modal.vue';
 import ShortcutsHelper from './ShortcutsHelper.vue';
@@ -231,6 +287,7 @@ const COMPONENT_NAME = 'Sidebar';
 
 export default defineComponent({
   components: {
+    ChangePasswordModal,
     Icon,
     Modal,
     ShortcutsHelper,
@@ -238,7 +295,7 @@ export default defineComponent({
   props: {
     darkMode: { type: Boolean, default: false },
   },
-  emits: ['change-db-file', 'toggle-darkmode'],
+  emits: ['change-db-file', 'toggle-darkmode', 'sign-out'],
   setup() {
     return {
       languageDirection: inject(languageDirectionKey),
@@ -252,15 +309,22 @@ export default defineComponent({
       viewShortcuts: false,
       activeGroup: null,
       showDevMode: false,
+      showUserMenu: false,
+      showChangePassword: false,
     } as {
       companyName: string;
       groups: SidebarConfig;
       viewShortcuts: boolean;
       activeGroup: null | SidebarRoot;
       showDevMode: boolean;
+      showUserMenu: boolean;
+      showChangePassword: boolean;
     };
   },
   computed: {
+    user() {
+      return session.hasUsers ? session.user : null;
+    },
     appVersion() {
       return fyo.store.appVersion;
     },
@@ -291,6 +355,14 @@ export default defineComponent({
     routeTo,
     reportIssue,
     toggleSidebar,
+    openChangePassword() {
+      this.showUserMenu = false;
+      this.showChangePassword = true;
+    },
+    signOut() {
+      this.showUserMenu = false;
+      this.$emit('sign-out');
+    },
     openDocumentation() {
       ipc.openLink(DOCS_URL);
     },

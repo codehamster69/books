@@ -20,8 +20,13 @@
       >
       </FormHeader>
 
+      <UsersPanel v-if="activeTab === USERS_TAB" />
+
       <!-- Section Container -->
-      <div v-if="doc" class="overflow-auto custom-scroll custom-scroll-thumb1">
+      <div
+        v-else-if="doc"
+        class="overflow-auto custom-scroll custom-scroll-thumb1"
+      >
         <CommonFormSection
           v-for="([name, fields], idx) in activeGroup.entries()"
           :key="name + idx"
@@ -43,7 +48,7 @@
 
       <!-- Tab Bar -->
       <div
-        v-if="groupedFields && groupedFields.size > 1"
+        v-if="groupedFields && tabs.length > 1"
         class="
           mt-auto
           px-4
@@ -60,7 +65,7 @@
         "
       >
         <div
-          v-for="key of groupedFields.keys()"
+          v-for="key of tabs"
           :key="key"
           class="text-sm cursor-pointer"
           :class="
@@ -98,18 +103,28 @@ import { docsPathMap } from 'src/utils/misc';
 import { docsPathRef } from 'src/utils/refs';
 import { UIGroupedFields } from 'src/utils/types';
 import { computed, defineComponent, inject } from 'vue';
+import { can } from 'src/utils/session';
 import CommonFormSection from '../CommonForm/CommonFormSection.vue';
+import UsersPanel from './UsersPanel.vue';
 
 const COMPONENT_NAME = 'Settings';
+const USERS_TAB = 'Users';
 
 export default defineComponent({
-  components: { FormContainer, Button, FormHeader, CommonFormSection },
+  components: {
+    FormContainer,
+    Button,
+    FormHeader,
+    CommonFormSection,
+    UsersPanel,
+  },
   provide() {
     return { doc: computed(() => this.doc) };
   },
   setup() {
     return {
       shortcuts: inject(shortcutsKey),
+      USERS_TAB,
     };
   },
   data() {
@@ -143,8 +158,13 @@ export default defineComponent({
 
       return doc;
     },
+    tabs(): string[] {
+      const tabs = [...(this.groupedFields?.keys() ?? [])];
+      return can('users') ? [...tabs, USERS_TAB] : tabs;
+    },
     tabLabels(): Record<string, string> {
       return {
+        [USERS_TAB]: this.t`Users`,
         [ModelNameEnum.AccountingSettings]: this.t`General`,
         [ModelNameEnum.PrintSettings]: this.t`Print`,
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,

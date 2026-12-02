@@ -66,12 +66,19 @@
         </p>
         <feather-icon v-else name="more-horizontal" class="w-4 h-4" />
       </DropdownWithActions>
-      <Button v-if="doc?.canSave" type="primary" @click="sync">
+      <Button
+        v-if="doc?.canSave && can('edit', doc?.schemaName)"
+        type="primary"
+        @click="sync"
+      >
         {{ t`Save` }}
       </Button>
-      <Button v-else-if="doc?.canSubmit" type="primary" @click="submit">{{
-        t`Submit`
-      }}</Button>
+      <Button
+        v-else-if="doc?.canSubmit && can('submit')"
+        type="primary"
+        @click="submit"
+        >{{ t`Submit` }}</Button
+      >
     </template>
     <template #body>
       <FormHeader
@@ -173,6 +180,7 @@
   </FormContainer>
 </template>
 <script lang="ts">
+import { can } from 'src/utils/session';
 import { DocValue } from 'fyo/core/types';
 import { Doc } from 'fyo/model/doc';
 import { DEFAULT_CURRENCY } from 'fyo/utils/consts';
@@ -421,6 +429,7 @@ export default defineComponent({
     this.row = null;
   },
   methods: {
+    can,
     routeTo,
     async toggleWidth() {
       const value = !this.useFullWidth;

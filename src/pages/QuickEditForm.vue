@@ -31,11 +31,16 @@
       </Button>
 
       <!-- Save & Submit Buttons -->
-      <Button v-if="doc?.canSave" :icon="true" type="primary" @click="sync">
+      <Button
+        v-if="doc?.canSave && can('edit', doc?.schemaName)"
+        :icon="true"
+        type="primary"
+        @click="sync"
+      >
         {{ t`Save` }}
       </Button>
       <Button
-        v-else-if="doc?.canSubmit"
+        v-else-if="doc?.canSubmit && can('submit')"
         :icon="true"
         type="primary"
         @click="submit"
@@ -90,6 +95,7 @@
   </div>
 </template>
 <script lang="ts">
+import { can } from 'src/utils/session';
 import { DocValue } from 'fyo/core/types';
 import { Field, Schema } from 'schemas/types';
 import Button from 'src/components/Button.vue';
@@ -204,6 +210,7 @@ export default defineComponent({
     this.setShortcuts();
   },
   methods: {
+    can,
     setShortcuts() {
       this.shortcuts?.set(this.context, ['Escape'], async () => {
         await this.routeToPrevious();
