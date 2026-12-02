@@ -25,3 +25,4 @@ export interface GSTRRow {
   nonGST?: boolean;
   nilRated?: boolean;
 }
+

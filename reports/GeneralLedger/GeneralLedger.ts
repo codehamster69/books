@@ -1,17 +1,20 @@
-import { Fyo, t } from 'fyo';
+import { t } from 'fyo';
 import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
 import { LedgerReport } from 'reports/LedgerReport';
 import {
   ColumnField,
-  GroupedMap,
+  LedgerGroupBy,
+  LedgerPage,
+  LedgerSum,
   LedgerEntry,
+  RawLedgerEntry,
   ReportData,
   ReportRow,
 } from 'reports/types';
 import { Field, FieldTypeEnum } from 'schemas/types';
 import { QueryFilter } from 'utils/db/types';
-import { unitsFromDecimal, unitsToNumber } from 'utils/exactMoney';
+import { unitsFromParts, unitsToNumber } from 'utils/exactMoney';
 
 type ReferenceType =
   | ModelNameEnum.SalesInvoice
@@ -31,11 +34,19 @@ export class GeneralLedger extends LedgerReport {
   ascending = false;
   reverted = false;
   referenceType: ReferenceType = 'All';
-  groupBy: 'none' | 'party' | 'account' | 'referenceName' = 'none';
-  _rawData: LedgerEntry[] = [];
+  groupBy: LedgerGroupBy = 'none';
+  page = 1;
+  pageSize = 500;
+  rowCount = 0;
+  private request = 0;
 
-  constructor(fyo: Fyo) {
-    super(fyo);
+  get pageCount() {
+    return Math.max(1, Math.ceil(this.rowCount / this.pageSize));
+  }
+
+  async setPage(page: number) {
+    this.page = page;
+    await this.setReportData();
   }
 
   setDefaultFilters() {
@@ -45,66 +56,125 @@ export class GeneralLedger extends LedgerReport {
     }
   }
 
-  async setReportData(filter?: string, force?: boolean) {
+  async setReportData(filter?: string) {
+    if (filter) {
+      this.page = 1;
+    }
+    const request = ++this.request;
     this.loading = true;
-    let sort = true;
-    if (force || filter !== 'grouped' || this._rawData.length === 0) {
-      await this._setRawData();
-      sort = false;
-    }
+    try {
+      const result = await this.fetchPage(this.page, this.pageSize);
+      if (request !== this.request) {
+        return;
+      }
 
-    const map = this._getGroupedMap(sort);
-    this._setIndexOnEntries(map);
-    const { totalDebit, totalCredit, closingBalance } =
-      this._getTotalsAndSetBalance(map);
-    const consolidated = this._consolidateEntries(map);
-
-    /**
-     * Push a blank row if last row isn't blank
-     */
-    if (consolidated.at(-1)?.name !== -3) {
-      this._pushBlankEntry(consolidated);
-    }
-
-    /**
-     * Set the closing row
-     */
-    consolidated.push({
-      name: -2, // Bold
-      account: t`Closing`,
-      date: null,
-      debit: totalDebit,
-      credit: totalCredit,
-      balance: closingBalance,
-      referenceType: '',
-      referenceName: '',
-      party: '',
-      reverted: false,
-      reverts: '',
-    });
-
-    this.reportData = this._convertEntriesToReportData(consolidated);
-    this.loading = false;
-  }
-
-  _setIndexOnEntries(map: GroupedMap) {
-    let i = 1;
-    for (const key of map.keys()) {
-      for (const entry of map.get(key)!) {
-        entry.index = String(i);
-        i = i + 1;
+      this.page = result.page;
+      this.rowCount = result.count;
+      this._rawData = this._parseEntries(result.rows);
+      this.reportData = this.renderPage(result, this._rawData, this.pageSize);
+      this.shouldRefresh = false;
+    } finally {
+      if (request === this.request) {
+        this.loading = false;
       }
     }
   }
 
-  _convertEntriesToReportData(entries: LedgerEntry[]): ReportData {
-    const reportData = [];
-    for (const entry of entries) {
-      const row = this._getRowFromEntry(entry, this.columns);
-      reportData.push(row);
+  private fetchPage(page: number, pageSize: number, outputSummary = false) {
+    return this.fyo.db.getGeneralLedgerPage({
+      filters: this._getQueryFilters(),
+      ascending: this.ascending,
+      groupBy: this.groupBy,
+      page,
+      pageSize,
+      outputSummary,
+    });
+  }
+
+  async getOutputData() {
+    if (this.pageCount === 1) {
+      return this.reportData;
     }
 
-    return reportData;
+    // Print and export request all filtered rows. Read in batches independently
+    // of the active page, and apply group/closing summaries exactly once.
+    const summary = await this.fetchPage(1, this.pageSize, true);
+    const filters = this._getQueryFilters();
+    const entries: LedgerEntry[] = [];
+    const fields = [
+      'name',
+      'account',
+      'date',
+      'debit',
+      'credit',
+      'referenceType',
+      'referenceName',
+      'party',
+      'reverted',
+      'reverts',
+    ];
+    const limit = 5000;
+    for (let offset = 0; offset < summary.count; offset += limit) {
+      const rows = (await this.fyo.db.getAllRaw(
+        ModelNameEnum.AccountingLedgerEntry,
+        {
+          fields,
+          filters,
+          orderBy: ['date', 'created', 'rowid'],
+          order: this.ascending ? 'asc' : 'desc',
+          offset,
+          limit,
+        }
+      )) as RawLedgerEntry[];
+      entries.push(...this._parseEntries(rows));
+    }
+
+    return this.renderPage(summary, entries, this.pageSize);
+  }
+
+  private renderPage(
+    page: LedgerPage,
+    rows: LedgerEntry[],
+    pageSize: number
+  ): ReportData {
+    const groups = new Map<string | null | undefined, LedgerEntry[]>();
+    for (const row of rows) {
+      const key = this.groupBy === 'none' ? undefined : row[this.groupBy];
+      if (!groups.has(key)) {
+        groups.set(key, []);
+      }
+      groups.get(key)!.push(row);
+    }
+
+    const entries: LedgerEntry[] = [];
+    const openings = new Map(page.openings.map((row) => [row.groupKey, row]));
+    const totals = new Map(page.groupTotals.map((row) => [row.groupKey, row]));
+    let index = (page.page - 1) * pageSize;
+    for (const [key, group] of groups) {
+      const opening = openings.get(key);
+      let balance = opening ? balanceUnits(opening) : 0n;
+      if (opening) {
+        entries.push(
+          summaryEntry(-1, t`Opening`, null, null, unitsToNumber(balance))
+        );
+      }
+      for (const row of group) {
+        balance += row.debitUnits! - row.creditUnits!;
+        row.balance = unitsToNumber(balance);
+        row.index = String(++index);
+        entries.push(row);
+      }
+      const total = totals.get(key);
+      if (total) {
+        entries.push(totalEntry(-1, t`Total`, total), summaryEntry(-3, ''));
+      }
+    }
+
+    if (entries.at(-1)?.name !== -3) {
+      entries.push(summaryEntry(-3, ''));
+    }
+    entries.push(totalEntry(-2, t`Closing`, page.closing));
+    return entries.map((entry) => this._getRowFromEntry(entry, this.columns));
   }
 
   _getRowFromEntry(entry: LedgerEntry, columns: ColumnField[]): ReportRow {
@@ -164,91 +234,6 @@ export class GeneralLedger extends LedgerReport {
     }
 
     return row;
-  }
-
-  _consolidateEntries(map: GroupedMap) {
-    const entries: LedgerEntry[] = [];
-    for (const key of map.keys()) {
-      entries.push(...map.get(key)!);
-
-      /**
-       * Add blank row for spacing if groupBy
-       */
-      if (this.groupBy !== 'none') {
-        this._pushBlankEntry(entries);
-      }
-    }
-
-    return entries;
-  }
-
-  _pushBlankEntry(entries: LedgerEntry[]) {
-    entries.push({
-      name: -3, // Empty
-      account: '',
-      date: null,
-      debit: null,
-      credit: null,
-      balance: null,
-      referenceType: '',
-      referenceName: '',
-      party: '',
-      reverted: false,
-      reverts: '',
-    });
-  }
-
-  _getTotalsAndSetBalance(map: GroupedMap) {
-    // Sum exact units; numbers are made only for display
-    let totalDebit = 0n;
-    let totalCredit = 0n;
-
-    for (const key of map.keys()) {
-      let balance = 0n;
-      let debit = 0n;
-      let credit = 0n;
-
-      for (const entry of map.get(key)!) {
-        const entryDebit = entry.debitUnits ?? unitsFromDecimal(entry.debit);
-        const entryCredit = entry.creditUnits ?? unitsFromDecimal(entry.credit);
-
-        debit += entryDebit;
-        credit += entryCredit;
-        balance += entryDebit - entryCredit;
-        entry.balance = unitsToNumber(balance);
-      }
-
-      /**
-       * Total row incase groupBy is used
-       */
-      if (this.groupBy !== 'none') {
-        map.get(key)?.push({
-          name: -1, // Italics
-          account: t`Total`,
-          date: null,
-          debit: unitsToNumber(debit),
-          credit: unitsToNumber(credit),
-          balance: unitsToNumber(debit - credit),
-          referenceType: '',
-          referenceName: '',
-          party: '',
-          reverted: false,
-          reverts: '',
-        });
-      }
-
-      /**
-       * Total debit and credit for the final row
-       */
-      totalDebit += debit;
-      totalCredit += credit;
-    }
-
-    return {
-      totalDebit: unitsToNumber(totalDebit),
-      totalCredit: unitsToNumber(totalCredit),
-      closingBalance: unitsToNumber(totalDebit - totalCredit),
-    };
   }
 
   _getQueryFilters(): QueryFilter {
@@ -436,4 +421,43 @@ export class GeneralLedger extends LedgerReport {
 
     return columns;
   }
+}
+
+function summaryEntry(
+  name: number,
+  account: string,
+  debit: number | null = null,
+  credit: number | null = null,
+  balance: number | null = null
+): LedgerEntry {
+  return {
+    name,
+    account,
+    date: null,
+    debit,
+    credit,
+    balance,
+    referenceType: '',
+    referenceName: '',
+    party: '',
+    reverted: false,
+    reverts: '',
+  };
+}
+
+function balanceUnits(sum: LedgerSum) {
+  return (
+    unitsFromParts(sum.debitWhole, sum.debitFrac) -
+    unitsFromParts(sum.creditWhole, sum.creditFrac)
+  );
+}
+
+function totalEntry(name: number, label: string, sum: LedgerSum) {
+  return summaryEntry(
+    name,
+    label,
+    unitsToNumber(unitsFromParts(sum.debitWhole, sum.debitFrac)),
+    unitsToNumber(unitsFromParts(sum.creditWhole, sum.creditFrac)),
+    unitsToNumber(balanceUnits(sum))
+  );
 }

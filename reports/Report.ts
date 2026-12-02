@@ -59,6 +59,10 @@ export abstract class Report extends Observable<RawValue> {
     return filterMap;
   }
 
+  getOutputData(): ReportData | Promise<ReportData> {
+    return this.reportData;
+  }
+
   async set(key: string, value: DocValue, callPostSet = true) {
     const field = this.filters.find((f) => f.fieldname === key);
     if (field === undefined) {

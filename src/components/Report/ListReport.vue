@@ -52,7 +52,7 @@
               minWidth: `calc(var(--w-desk) - var(--w-scrollbar))`,
             }"
             :class="[
-              r !== pageEnd - 1 ? 'border-b dark:border-gray-800' : '',
+              r !== dataSlice.length - 1 ? 'border-b dark:border-gray-800' : '',
               row.isGroup
                 ? 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
                 : '',
@@ -96,7 +96,39 @@
     </p>
 
     <!-- Pagination Footer -->
-    <div v-if="report.usePagination" class="mt-auto flex-shrink-0">
+    <div
+      v-if="report.setPage"
+      class="
+        mt-auto
+        flex
+        h-12
+        shrink-0
+        items-center
+        justify-center
+        gap-3
+        border-t
+        px-4
+        text-sm
+        dark:border-gray-800
+      "
+    >
+      <Button
+        class="h-8 border dark:border-gray-800"
+        :background="false"
+        :disabled="report.loading || report.page <= 1"
+        @click="report.setPage(report.page - 1)"
+        >{{ t`Previous` }}</Button
+      >
+      <span>{{ report.page }} / {{ report.pageCount }}</span>
+      <Button
+        class="h-8 border dark:border-gray-800"
+        :background="false"
+        :disabled="report.loading || report.page >= report.pageCount"
+        @click="report.setPage(report.page + 1)"
+        >{{ t`Next` }}</Button
+      >
+    </div>
+    <div v-else-if="report.usePagination" class="mt-auto flex-shrink-0">
       <Paginator
         :item-count="report?.reportData?.length ?? 0"
         class="px-4"
@@ -111,12 +143,13 @@ import { Report } from 'reports/Report';
 import { isNumeric } from 'src/utils';
 import { languageDirectionKey } from 'src/utils/injectionKeys';
 import { defineComponent } from 'vue';
+import Button from '../Button.vue';
 import Paginator from '../Paginator.vue';
 import WithScroll from '../WithScroll.vue';
 import { inject } from 'vue';
 
 export default defineComponent({
-  components: { Paginator, WithScroll },
+  components: { Button, Paginator, WithScroll },
   props: {
     report: Report,
   },
@@ -135,7 +168,7 @@ export default defineComponent({
   },
   computed: {
     dataSlice() {
-      if (this.report?.usePagination) {
+      if (this.report?.usePagination && !this.report.setPage) {
         return this.report.reportData.slice(this.pageStart, this.pageEnd);
       }
 

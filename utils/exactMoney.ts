@@ -26,7 +26,7 @@ export interface ExactSumParts {
   frac: number | bigint | string | null;
 }
 
-export type MoneyTerm = { column: string; sign: 1 | -1 };
+export type MoneyTerm = { column: string; sign: 1 | -1; absolute?: boolean };
 
 const COLUMN_RE = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)?$/;
 
@@ -104,11 +104,11 @@ export function sqlExactSum(
 
   const wholes: string[] = [];
   const fracs: string[] = [];
-  for (const { column, sign } of terms) {
+  for (const { column, sign, absolute } of terms) {
     const parts = sqlMoneyParts(column, scale);
     const op = sign === -1 ? '-' : '+';
-    wholes.push(`${op} ${parts.whole}`);
-    fracs.push(`${op} ${parts.frac}`);
+    wholes.push(`${op} ${absolute ? `abs(${parts.whole})` : parts.whole}`);
+    fracs.push(`${op} ${absolute ? `abs(${parts.frac})` : parts.frac}`);
   }
 
   const wholeSum = `coalesce(sum(0 ${wholes.join(' ')}), 0)`;

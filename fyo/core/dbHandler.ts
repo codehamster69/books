@@ -30,6 +30,7 @@ import {
 } from './types';
 import { ReturnDocItem } from 'models/inventory/types';
 import { Money } from 'pesa';
+import type { LedgerPage, LedgerPageOptions } from 'reports/types';
 
 type FieldMap = Record<string, Record<string, Field>>;
 
@@ -313,6 +314,13 @@ export class DatabaseHandler extends DatabaseBase {
     return (await this.#demux.callBespoke(
       'getTotalCreditAndDebit'
     )) as TotalCreditAndDebit[];
+  }
+
+  async getGeneralLedgerPage(options: LedgerPageOptions): Promise<LedgerPage> {
+    return (await this.#demux.callBespoke(
+      'getGeneralLedgerPage',
+      options
+    )) as LedgerPage;
   }
 
   async getLedgerTotals(

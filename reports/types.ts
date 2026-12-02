@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { AccountRootType } from 'models/baseModels/Account/types';
 import { BaseField, FieldType, RawValue } from 'schemas/types';
+import type { QueryFilter } from 'utils/db/types';
 
 export type ExportExtention = 'csv' | 'json';
 
@@ -55,6 +56,34 @@ export interface RawLedgerEntry {
   [key: string]: RawValue;
 }
 
+export type LedgerGroupBy = 'none' | 'account' | 'party' | 'referenceName';
+
+export interface LedgerPageOptions {
+  filters: QueryFilter;
+  ascending: boolean;
+  groupBy: LedgerGroupBy;
+  page: number;
+  pageSize: number;
+  outputSummary?: boolean;
+}
+
+export interface LedgerSum {
+  debitWhole: number;
+  debitFrac: number;
+  creditWhole: number;
+  creditFrac: number;
+  groupKey?: string | null;
+}
+
+export interface LedgerPage {
+  page: number;
+  count: number;
+  rows: RawLedgerEntry[];
+  closing: LedgerSum;
+  openings: LedgerSum[];
+  groupTotals: LedgerSum[];
+}
+
 export interface LedgerEntry {
   index?: string;
   name: number;
@@ -72,8 +101,6 @@ export interface LedgerEntry {
   reverted: boolean;
   reverts: string;
 }
-
-export type GroupedMap = Map<string, LedgerEntry[]>;
 
 export type DateRange = { fromDate: DateTime; toDate: DateTime };
 /**
