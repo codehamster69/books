@@ -8,6 +8,7 @@ export interface TallyGroup {
 
 export interface TallyLedger extends TallyGroup {
   openingBalance: string;
+  closingBalance?: string;
   gstin: string;
   state: string;
   address: string[];
@@ -37,14 +38,17 @@ export interface TallyMasters {
   stockItems: TallyStockItem[];
   companyName?: string;
   booksFrom?: string;
+  voucherTypes?: TallyGroup[];
   warnings?: string[];
 }
 
 const fieldsByMaster: Record<string, string[]> = {
   GROUP: ['PARENT'],
+  VOUCHERTYPE: ['PARENT'],
   LEDGER: [
     'PARENT',
     'OPENINGBALANCE',
+    'CLOSINGBALANCE',
     'PARTYGSTIN',
     'GSTIN',
     'LEDGSTREGDETAILS.LIST',
@@ -81,7 +85,7 @@ function child(node: XmlNode, name: string): XmlNode | undefined {
   return node.children.find((entry) => entry.name === name);
 }
 
-function value(node: XmlNode, name: string): string {
+export function value(node: XmlNode, name: string): string {
   return child(node, name)?.text.trim() ?? '';
 }
 
@@ -145,6 +149,9 @@ function readMaster(
   const group = { name, parent };
 
   switch (node.name) {
+    case 'VOUCHERTYPE':
+      (masters.voucherTypes ??= []).push(group);
+      break;
     case 'GROUP':
       masters.groups.push(group);
       break;
@@ -152,6 +159,7 @@ function readMaster(
       masters.ledgers.push({
         ...group,
         openingBalance: value(node, 'OPENINGBALANCE') || '0',
+        closingBalance: value(node, 'CLOSINGBALANCE') || undefined,
         gstin:
           value(node, 'PARTYGSTIN') ||
           value(node, 'GSTIN') ||
@@ -206,7 +214,7 @@ export function parseTallyMasters(root: XmlNode): TallyMasters {
       for (const master of node.children) {
         if (master.name === 'COMPANY') {
           pending.push(master);
-        } else {
+        } else if (master.name !== 'VOUCHER') {
           readMaster(master, masters, warnings);
         }
       }

@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { codeStateMap } from 'regional/in';
-import { resolveStateName } from 'regional/in/gst-rules';
+import { getB2clThreshold, resolveStateName } from 'regional/in/gst-rules';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
@@ -102,11 +102,11 @@ export abstract class BaseGSTR extends Report {
     }
 
     if (this.transferType === 'B2CL') {
-      return (row) => !row.gstin && !row.inState && row.invAmt >= 250000;
+      return (row) => !row.gstin && isB2CLRow(row);
     }
 
     if (this.transferType === 'B2CS') {
-      return (row) => !row.gstin && (row.inState || row.invAmt < 250000);
+      return (row) => !row.gstin && !isB2CLRow(row);
     }
 
     if (this.transferType === 'NR') {
@@ -453,6 +453,12 @@ export abstract class BaseGSTR extends Report {
   getActions(): Action[] {
     return getGSTRExportActions(this);
   }
+}
+
+/** Inter-state and above the B2CL limit in force on the invoice date. */
+export function isB2CLRow(row: GSTRRow): boolean {
+  const date = DateTime.fromJSDate(row.invDate).toISODate();
+  return !row.inState && Math.abs(row.invAmt) > Number(getB2clThreshold(date));
 }
 
 function chunked<T>(list: T[], size: number): T[][] {

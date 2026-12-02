@@ -36,6 +36,54 @@
       @setup-canceled="showDbSelector"
     />
 
+    <dialog
+      v-if="ledgerIntegrityDetails.length"
+      open
+      aria-labelledby="ledger-integrity-title"
+      class="
+        fixed
+        inset-auto
+        z-20
+        m-0
+        rounded-lg
+        border border-orange-300
+        bg-white
+        p-4
+        text-gray-900
+        shadow-2xl
+        dark:bg-gray-850 dark:text-gray-25
+      "
+      style="
+        inset-block-end: 1.5rem;
+        inset-inline-end: 1.5rem;
+        width: min(32rem, calc(100% - 3rem));
+      "
+      @keydown.esc.stop="ledgerIntegrityDetails = []"
+    >
+      <div class="flex items-center gap-2">
+        <FeatherIcon
+          name="alert-triangle"
+          class="h-6 w-6 text-orange-500"
+          aria-hidden="true"
+        />
+        <h1 id="ledger-integrity-title" class="font-semibold">
+          {{ t`Ledger integrity issues` }}
+        </h1>
+      </div>
+      <ul
+        class="my-4 space-y-2 overflow-y-auto break-words"
+        style="max-height: 50vh"
+        tabindex="0"
+      >
+        <li v-for="(line, index) in ledgerIntegrityDetails" :key="index">
+          {{ line }}
+        </li>
+      </ul>
+      <div class="flex justify-end">
+        <Button @click="ledgerIntegrityDetails = []">{{ t`Okay` }}</Button>
+      </div>
+    </dialog>
+
     <!-- Render target for toasts -->
     <div
       id="toast-container"
@@ -50,6 +98,8 @@ import { ModelNameEnum } from 'models/types';
 import { PRODUCT_NAME } from 'utils/brand';
 import { systemLanguageRef } from 'src/utils/refs';
 import { defineComponent, provide, ref, Ref } from 'vue';
+import Button from './components/Button.vue';
+import FeatherIcon from './components/FeatherIcon.vue';
 import WindowsTitleBar from './components/WindowsTitleBar.vue';
 import { handleErrorWithDialog } from './errorHandling';
 import { fyo } from './initFyo';
@@ -62,7 +112,7 @@ import './styles/index.css';
 import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
-import { showDialog, showToast } from './utils/interactive';
+import { showDialog } from './utils/interactive';
 import { setLanguageMap } from './utils/language';
 import { updateConfigFiles } from './utils/misc';
 import { updatePrintTemplates } from './utils/printTemplates';
@@ -71,12 +121,6 @@ import { Shortcuts } from './utils/shortcuts';
 import { routeTo } from './utils/ui';
 import { useKeys } from './utils/vueUtils';
 import { setDarkMode } from 'src/utils/theme';
-import {
-  registerInstanceToERPNext,
-  updateERPNSyncSettings,
-} from './utils/erpnextSync';
-import { ERPNextSyncSettings } from 'models/baseModels/ERPNextSyncSettings/ERPNextSyncSettings';
-import { ErrorLogEnum } from 'fyo/telemetry/types';
 
 enum Screen {
   Desk = 'Desk',
@@ -87,9 +131,11 @@ enum Screen {
 export default defineComponent({
   name: 'App',
   components: {
+    Button,
     Desk,
     SetupWizard,
     DatabaseSelector,
+    FeatherIcon,
     WindowsTitleBar,
   },
   setup() {
@@ -124,12 +170,14 @@ export default defineComponent({
       companyName: '',
       darkMode: false,
       auditCheckId: 0,
+      ledgerIntegrityDetails: [],
     } as {
       activeScreen: null | Screen;
       dbPath: string;
       companyName: string;
       darkMode: boolean | undefined;
       auditCheckId: number;
+      ledgerIntegrityDetails: string[];
     };
   },
   computed: {
@@ -273,58 +321,47 @@ export default defineComponent({
       }
       await updatePrintTemplates(fyo);
 
-      const syncSettingsDoc = (await fyo.doc.getDoc(
-        ModelNameEnum.ERPNextSyncSettings
-      )) as ERPNextSyncSettings;
-
-      const baseURL = syncSettingsDoc.baseURL;
-      const token = syncSettingsDoc.authToken;
-      const enableERPNextSync =
-        fyo.singles.AccountingSettings?.enableERPNextSync;
-
-      if (enableERPNextSync && baseURL && token) {
-        try {
-          await registerInstanceToERPNext(fyo);
-          await updateERPNSyncSettings(fyo);
-          await ipc.initScheduler(
-            `${fyo.singles.ERPNextSyncSettings?.dataSyncInterval as string}m`
-          );
-        } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : String(error);
-
-          try {
-            const existing = await fyo.db.getAll(
-              ErrorLogEnum.IntegrationErrorLog,
-              {
-                filters: {
-                  error: errorMessage,
-                },
-                limit: 1,
-              }
-            );
-
-            if (!existing.length) {
-              await fyo.doc
-                .getNewDoc(ErrorLogEnum.IntegrationErrorLog, {
-                  error: errorMessage,
-                  data: JSON.stringify({
-                    instance: fyo.singles.ERPNextSyncSettings?.deviceID,
-                    operation: 'register_instance',
-                    trigger: 'showSetupWizardOrDesk',
-                    baseURL: baseURL,
-                  }),
-                })
-                .sync();
-            }
-          } catch (logError) {
-            throw logError;
+      await this.setDesk(filePath);
+      void this.warnAboutLedgerIntegrity(filePath);
+    },
+    async warnAboutLedgerIntegrity(filePath: string): Promise<void> {
+      try {
+        const issues = await fyo.db.getLedgerIntegrityIssues();
+        if (this.dbPath !== filePath) {
+          return;
+        }
+        this.ledgerIntegrityDetails = issues.map((issue) => {
+          const referenceType = issue.referenceType ?? this.t`Unknown type`;
+          const referenceName = issue.referenceName ?? this.t`Unknown name`;
+          if (issue.kind === 'unbalanced') {
+            return this
+              .t`${referenceType} ${referenceName} has unequal ledger debits and credits.`;
           }
-          showToast({ message: 'Connection Failed', type: 'error' });
+
+          if (issue.kind === 'missing-reference') {
+            return this
+              .t`Ledger entry ${issue.entryName} refers to missing ${referenceType} ${referenceName}.`;
+          }
+
+          if (issue.kind === 'missing-entries') {
+            return this
+              .t`${referenceType} ${referenceName} is submitted but has no ledger entries.`;
+          }
+
+          return this
+            .t`Ledger entry ${issue.entryName} has an incomplete reversal for cancelled ${referenceType} ${referenceName}.`;
+        });
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn('Ledger integrity check failed', error);
+        if (this.dbPath === filePath) {
+          showToast({
+            type: 'warning',
+            message: this
+              .t`Could not check the ledger integrity of this company.`,
+          });
         }
       }
-
-      await this.setDesk(filePath);
     },
     async handleConnectionFailed(error: Error, actionSymbol: symbol) {
       await this.showDbSelector();
@@ -359,6 +396,7 @@ export default defineComponent({
       await fyo.purgeCache();
       this.activeScreen = Screen.DatabaseSelector;
       this.dbPath = '';
+      this.ledgerIntegrityDetails = [];
       this.searcher = null;
       this.companyName = '';
     },

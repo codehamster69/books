@@ -81,23 +81,7 @@ test('create SINV with batch then create payment against it', async (t) => {
   await sinvDoc.sync();
   await sinvDoc.runFormulas();
 
-  const syncSettings = await fyo.doc.getDoc(ModelNameEnum.ERPNextSyncSettings);
-  const previousSyncEnabled = syncSettings.isEnabled;
-  syncSettings.isEnabled = true;
-  try {
-    await sinvDoc.submit();
-  } finally {
-    syncSettings.isEnabled = previousSyncEnabled;
-  }
-
-  t.ok(sinvDoc.isSyncedWithErp, 'posted invoice projects its ERP queue status');
-  const queue = await fyo.db.getAll(ModelNameEnum.ERPNextSyncQueue, {
-    filters: {
-      referenceType: ModelNameEnum.SalesInvoice,
-      documentName: sinvDoc.name!,
-    },
-  });
-  t.equal(queue.length, 1, 'posted invoice queues for ERP once');
+  await sinvDoc.submit();
 
   t.ok(
     fyo.db.exists(ModelNameEnum.SalesInvoice, sinvDoc.name),

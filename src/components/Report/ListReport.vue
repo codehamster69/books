@@ -53,7 +53,7 @@
             }"
             :class="[
               r !== dataSlice.length - 1 ? 'border-b dark:border-gray-800' : '',
-              row.isGroup
+              row.isGroup || row.document
                 ? 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
                 : '',
             ]"
@@ -74,7 +74,18 @@
               "
               :class="[getCellColorClass(cell)]"
             >
-              {{ cell.value }}
+              <button
+                v-if="
+                  row.document &&
+                  report.columns[c].fieldname === 'referenceName'
+                "
+                type="button"
+                class="underline"
+                @click.stop="onRowClick(row, r)"
+              >
+                {{ cell.value }}
+              </button>
+              <template v-else>{{ cell.value }}</template>
             </div>
           </div>
         </template>
@@ -142,6 +153,7 @@
 import { Report } from 'reports/Report';
 import { isNumeric } from 'src/utils';
 import { languageDirectionKey } from 'src/utils/injectionKeys';
+import { getFormRoute, routeTo } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import Button from '../Button.vue';
 import Paginator from '../Paginator.vue';
@@ -184,6 +196,11 @@ export default defineComponent({
       this.pageEnd = end;
     },
     onRowClick(clickedRow, r) {
+      if (clickedRow.document) {
+        const { schemaName, name } = clickedRow.document;
+        return routeTo(getFormRoute(schemaName, name));
+      }
+
       if (!clickedRow.isGroup) {
         return;
       }

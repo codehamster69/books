@@ -155,36 +155,32 @@ export class LedgerPosting {
   }
 
   async _sync() {
-    await this._syncLedgerEntries();
-  }
-
-  async _syncLedgerEntries() {
+    const rows = [];
     for (const entry of this.entries) {
-      await entry.sync();
+      entry._setBaseMetaValues();
+      await entry._preSync();
+      rows.push(entry.getValidDict(false, true));
+    }
+    const names = await this.fyo.db.postLedgerEntries(
+      this.refDoc.schemaName,
+      this.refDoc.name!,
+      rows,
+      { reverse: false }
+    );
+    for (const [index, entry] of this.entries.entries()) {
+      entry.name = names[index];
+      entry._notInserted = false;
+      entry._dirty = false;
     }
   }
 
   async _syncReverse() {
-    await this._syncReverseLedgerEntries();
-  }
-
-  async _syncReverseLedgerEntries() {
-    const data = (await this.fyo.db.getAll('AccountingLedgerEntry', {
-      fields: ['name'],
-      filters: {
-        referenceType: this.refDoc.schemaName,
-        referenceName: this.refDoc.name!,
-        reverted: false,
-      },
-    })) as { name: string }[];
-
-    for (const { name } of data) {
-      const doc = (await this.fyo.doc.getDoc(
-        'AccountingLedgerEntry',
-        name
-      )) as AccountingLedgerEntry;
-      await doc.revert();
-    }
+    await this.fyo.db.postLedgerEntries(
+      this.refDoc.schemaName,
+      this.refDoc.name!,
+      [],
+      { reverse: true }
+    );
   }
 
   async _getRoundOffAccount() {

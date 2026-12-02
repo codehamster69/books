@@ -10,9 +10,13 @@ on:
       - '**.md'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   setup_and_test:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Setup node
         uses: actions/setup-node@v4
@@ -32,7 +36,7 @@ jobs:
         run: yarn test
 
   setup_and_uitest:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Setup node
         uses: actions/setup-node@v4
@@ -52,4 +56,4 @@ jobs:
         run: yarn build --nosign --nopackage
 
       - name: Run UI Tests
-        run: yarn uitest
+        run: xvfb-run --auto-servernum yarn uitest
