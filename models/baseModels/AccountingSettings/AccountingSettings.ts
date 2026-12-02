@@ -17,6 +17,7 @@ export class AccountingSettings extends Doc {
   enableDiscounting?: boolean;
   enableInventory?: boolean;
   enablePriceList?: boolean;
+  showRetailFeatures?: boolean;
   enableLead?: boolean;
   enableCouponCode?: boolean;
   enableFormCustomization?: boolean;
@@ -24,7 +25,6 @@ export class AccountingSettings extends Doc {
   enableLoyaltyProgram?: boolean;
   enablePricingRule?: boolean;
   enaenableItemEnquiry?: boolean;
-  enableERPNextSync?: boolean;
   enablePointOfSaleWithOutInventory?: boolean;
   enablePartialPayment?: boolean;
   enableitemGroup?: boolean;
@@ -62,9 +62,6 @@ export class AccountingSettings extends Doc {
     enableLead: () => {
       return !!this.enableLead;
     },
-    enableERPNextSync: () => {
-      return !!this.enableERPNextSync;
-    },
     enableInvoiceReturns: () => {
       return !!this.enableInvoiceReturns;
     },
@@ -82,10 +79,12 @@ export class AccountingSettings extends Doc {
   override hidden: HiddenMap = {
     discountAccount: () => !this.enableDiscounting,
     gstin: () => this.fyo.singles.SystemSettings?.countryCode !== 'in',
+    enableLead: () => !this.showRetailFeatures,
+    enableLoyaltyProgram: () => !this.showRetailFeatures,
+    enablePointOfSaleWithOutInventory: () => !this.showRetailFeatures,
     enablePricingRule: () =>
-      !this.fyo.singles.AccountingSettings?.enableDiscounting,
-    enableCouponCode: () =>
-      !this.fyo.singles.AccountingSettings?.enablePricingRule,
+      !this.showRetailFeatures || !this.enableDiscounting,
+    enableCouponCode: () => !this.showRetailFeatures || !this.enablePricingRule,
   };
 
   async change(ch: ChangeArg) {

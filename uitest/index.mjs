@@ -8,7 +8,12 @@ const root = path.join(dirname, '..');
 const appSourcePath = path.join(root, 'dist_electron', 'build', 'main.js');
 
 (async function run() {
-  const electronApp = await _electron.launch({ args: [appSourcePath] });
+  // Linux CI runners cannot use Chromium's setuid sandbox.
+  const args =
+    process.platform === 'linux' && process.env.CI
+      ? [appSourcePath, '--no-sandbox']
+      : [appSourcePath];
+  const electronApp = await _electron.launch({ args });
   const window = await electronApp.firstWindow();
   window.setDefaultTimeout(60_000);
 

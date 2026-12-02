@@ -76,23 +76,22 @@ export abstract class Transactional extends Doc {
       return;
     }
 
-    const ledgerEntryIds = (await this.fyo.db.getAll(
-      ModelNameEnum.AccountingLedgerEntry,
-      {
-        fields: ['name'],
-        filters: {
-          referenceType: this.schemaName,
-          referenceName: this.name!,
-        },
-      }
-    )) as { name: string }[];
+    const ledger = ModelNameEnum.AccountingLedgerEntry;
+    const ledgerEntryIds = (await this.fyo.db.getAll(ledger, {
+      fields: ['name'],
+      // Delete the linked reversals before the originals they reference.
+      orderBy: 'reverts',
+      order: 'desc',
+      filters: {
+        referenceType: this.schemaName,
+        referenceName: this.name!,
+      },
+    })) as { name: string }[];
 
     for (const { name } of ledgerEntryIds) {
-      const ledgerEntryDoc = await this.fyo.doc.getDoc(
-        ModelNameEnum.AccountingLedgerEntry,
-        name
-      );
-      await ledgerEntryDoc.delete();
+      // The voucher is already gone, so loading the entry's dynamic link fails.
+      await this.fyo.db.delete(ledger, name);
+      await this.fyo.doc.observer.trigger(`delete:${ledger}`, name);
     }
   }
 }

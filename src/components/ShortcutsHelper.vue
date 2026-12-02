@@ -50,6 +50,11 @@
 <script lang="ts">
 import { t } from 'fyo';
 import { PRODUCT_NAME } from 'utils/brand';
+import {
+  formShortcuts,
+  getDisplayKeys,
+  voucherShortcuts,
+} from 'src/utils/shortcutRegistry';
 import { ShortcutKey } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import FormHeader from './FormHeader.vue';
@@ -93,6 +98,15 @@ export default defineComponent({
         ],
       },
       {
+        label: t`Vouchers`,
+        description: t`Create a new voucher from anywhere, as in Tally`,
+        collapsed: false,
+        shortcuts: voucherShortcuts.map((voucher) => ({
+          shortcut: getDisplayKeys(voucher),
+          description: voucher.label(),
+        })),
+      },
+      {
         label: t`Entry`,
         description: t`Applicable when a entry is open in the Form view or Quick Edit view`,
         collapsed: false,
@@ -121,6 +135,15 @@ export default defineComponent({
             description: t`Toggle Linked Entries widget, not available in Quick Edit view.`,
           },
         ],
+      },
+      {
+        label: t`Forms`,
+        description: t`Applicable when editing a form`,
+        collapsed: false,
+        shortcuts: Object.values(formShortcuts).map((shortcut) => ({
+          shortcut: shortcut.displayKeys,
+          description: shortcut.label(),
+        })),
       },
       {
         label: t`List View`,

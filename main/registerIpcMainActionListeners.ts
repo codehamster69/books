@@ -5,6 +5,7 @@ import {
   app,
   dialog,
   ipcMain,
+  shell,
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import { constants } from 'fs';
@@ -13,6 +14,7 @@ import path from 'path';
 import { SelectFileOptions, SelectFileReturn } from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
+import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
 import { IPC_ACTIONS } from '../utils/messages';
@@ -28,10 +30,72 @@ import {
   setAndGetCleanedConfigFiles,
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
-import { sendAPIRequest } from './api';
 import { initScheduler } from './initSheduler';
 
 export default function registerIpcMainActionListeners(main: Main) {
+  databaseManager.canBackUpAutomatically = async (dbPath) => {
+    const folder = path.resolve(path.dirname(dbPath));
+    if (folder !== path.resolve(await getDefaultDatabaseFolder(main))) {
+      return false;
+    }
+
+    const realFolder = await fs.realpath(folder);
+    const realCompany = await fs.realpath(dbPath);
+    if (realFolder !== folder || path.dirname(realCompany) !== realFolder) {
+      return false;
+    }
+
+    const cloudRoots = [
+      process.env.OneDrive,
+      process.env.OneDriveConsumer,
+      process.env.OneDriveCommercial,
+      path.join(app.getPath('home'), 'Library', 'CloudStorage'),
+      path.join(app.getPath('home'), 'Library', 'Mobile Documents'),
+    ];
+    if (cloudRoots.some((root) => root && isInside(folder, root))) {
+      return false;
+    }
+
+    if (
+      process.platform === 'darwin' &&
+      isInside(folder, app.getPath('documents'))
+    ) {
+      const iCloudDocuments = path.join(
+        app.getPath('home'),
+        'Library',
+        'Mobile Documents',
+        'com~apple~CloudDocs',
+        'Documents'
+      );
+      if (await fs.pathExists(iCloudDocuments)) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  ipcMain.handle(IPC_ACTIONS.LIST_BACKUPS, () => databaseManager.listBackups());
+  ipcMain.handle(IPC_ACTIONS.BACK_UP_NOW, () => databaseManager.backUpNow());
+  ipcMain.handle(
+    IPC_ACTIONS.RESTORE_BACKUP,
+    async ({ sender }, name: string) => {
+      await databaseManager.restoreBackup(name);
+      setImmediate(() => {
+        if (!sender.isDestroyed()) {
+          sender.reload();
+        }
+      });
+    }
+  );
+  ipcMain.handle(IPC_ACTIONS.OPEN_BACKUP_FOLDER, async () => {
+    const error = await shell.openPath(
+      path.resolve(await databaseManager.openBackupFolder())
+    );
+    if (error) {
+      throw new Error(error);
+    }
+  });
+
   ipcMain.handle(IPC_ACTIONS.CHECK_DB_ACCESS, async (_, filePath: string) => {
     try {
       await fs.access(filePath, constants.W_OK | constants.R_OK);
@@ -45,22 +109,7 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.GET_DB_DEFAULT_PATH,
     async (_, companyName: string) => {
-      let root: string;
-      try {
-        root = app.getPath('documents');
-      } catch {
-        root = app.getPath('userData');
-      }
-
-      if (main.isDevelopment) {
-        root = 'dbs';
-      }
-
-      // Keep using the upstream folder if the user already has one.
-      let dbsPath = path.join(root, LEGACY_PRODUCT_NAME);
-      if (!(await fs.pathExists(dbsPath))) {
-        dbsPath = path.join(root, PRODUCT_NAME);
-      }
+      const dbsPath = await getDefaultDatabaseFolder(main);
 
       const backupPath = path.join(dbsPath, 'backups');
       await fs.ensureDir(backupPath);
@@ -257,16 +306,9 @@ export default function registerIpcMainActionListeners(main: Main) {
     }
   );
 
-  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async (_, interval: string) => {
-    return initScheduler(interval);
+  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async () => {
+    return initScheduler();
   });
-
-  ipcMain.handle(
-    IPC_ACTIONS.SEND_API_REQUEST,
-    async (e, endpoint: string, options: RequestInit | undefined) => {
-      return sendAPIRequest(endpoint, options);
-    }
-  );
 
   /**
    * Database Related Actions
@@ -303,6 +345,19 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_BESPOKE,
     async (_, method: string, ...args: unknown[]) => {
       return await getErrorHandledReponse(async () => {
+        if (method === 'runTallyImport') {
+          const [dbPath, masters, vouchers, options] = args as [
+            string,
+            Parameters<typeof runTallyImport>[1],
+            Parameters<typeof runTallyImport>[2],
+            Parameters<typeof runTallyImport>[3]
+          ];
+          const db = databaseManager.db;
+          if (!db || db.dbPath !== dbPath) {
+            throw new Error('The selected company database has changed');
+          }
+          return await runTallyImport(db, masters, vouchers, options);
+        }
         return await databaseManager.callBespoke(method, ...args);
       });
     }
@@ -313,4 +368,30 @@ export default function registerIpcMainActionListeners(main: Main) {
       return databaseManager.getSchemaMap();
     });
   });
+}
+
+async function getDefaultDatabaseFolder(main: Main) {
+  let root: string;
+  try {
+    root = app.getPath('documents');
+  } catch {
+    root = app.getPath('userData');
+  }
+
+  if (main.isDevelopment) {
+    root = 'dbs';
+  }
+
+  const legacy = path.join(root, LEGACY_PRODUCT_NAME);
+  return (await fs.pathExists(legacy)) ? legacy : path.join(root, PRODUCT_NAME);
+}
+
+function isInside(folder: string, root: string) {
+  const relative = path.relative(root, folder);
+  return (
+    relative === '' ||
+    (relative !== '..' &&
+      !relative.startsWith('..' + path.sep) &&
+      !path.isAbsolute(relative))
+  );
 }

@@ -23,6 +23,24 @@ type IPCRendererListener = Parameters<typeof ipcRenderer.on>[1];
 const ipc = {
   desktop: true,
 
+  listBackups(): Promise<{ name: string; date: string; size: number }[]> {
+    return ipcRenderer.invoke(IPC_ACTIONS.LIST_BACKUPS) as Promise<
+      { name: string; date: string; size: number }[]
+    >;
+  },
+
+  async backUpNow(): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.BACK_UP_NOW);
+  },
+
+  async restoreBackup(name: string): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.RESTORE_BACKUP, name);
+  },
+
+  async openBackupFolder(): Promise<void> {
+    await ipcRenderer.invoke(IPC_ACTIONS.OPEN_BACKUP_FOLDER);
+  },
+
   reloadWindow() {
     return ipcRenderer.send(IPC_MESSAGES.RELOAD_MAIN_WINDOW);
   },
@@ -82,8 +100,8 @@ const ipc = {
     )) as TemplateFile[];
   },
 
-  async initScheduler(time: string) {
-    await ipcRenderer.invoke(IPC_ACTIONS.INIT_SHEDULER, time);
+  async initScheduler() {
+    await ipcRenderer.invoke(IPC_ACTIONS.INIT_SHEDULER);
   },
 
   async selectFile(options: SelectFileOptions): Promise<SelectFileReturn> {
@@ -198,24 +216,8 @@ const ipc = {
     await ipcRenderer.invoke(IPC_ACTIONS.SEND_ERROR, body);
   },
 
-  async sendAPIRequest(endpoint: string, options: RequestInit | undefined) {
-    return (await ipcRenderer.invoke(
-      IPC_ACTIONS.SEND_API_REQUEST,
-      endpoint,
-      options
-    )) as Promise<
-      {
-        [key: string]: string | number | boolean | Date | object | object[];
-      }[]
-    >;
-  },
-
   registerMainProcessErrorListener(listener: IPCRendererListener) {
     ipcRenderer.on(IPC_CHANNELS.LOG_MAIN_PROCESS_ERROR, listener);
-  },
-
-  registerTriggerFrontendActionListener(listener: IPCRendererListener) {
-    ipcRenderer.on(IPC_CHANNELS.TRIGGER_ERPNEXT_SYNC, listener);
   },
 
   registerConsoleLogListener(listener: IPCRendererListener) {

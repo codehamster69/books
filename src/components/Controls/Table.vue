@@ -42,8 +42,11 @@
       <!-- Data Rows -->
       <div
         v-if="value"
+        ref="rows"
         class="overflow-auto custom-scroll custom-scroll-thumb1"
         :style="{ 'max-height': maxHeight }"
+        data-form-keyboard
+        @keydown="onRowsKeydown"
       >
         <TableRow
           v-for="(row, idx) of value"
@@ -106,6 +109,7 @@
 <script>
 import Row from 'src/components/Row.vue';
 import { fyo } from 'src/initFyo';
+import { getEditableFormFields, moveFormFocus } from 'src/utils/formKeyboard';
 import { nextTick } from 'vue';
 import Base from './Base.vue';
 import TableRow from './TableRow.vue';
@@ -134,7 +138,7 @@ export default {
   },
   emits: ['editrow', 'row-change'],
   data() {
-    return { maxHeight: '' };
+    return { maxHeight: '', addingRow: false };
   },
   computed: {
     height() {
@@ -172,20 +176,33 @@ export default {
 
   methods: {
     focus() {},
+    async onRowsKeydown(event) {
+      const rows = Array.from(event.currentTarget.children);
+      const target = moveFormFocus(event, rows, !this.isReadOnly);
+      if (target === 'add-row') {
+        event.target.blur();
+        await this.addRow();
+      }
+    },
     async addRow() {
-      await this.doc.append(this.df.fieldname);
-      await nextTick();
-      this.scrollToRow(this.value.length - 1);
-      this.triggerChange(this.value);
-      this.$nextTick(() => {
-        const rows = this.$refs['table-row'];
-        if (rows && rows.length > 0) {
-          const lastRow = rows[rows.length - 1];
-          if (lastRow.focusFirstInput) {
-            lastRow.focusFirstInput();
-          }
+      if (this.isReadOnly || this.addingRow) {
+        return;
+      }
+
+      this.addingRow = true;
+      try {
+        await this.doc.append(this.df.fieldname);
+        await nextTick();
+        this.triggerChange(this.value);
+        await nextTick();
+        const row = this.$refs.rows?.lastElementChild;
+        if (row) {
+          row.scrollIntoView({ block: 'nearest' });
+          getEditableFormFields(row)[0]?.focus();
         }
-      });
+      } finally {
+        this.addingRow = false;
+      }
     },
     removeRow(row) {
       this.doc.remove(this.df.fieldname, row.idx).then((s) => {
@@ -194,11 +211,6 @@ export default {
         }
         this.triggerChange(this.value);
       });
-    },
-
-    scrollToRow(index) {
-      const row = this.$refs['table-row'][index];
-      row && row.$el.scrollIntoView({ block: 'nearest' });
     },
 
     setMaxHeight() {
