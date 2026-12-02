@@ -260,6 +260,14 @@ const ipc = {
         ...args
       )) as BackendResponse;
     },
+
+    async auth(method: string, ...args: unknown[]) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.DB_AUTH,
+        method,
+        ...args
+      )) as BackendResponse;
+    },
   },
 
   store: {

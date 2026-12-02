@@ -1,7 +1,7 @@
 import BetterSQLite3 from 'better-sqlite3';
 import { randomUUID } from 'crypto';
 import fs from 'fs-extra';
-import { DatabaseError } from 'fyo/utils/errors';
+import { DatabaseError, ForbiddenError } from 'fyo/utils/errors';
 import path from 'path';
 import { DatabaseDemuxBase, DatabaseMethod } from 'utils/db/types';
 import { getMapFromList } from 'utils/index';
@@ -9,15 +9,28 @@ import { Version } from 'utils/version';
 import { getSchemas } from '../../schemas';
 import { databaseMethodSet, unlinkIfExists } from '../helpers';
 import patches from '../patches';
-import { canAppendAuditLog } from './auditLog';
+import { canAppendAuditLog, setAuditUser } from './auditLog';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
 import { runPatches } from './runPatch';
 import { BespokeFunction, Patch, RawCustomField } from './types';
+import {
+  addUser,
+  authenticate,
+  checkWrite,
+  countUsers,
+  createUserTable,
+  listUsers,
+  setPassword,
+  updateUser,
+  UserSession,
+} from './users';
 
 export class DatabaseManager extends DatabaseDemuxBase {
   db?: DatabaseCore;
   rawCustomFields: RawCustomField[] = [];
+  #hasUsers = false;
+  #session?: UserSession;
 
   get #isInitialized(): boolean {
     return this.db !== undefined && this.db.knex !== undefined;
@@ -37,9 +50,11 @@ export class DatabaseManager extends DatabaseDemuxBase {
   }
 
   async connectToDatabase(dbPath: string, countryCode?: string) {
+    this.#signOut();
     countryCode = await this._connect(dbPath, countryCode);
     try {
       await this.#migrate();
+      await this.#initUsers();
     } catch (error) {
       await this.db?.close();
       delete this.db;
@@ -159,10 +174,123 @@ export class DatabaseManager extends DatabaseDemuxBase {
     };
   }
 
+  async #initUsers() {
+    const knex = this.db!.knex!;
+    await createUserTable(knex);
+    this.#hasUsers = (await countUsers(knex)) > 0;
+    this.db!.writeGuard = (context) => {
+      if (!this.#hasUsers) {
+        return;
+      }
+      if (!this.#session) {
+        throw new ForbiddenError('Sign in to change the books.');
+      }
+      checkWrite(this.#session.role, context);
+    };
+  }
+
+  #signOut() {
+    this.#session = undefined;
+    setAuditUser();
+  }
+
+  #assertSignedIn(method: string) {
+    if (this.#hasUsers && !this.#session && method !== 'close') {
+      throw new ForbiddenError('Sign in to open this company.');
+    }
+  }
+
+  #assertAdmin() {
+    if (this.#hasUsers && this.#session?.role !== 'Admin') {
+      throw new ForbiddenError('Only an Admin can manage users.');
+    }
+  }
+
+  /**
+   * Sign-in and user management. Every other call is refused while the
+   * company has users and nobody is signed in, and writes are checked against
+   * the signed-in user's role in DatabaseCore's write path.
+   */
+  async callAuth(method: string, ...args: unknown[]): Promise<unknown> {
+    if (!this.#isInitialized) {
+      throw new DatabaseError('No company is open.');
+    }
+    const knex = this.db!.knex!;
+
+    switch (method) {
+      case 'status':
+        return { hasUsers: this.#hasUsers, user: this.#session ?? null };
+      case 'login': {
+        this.#session = await authenticate(knex, args[0], args[1]);
+        setAuditUser(this.#session.username);
+        return this.#session;
+      }
+      case 'logout':
+        this.#signOut();
+        return null;
+      case 'changePassword': {
+        if (!this.#session) {
+          throw new ForbiddenError('Sign in first.');
+        }
+        await authenticate(knex, this.#session.username, args[0]);
+        await setPassword(knex, this.#session.username, args[1]);
+        return null;
+      }
+      case 'listUsers':
+        this.#assertAdmin();
+        return await listUsers(knex);
+      case 'addUser': {
+        this.#assertAdmin();
+        const values = (args[0] ?? {}) as Parameters<typeof addUser>[1];
+        if (!this.#hasUsers && values.role !== 'Admin') {
+          throw new ForbiddenError('The first user must be an Admin.');
+        }
+        const user = await addUser(knex, values);
+        if (!this.#hasUsers) {
+          // The first Admin is signed in, so the company stays open.
+          this.#hasUsers = true;
+          this.#session = {
+            username: user.username,
+            displayName: user.displayName,
+            role: user.role,
+          };
+          setAuditUser(user.username);
+        }
+        return user;
+      }
+      case 'updateUser': {
+        this.#assertAdmin();
+        const user = await updateUser(
+          knex,
+          args[0],
+          (args[1] ?? {}) as Parameters<typeof updateUser>[2]
+        );
+        if (user.username === this.#session?.username) {
+          this.#session = user.active
+            ? {
+                username: user.username,
+                displayName: user.displayName,
+                role: user.role,
+              }
+            : undefined;
+        }
+        return user;
+      }
+      case 'resetPassword':
+        this.#assertAdmin();
+        await setPassword(knex, args[0], args[1]);
+        return null;
+      default:
+        throw new DatabaseError(`invalid auth function ${method}`);
+    }
+  }
+
   async call(method: DatabaseMethod, ...args: unknown[]) {
     if (!this.#isInitialized) {
       return;
     }
+
+    this.#assertSignedIn(method);
 
     if (!databaseMethodSet.has(method)) {
       return;
@@ -172,6 +300,8 @@ export class DatabaseManager extends DatabaseDemuxBase {
     const response = await this.db[method](...args);
     if (method === 'close') {
       delete this.db;
+      this.#signOut();
+      this.#hasUsers = false;
     }
 
     return response;
@@ -182,6 +312,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
       return;
     }
 
+    this.#assertSignedIn(method);
     if (!BespokeQueries.hasOwnProperty(method)) {
       throw new DatabaseError(`invalid bespoke db function ${method}`);
     }

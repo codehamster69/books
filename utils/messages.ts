@@ -41,6 +41,7 @@ export enum IPC_ACTIONS {
   DB_CONNECT = 'db-connect',
   DB_CALL = 'db-call',
   DB_BESPOKE = 'db-bespoke',
+  DB_AUTH = 'db-auth',
   DB_SCHEMA = 'db-schema',
 }
 

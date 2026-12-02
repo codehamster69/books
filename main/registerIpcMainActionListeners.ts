@@ -304,6 +304,15 @@ export default function registerIpcMainActionListeners(main: Main) {
     }
   );
 
+  ipcMain.handle(
+    IPC_ACTIONS.DB_AUTH,
+    async (_, method: string, ...args: unknown[]) => {
+      return await getErrorHandledReponse(async () => {
+        return await databaseManager.callAuth(method, ...args);
+      });
+    }
+  );
+
   ipcMain.handle(IPC_ACTIONS.DB_SCHEMA, async () => {
     return await getErrorHandledReponse(() => {
       return databaseManager.getSchemaMap();
