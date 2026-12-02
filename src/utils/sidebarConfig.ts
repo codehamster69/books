@@ -55,6 +55,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr3b',
           route: '/report/GSTR3B',
         },
+        {
+          label: t`GSTR-2B Reconciliation`,
+          name: 'gstr2b-reconciliation',
+          route: '/gstr-2b-reconciliation',
+        },
       ],
     },
   ];

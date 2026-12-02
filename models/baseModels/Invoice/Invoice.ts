@@ -719,6 +719,9 @@ export abstract class Invoice extends Transactional {
 
     const docData = this.getValidDict(true, true);
     docData.pricingRuleDetail = [];
+    // The supplier's credit note has its own number and date.
+    delete docData.billNo;
+    delete docData.billDate;
     const docItems = docData.items as DocValueMap[];
 
     if (!docItems) {

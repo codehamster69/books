@@ -1,6 +1,7 @@
 import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
+import Gstr2bReconciliation from 'src/pages/Gstr2bReconciliation.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
 import ImportFromTally from 'src/pages/ImportFromTally.vue';
 import ImportWizard from 'src/pages/ImportWizard.vue';
@@ -108,6 +109,11 @@ const routes: RouteRecordRaw[] = [
     path: '/import-wizard',
     name: 'Import Wizard',
     component: ImportWizard,
+  },
+  {
+    path: '/gstr-2b-reconciliation',
+    name: 'GSTR-2B Reconciliation',
+    component: Gstr2bReconciliation,
   },
   {
     path: '/import-from-tally',
