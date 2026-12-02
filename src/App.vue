@@ -359,6 +359,11 @@ export default defineComponent({
               .t`Ledger entry ${issue.entryName} refers to missing ${referenceType} ${referenceName}.`;
           }
 
+          if (issue.kind === 'missing-entries') {
+            return this
+              .t`${referenceType} ${referenceName} is submitted but has no ledger entries.`;
+          }
+
           return this
             .t`Ledger entry ${issue.entryName} has an incomplete reversal for cancelled ${referenceType} ${referenceName}.`;
         });

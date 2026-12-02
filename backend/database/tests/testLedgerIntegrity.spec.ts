@@ -1,6 +1,11 @@
+import { Fyo } from 'fyo';
+import { DummyAuthDemux } from 'fyo/tests/helpers';
+import { ModelNameEnum } from 'models/types';
 import { getSchemas } from 'schemas';
 import test from 'tape';
+import { closeTestFyo, setupTestFyo } from 'tests/helpers';
 import DatabaseCore from '../core';
+import { DatabaseManager } from '../manager';
 import { getLedgerIntegrityIssues } from '../ledgerIntegrity';
 
 test('ledger integrity reports exact imbalances, missing documents and incomplete reversals', async (t) => {
@@ -12,6 +17,13 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
     await db.migrate();
     const knex = db.knex!;
     await knex.raw('PRAGMA foreign_keys=OFF');
+
+    // Vouchers are inserted before their entries; the missing-entries kind is
+    // covered by its own test below.
+    const issues = async (scale?: number) =>
+      (await getLedgerIntegrityIssues(db, scale)).filter(
+        (issue) => issue.kind !== 'missing-entries'
+      );
 
     const date = '2024-01-01';
     const meta = {
@@ -82,7 +94,7 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
       entry('reversed', '0.4', '0', true, reversedCredit.name),
     ]);
     t.deepEqual(
-      await getLedgerIntegrityIssues(db),
+      await issues(),
       [],
       'balanced and reversed references are clean'
     );
@@ -102,7 +114,7 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
       ),
     ]);
 
-    const initialIssues = await getLedgerIntegrityIssues(db);
+    const initialIssues = await issues();
     t.deepEqual(
       initialIssues,
       [
@@ -171,7 +183,7 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
     ]);
 
     t.deepEqual(
-      await getLedgerIntegrityIssues(db),
+      await issues(),
       [
         {
           kind: 'missing-reference',
@@ -217,9 +229,8 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
       entry('balanced', '0.000000000001', '0')
     );
     t.equal(
-      (await getLedgerIntegrityIssues(db, 12)).find(
-        (issue) => issue.referenceName === 'balanced'
-      )?.kind,
+      (await issues(12)).find((issue) => issue.referenceName === 'balanced')
+        ?.kind,
       'unbalanced',
       'checks the selected company scale'
     );
@@ -227,3 +238,117 @@ test('ledger integrity reports exact imbalances, missing documents and incomplet
     await db.close();
   }
 });
+
+let manager: DatabaseManager;
+const fyo = new Fyo({
+  DatabaseDemux: class extends DatabaseManager {
+    constructor() {
+      super();
+      manager = this;
+    }
+  },
+  AuthDemux: DummyAuthDemux,
+  isTest: true,
+  isElectron: false,
+});
+setupTestFyo(fyo, __filename);
+
+test('ledger integrity reports submitted vouchers that have no ledger entries', async (t) => {
+  await fyo.doc
+    .getNewDoc(ModelNameEnum.Item, {
+      name: 'Pen',
+      rate: 100,
+      unit: 'Unit',
+      for: 'Both',
+    })
+    .sync();
+  await fyo.doc.getNewDoc(ModelNameEnum.Party, { name: 'John' }).sync();
+
+  const invoice = async (rate: number, submit = true) => {
+    const doc = fyo.doc.getNewDoc(ModelNameEnum.SalesInvoice, {
+      account: 'Debtors',
+      party: 'John',
+      items: [{ item: 'Pen', rate, quantity: 1 }],
+    });
+    await doc.sync();
+    if (submit) {
+      await doc.submit();
+    }
+    return doc.name!;
+  };
+  const journalEntry = async (amount: number) => {
+    const doc = fyo.doc.getNewDoc(ModelNameEnum.JournalEntry, {
+      entryType: 'Journal Entry',
+      accounts: [
+        { account: 'Cash', debit: amount },
+        { account: 'Sales', credit: amount },
+      ],
+    });
+    await doc.sync();
+    await doc.submit();
+    return doc.name!;
+  };
+
+  const normal = await invoice(100);
+  const stripped = await invoice(100);
+  const cancelled = await invoice(100);
+  const zeroTotal = await invoice(0);
+  const draft = await invoice(100, false);
+  const emptyJournal = await journalEntry(0);
+  const strippedJournal = await journalEntry(5);
+
+  const db = manager.db!;
+  const knex = db.knex!;
+  const ledgerRows = (referenceName: string) =>
+    knex('AccountingLedgerEntry').where({ referenceName });
+  t.ok((await ledgerRows(zeroTotal)).length > 0, 'zero invoice still posts');
+  t.equal(
+    (await ledgerRows(emptyJournal)).length,
+    0,
+    'zero journal posts none'
+  );
+
+  const cancelledDoc = await fyo.doc.getDoc(
+    ModelNameEnum.SalesInvoice,
+    cancelled
+  );
+  await cancelledDoc.cancel();
+  await knex.raw('PRAGMA foreign_keys=OFF');
+  await knex('AccountingLedgerEntry')
+    .whereIn('referenceName', [stripped, cancelled, strippedJournal])
+    .delete();
+
+  const missing = (await getLedgerIntegrityIssues(db)).filter(
+    (issue) => issue.kind === 'missing-entries'
+  );
+  t.deepEqual(
+    missing,
+    [
+      {
+        kind: 'missing-entries',
+        referenceType: 'JournalEntry',
+        referenceName: strippedJournal,
+        entryName: null,
+      },
+      {
+        kind: 'missing-entries',
+        referenceType: 'SalesInvoice',
+        referenceName: stripped,
+        entryName: null,
+      },
+    ],
+    'reports only the submitted voucher whose entries were deleted'
+  );
+  const reported = missing.map((issue) => issue.referenceName);
+  for (const [name, why] of [
+    [normal, 'normal submitted invoice'],
+    [cancelled, 'cancelled invoice'],
+    [draft, 'draft invoice'],
+    [zeroTotal, 'zero-total invoice'],
+    [emptyJournal, 'all-zero journal entry'],
+  ]) {
+    t.notOk(reported.includes(name), `${why} is not reported`);
+  }
+});
+
+closeTestFyo(fyo, __filename);

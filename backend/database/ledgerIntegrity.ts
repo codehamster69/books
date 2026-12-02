@@ -1,12 +1,35 @@
-import { DEFAULT_MONEY_SCALE, sqlExactSum } from 'utils/exactMoney';
+import { ModelNameEnum } from 'models/types';
+import {
+  DEFAULT_MONEY_SCALE,
+  sqlExactSum,
+  sqlMoneyParts,
+} from 'utils/exactMoney';
 import type DatabaseCore from './core';
 
 export interface LedgerIntegrityIssue {
-  kind: 'unbalanced' | 'missing-reference' | 'unreversed-cancellation';
+  kind:
+    | 'unbalanced'
+    | 'missing-reference'
+    | 'unreversed-cancellation'
+    | 'missing-entries';
   referenceType: string | null;
   referenceName: string | null;
   entryName: string | null;
 }
+
+// Doctypes whose getPosting() writes ledger rows on submit. Invoices, payments
+// and stock transfers write rows even when every amount is zero, so a missing
+// voucher is always a problem. A journal entry skips zero lines, so one with
+// only zero lines legitimately has no rows. SalesQuote and StockMovement do
+// not post.
+const POSTING_DOCTYPES = [
+  ModelNameEnum.SalesInvoice,
+  ModelNameEnum.PurchaseInvoice,
+  ModelNameEnum.Payment,
+  ModelNameEnum.JournalEntry,
+  ModelNameEnum.Shipment,
+  ModelNameEnum.PurchaseReceipt,
+];
 
 export function getLedgerIntegrityIssues(
   db: DatabaseCore,
@@ -39,6 +62,36 @@ export function getLedgerIntegrityIssues(
       )
     )
     .join(', ');
+
+  const postingTypes = POSTING_DOCTYPES.filter(
+    (name) => db.schemaMap[name]?.isSubmittable
+  );
+  const hasNonZeroLine = (() => {
+    const debit = sqlMoneyParts('line.debit', scale);
+    const credit = sqlMoneyParts('line.credit', scale);
+    return `AND EXISTS (
+          SELECT 1 FROM JournalEntryAccount AS line
+          WHERE line.parent = voucher.name AND (
+            ${debit.whole} <> 0 OR ${debit.frac} <> 0 OR
+            ${credit.whole} <> 0 OR ${credit.frac} <> 0
+          )
+        )`;
+  })();
+  // One NOT EXISTS probe per posting doctype, in the same statement.
+  const unposted = postingTypes
+    .map(
+      (name) => `
+    UNION ALL
+    SELECT 'missing-entries', ? AS referenceType, voucher.name, NULL
+    FROM ?? AS voucher
+    WHERE voucher.submitted = 1 AND coalesce(voucher.cancelled, 0) = 0
+      ${name === ModelNameEnum.JournalEntry ? hasNonZeroLine : ''}
+      AND NOT EXISTS (
+        SELECT 1 FROM AccountingLedgerEntry AS posted
+        WHERE posted.referenceType = ? AND posted.referenceName = voucher.name
+      )`
+    )
+    .join('');
 
   return db.knex!.raw<LedgerIntegrityIssue[]>(
     `WITH reference_totals AS (
@@ -77,7 +130,11 @@ export function getLedgerIntegrityIssues(
           AND reversal.referenceName = entry.referenceName
           AND reversal.reverts = entry.name AND reversal.reverted <> 0
       ))
+    ${unposted}
     ORDER BY referenceType, referenceName, kind, entryName`,
-    referenceTypes.flatMap((name) => [name, name])
+    [
+      ...referenceTypes.flatMap((name) => [name, name]),
+      ...postingTypes.flatMap((name) => [name, name, name]),
+    ]
   );
 }
