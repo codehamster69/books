@@ -27,6 +27,11 @@ export const languageCodeMap: Record<string, string> = {
   Turkish: 'tr',
 };
 
+// Shown in the language selector instead of the English name (value is unchanged)
+export const languageLabelMap: Record<string, string> = {
+  Hindi: 'हिन्दी (Hindi)',
+};
+
 export async function setLanguageMap(
   initLanguage?: string,
   dontReload = false
