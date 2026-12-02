@@ -14,6 +14,12 @@ import CustomizeForm from 'src/pages/CustomizeForm/CustomizeForm.vue';
 import POS from 'src/pages/POS/POS.vue';
 import type { HistoryState } from 'vue-router';
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
+import { fyo } from './initFyo';
+import {
+  canOpenPointOfSale,
+  isRetailSchema,
+  showRetailFeatures,
+} from './utils/retailFeatures';
 import { historyState } from './utils/refs';
 
 const routes: RouteRecordRaw[] = [
@@ -140,6 +146,24 @@ const routes: RouteRecordRaw[] = [
 ];
 
 const router = createRouter({ routes, history: createWebHistory() });
+
+router.beforeEach((to) => {
+  if (to.name === 'Point of Sale' && !canOpenPointOfSale(fyo)) {
+    return '/';
+  }
+
+  if (showRetailFeatures(fyo)) {
+    return;
+  }
+
+  if (isRetailSchema(to.params.schemaName)) {
+    return '/';
+  }
+
+  if (isRetailSchema(to.query.schemaName) || isRetailSchema(to.query.tab)) {
+    return { path: to.path, hash: to.hash };
+  }
+});
 
 router.afterEach(({ fullPath }) => {
   const state = history.state as HistoryState;

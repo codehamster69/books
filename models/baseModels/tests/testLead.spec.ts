@@ -7,6 +7,10 @@ import { Party } from '../Party/Party';
 const fyo = getTestFyo();
 setupTestFyo(fyo, __filename);
 
+test('enable retail features', async () => {
+  await fyo.singles.AccountingSettings?.set('showRetailFeatures', true);
+});
+
 const leadData = {
   name: 'name2',
   status: 'Open',

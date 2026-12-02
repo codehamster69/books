@@ -130,7 +130,6 @@ export default defineComponent({
         ModelNameEnum.InventorySettings,
         ModelNameEnum.Defaults,
         ModelNameEnum.POSSettings,
-        ModelNameEnum.ERPNextSyncSettings,
         ModelNameEnum.PrintSettings,
         ModelNameEnum.SystemSettings,
       ].some((s) => this.fyo.singles[s]?.canSave);
@@ -150,7 +149,6 @@ export default defineComponent({
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,
         [ModelNameEnum.Defaults]: this.t`Defaults`,
         [ModelNameEnum.POSSettings]: this.t`POS Settings`,
-        [ModelNameEnum.ERPNextSyncSettings]: this.t`ERPNext Sync`,
         [ModelNameEnum.SystemSettings]: this.t`System`,
       };
     },
@@ -158,15 +156,14 @@ export default defineComponent({
       const enableInventory =
         !!this.fyo.singles.AccountingSettings?.enableInventory;
       const enablePOS = !!this.fyo.singles.InventorySettings?.enablePointOfSale;
-      const enableERPNextSync =
-        !!this.fyo.singles.AccountingSettings?.enableERPNextSync;
+      const showRetailFeatures =
+        !!this.fyo.singles.AccountingSettings?.showRetailFeatures;
 
       return [
         ModelNameEnum.AccountingSettings,
         ModelNameEnum.InventorySettings,
         ModelNameEnum.Defaults,
         ModelNameEnum.POSSettings,
-        ModelNameEnum.ERPNextSyncSettings,
         ModelNameEnum.PrintSettings,
         ModelNameEnum.SystemSettings,
       ]
@@ -175,11 +172,10 @@ export default defineComponent({
             return false;
           }
 
-          if (s === ModelNameEnum.POSSettings && !enablePOS) {
-            return false;
-          }
-
-          if (s === ModelNameEnum.ERPNextSyncSettings && !enableERPNextSync) {
+          if (
+            s === ModelNameEnum.POSSettings &&
+            (!showRetailFeatures || !enablePOS)
+          ) {
             return false;
           }
 
@@ -212,7 +208,10 @@ export default defineComponent({
   },
   activated(): void {
     const tab = this.$route.query.tab;
-    if (typeof tab === 'string' && this.tabLabels[tab]) {
+    if (
+      typeof tab === 'string' &&
+      this.schemas.some(({ name }) => name === tab)
+    ) {
       this.activeTab = tab;
     }
 

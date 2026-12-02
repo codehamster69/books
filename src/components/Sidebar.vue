@@ -217,6 +217,10 @@
 import { reportIssue } from 'src/errorHandling';
 import { fyo } from 'src/initFyo';
 import { languageDirectionKey, shortcutsKey } from 'src/utils/injectionKeys';
+import {
+  canOpenPointOfSale,
+  showRetailFeatures,
+} from 'src/utils/retailFeatures';
 import { getSidebarConfig } from 'src/utils/sidebarConfig';
 import { SidebarConfig, SidebarItem, SidebarRoot } from 'src/utils/types';
 import { routeTo, toggleSidebar } from 'src/utils/ui';
@@ -228,6 +232,10 @@ import Modal from './Modal.vue';
 import ShortcutsHelper from './ShortcutsHelper.vue';
 
 const COMPONENT_NAME = 'Sidebar';
+const RETAIL_SETTINGS_EVENTS = [
+  'sync:AccountingSettings',
+  'sync:InventorySettings',
+];
 
 export default defineComponent({
   components: {
@@ -249,12 +257,16 @@ export default defineComponent({
     return {
       companyName: '',
       groups: [],
+      retailVisible: false,
+      posVisible: false,
       viewShortcuts: false,
       activeGroup: null,
       showDevMode: false,
     } as {
       companyName: string;
       groups: SidebarConfig;
+      retailVisible: boolean;
+      posVisible: boolean;
       viewShortcuts: boolean;
       activeGroup: null | SidebarRoot;
       showDevMode: boolean;
@@ -268,7 +280,12 @@ export default defineComponent({
   async mounted() {
     const { companyName } = await fyo.doc.getDoc('AccountingSettings');
     this.companyName = companyName as string;
-    this.groups = await getSidebarConfig();
+    this.groups = getSidebarConfig();
+    this.retailVisible = showRetailFeatures(fyo);
+    this.posVisible = canOpenPointOfSale(fyo);
+    for (const event of RETAIL_SETTINGS_EVENTS) {
+      fyo.doc.observer.on(event, this.updateRetailVisibility);
+    }
 
     this.setActiveGroup();
     router.afterEach(() => {
@@ -285,6 +302,9 @@ export default defineComponent({
     this.showDevMode = this.fyo.store.isDevelopment;
   },
   unmounted() {
+    for (const event of RETAIL_SETTINGS_EVENTS) {
+      fyo.doc.observer.off(event, this.updateRetailVisibility);
+    }
     this.shortcuts?.delete(COMPONENT_NAME);
   },
   methods: {
@@ -293,6 +313,22 @@ export default defineComponent({
     toggleSidebar,
     openDocumentation() {
       ipc.openLink(DOCS_URL);
+    },
+    updateRetailVisibility() {
+      const retailVisible = showRetailFeatures(fyo);
+      const posVisible = canOpenPointOfSale(fyo);
+      if (
+        this.retailVisible === retailVisible &&
+        this.posVisible === posVisible
+      ) {
+        return;
+      }
+
+      this.retailVisible = retailVisible;
+      this.posVisible = posVisible;
+      this.groups = getSidebarConfig();
+      this.activeGroup = null;
+      this.setActiveGroup();
     },
     setActiveGroup() {
       const { fullPath } = this.$router.currentRoute.value;

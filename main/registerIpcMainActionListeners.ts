@@ -28,7 +28,6 @@ import {
   setAndGetCleanedConfigFiles,
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
-import { sendAPIRequest } from './api';
 import { initScheduler } from './initSheduler';
 
 export default function registerIpcMainActionListeners(main: Main) {
@@ -253,16 +252,9 @@ export default function registerIpcMainActionListeners(main: Main) {
     }
   );
 
-  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async (_, interval: string) => {
-    return initScheduler(interval);
+  ipcMain.handle(IPC_ACTIONS.INIT_SHEDULER, async () => {
+    return initScheduler();
   });
-
-  ipcMain.handle(
-    IPC_ACTIONS.SEND_API_REQUEST,
-    async (e, endpoint: string, options: RequestInit | undefined) => {
-      return sendAPIRequest(endpoint, options);
-    }
-  );
 
   /**
    * Database Related Actions

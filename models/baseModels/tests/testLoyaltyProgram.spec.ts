@@ -9,6 +9,10 @@ import { CollectionRulesItems } from '../CollectionRulesItems/CollectionRulesIte
 const fyo = getTestFyo();
 setupTestFyo(fyo, __filename);
 
+test('enable retail features', async () => {
+  await fyo.singles.AccountingSettings?.set('showRetailFeatures', true);
+});
+
 const accountData = {
   name: 'Loyalty Point Redemption',
   rootType: 'Liability',
