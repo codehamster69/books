@@ -14,6 +14,7 @@ import {
   TargetField,
 } from 'schemas/types';
 import { generateCSV, parseCSV } from 'utils/csvParser';
+import { parseXLSX } from 'utils/xlsx';
 import { getValueMapFromList } from 'utils/index';
 
 export type TemplateField = Field & TemplateFieldProps;
@@ -127,6 +128,20 @@ export class Importer {
     try {
       const parsed = parseCSV(data);
       this.selectParsed(parsed);
+    } catch {
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Same as `selectFile` but for the bytes of an .xlsx file, only the first
+   * sheet is read.
+   */
+  async selectXLSX(data: Uint8Array | ArrayBuffer): Promise<boolean> {
+    try {
+      this.selectParsed(await parseXLSX(data));
     } catch {
       return false;
     }
