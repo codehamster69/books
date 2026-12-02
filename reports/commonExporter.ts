@@ -130,15 +130,20 @@ function getJsonData(report: Report): string {
   return JSON.stringify(exportObject);
 }
 
-export function getCsvData(report: Report): string {
-  const csvMatrix = convertReportToCSVMatrix(report);
+export function getCsvData(
+  report: Report,
+  reportData = report.reportData
+): string {
+  const csvMatrix = convertReportToCSVMatrix(report, reportData);
   return generateCSV(csvMatrix);
 }
 
-function convertReportToCSVMatrix(report: Report): unknown[][] {
+function convertReportToCSVMatrix(
+  report: Report,
+  reportData: Report['reportData']
+): unknown[][] {
   const displayPrecision =
     (report.fyo.singles.SystemSettings?.displayPrecision as number) ?? 2;
-  const reportData = report.reportData;
   const columns = report.columns;
 
   const csvdata: unknown[][] = [];

@@ -1,55 +1,17 @@
 import { Action } from 'fyo/model/types';
 import { Verb } from 'fyo/telemetry/types';
 import { DateTime } from 'luxon';
+import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
+import { Money } from 'pesa';
 import { codeStateMap } from 'regional/in';
 import { ExportExtention } from 'reports/types';
-import { showDialog } from 'src/utils/interactive';
 import { invertMap } from 'utils';
 import { getCsvData, saveExportData } from '../commonExporter';
 import { BaseGSTR } from './BaseGSTR';
-import { TransferTypeEnum } from './types';
-import { getSavePath } from 'src/utils/ui';
+import { GSTRRow, TransferTypeEnum } from './types';
 
-const GST = {
-  'GST-0': 0,
-  'GST-0.25': 0.25,
-  'GST-3': 3,
-  'GST-5': 5,
-  'GST-6': 6,
-  'GST-12': 12,
-  'GST-18': 18,
-  'GST-28': 28,
-  'IGST-0': 0,
-  'IGST-0.25': 0.25,
-  'IGST-3': 3,
-  'IGST-5': 5,
-  'IGST-6': 6,
-  'IGST-12': 12,
-  'IGST-18': 18,
-  'IGST-28': 28,
-} as Record<string, number>;
-
-const CSGST = {
-  'GST-0': 0,
-  'GST-0.25': 0.125,
-  'GST-3': 1.5,
-  'GST-5': 2.5,
-  'GST-6': 3,
-  'GST-12': 6,
-  'GST-18': 9,
-  'GST-28': 14,
-} as Record<string, number>;
-
-const IGST = {
-  'IGST-0.25': 0.25,
-  'IGST-3': 3,
-  'IGST-5': 5,
-  'IGST-6': 6,
-  'IGST-12': 12,
-  'IGST-18': 18,
-  'IGST-28': 28,
-} as Record<string, number>;
+const stateCodeMap = invertMap(codeStateMap);
 
 interface GSTData {
   version: string;
@@ -81,7 +43,7 @@ interface B2BItmRecord {
   itm_det: {
     txval: number;
     rt: number;
-    csamt: number;
+    csamt: 0;
     camt: number;
     samt: number;
     iamt: number;
@@ -141,6 +103,7 @@ async function exportReport(extention: ExportExtention, report: BaseGSTR) {
     return;
   }
 
+  const { getSavePath } = await import('src/utils/ui');
   const { filePath, canceled } = await getSavePath(
     report.reportName,
     extention
@@ -153,7 +116,7 @@ async function exportReport(extention: ExportExtention, report: BaseGSTR) {
   let data = '';
 
   if (extention === 'csv') {
-    data = getCsvData(report);
+    data = await getGstrCsvData(report);
   } else if (extention === 'json') {
     data = await getGstrJsonData(report);
   }
@@ -175,6 +138,7 @@ async function getCanExport(report: BaseGSTR) {
     return true;
   }
 
+  const { showDialog } = await import('src/utils/interactive');
   await showDialog({
     title: report.fyo.t`Cannot Export`,
     detail: report.fyo.t`Please set GSTIN in General Settings.`,
@@ -204,79 +168,174 @@ export async function getGstrJsonData(report: BaseGSTR): Promise<string> {
   } else if (transferType === TransferTypeEnum.B2CL) {
     gstData.b2cl = await generateB2clData(report);
   } else if (transferType === TransferTypeEnum.B2CS) {
-    gstData.b2cs = generateB2csData(report);
+    gstData.b2cs = generateB2csData(await getRowsByTaxRate(report));
   }
 
   return JSON.stringify(gstData);
 }
 
+const gstAccounts = ['CGST', 'SGST', 'IGST'] as const;
+type GstAccount = typeof gstAccounts[number];
+type RateGroup = Record<GstAccount, Money> & { taxable: Money; rate: number };
+
+// Allocate the recorded total by weight. Cumulative shares keep the rounding
+// remainder in the last contributing group, including when exempt lines follow.
+function allocateTotal(
+  total: Money,
+  weights: Money[],
+  invoiceName: string
+): Money[] {
+  const zero = total.sub(total);
+  const sum = weights.reduce((sum, weight) => sum.add(weight), zero);
+  if (sum.eq(total)) {
+    return weights;
+  }
+  if (total.isZero()) {
+    return weights.map(() => zero);
+  }
+  if (sum.isZero()) {
+    throw new Error(
+      `Cannot allocate ${total.toString()} on invoice ${invoiceName}: the matching line amounts sum to zero.`
+    );
+  }
+
+  let weightSoFar = zero;
+  let allocated = zero;
+  return weights.map((weight) => {
+    weightSoFar = weightSoFar.add(weight);
+    const cumulative = weightSoFar.eq(sum)
+      ? total
+      : total.mul(weightSoFar).div(sum).clip();
+    const share = cumulative.sub(allocated);
+    allocated = cumulative;
+    return share;
+  });
+}
+
+async function getInvoiceItems(
+  report: BaseGSTR,
+  invoiceName: string
+): Promise<B2BItmRecord[]> {
+  const invoice = (await report.fyo.doc.getDoc(
+    report.schemaName,
+    invoiceName
+  )) as Invoice;
+  const zero = report.fyo.pesa(0);
+  const byRate = new Map<number, RateGroup>();
+  for (const item of invoice.items ?? []) {
+    const rates = { CGST: 0, SGST: 0, IGST: 0 };
+    if (item.tax) {
+      const tax = await invoice.getTax(item.tax);
+      for (const { account, rate } of (tax.details ?? []) as TaxDetail[]) {
+        if (account === 'CGST' || account === 'SGST' || account === 'IGST') {
+          rates[account] += rate;
+        }
+      }
+    }
+
+    const rate = rates.CGST + rates.SGST + rates.IGST;
+    const group = byRate.get(rate) ?? {
+      rate,
+      taxable: zero,
+      CGST: zero,
+      SGST: zero,
+      IGST: zero,
+    };
+    const amount = invoice.getItemTaxableAmount(item);
+    group.taxable = group.taxable.add(amount);
+    for (const account of gstAccounts) {
+      group[account] = group[account].add(amount.percent(rates[account]));
+    }
+    byRate.set(rate, group);
+  }
+
+  const groups = Array.from(byRate.values());
+  const bases = groups.map((group) => group.taxable);
+  const discount = invoice.discountAfterTax
+    ? zero
+    : invoice.getInvoiceDiscountAmount();
+  const discounts = allocateTotal(
+    invoice.isReturn ? discount.abs().neg() : discount,
+    bases,
+    invoiceName
+  );
+
+  // Use the invoice currency for both the taxable values and the posted tax
+  // totals. The latter can differ from tax calculated on the discounted base.
+  for (const account of gstAccounts) {
+    const posted = (invoice.taxes ?? []).reduce(
+      (sum, tax) =>
+        tax.account === account ? sum.add(tax.amount ?? zero) : sum,
+      zero
+    );
+    const amounts = allocateTotal(
+      posted,
+      groups.map((group) => group[account]),
+      invoiceName
+    );
+    groups.forEach((group, index) => {
+      group[account] = amounts[index];
+    });
+  }
+
+  return groups.map((group, index) => ({
+    num: index + 1,
+    itm_det: {
+      rt: group.rate,
+      txval: group.taxable.sub(discounts[index]).float,
+      camt: group.CGST.float,
+      samt: group.SGST.float,
+      iamt: group.IGST.float,
+      csamt: 0,
+    },
+  }));
+}
+
+export async function getGstrCsvData(report: BaseGSTR) {
+  const rows = await getRowsByTaxRate(report);
+  return getCsvData(report, report.getReportDataFromGSTRRows(rows));
+}
+
+async function getRowsByTaxRate(report: BaseGSTR) {
+  // A mixed invoice can contain nil-rated lines even if its summary rate is positive.
+  const nilRated = report.transferType === TransferTypeEnum.NR;
+  const invoiceRows = nilRated
+    ? await report.getGstrRows()
+    : report.gstrRows ?? [];
+  const rows: GSTRRow[] = [];
+  for (const row of invoiceRows) {
+    const items = await getInvoiceItems(report, row.invNo);
+    if (!items.length) {
+      rows.push(row);
+      continue;
+    }
+    for (const { itm_det } of items) {
+      rows.push({
+        ...row,
+        rate: itm_det.rt,
+        taxVal: itm_det.txval,
+        igstAmt: itm_det.iamt,
+        cgstAmt: itm_det.camt,
+        sgstAmt: itm_det.samt,
+      });
+    }
+  }
+  return nilRated ? report.filterGstrRows(rows) : rows;
+}
+
 async function generateB2bData(report: BaseGSTR): Promise<B2BCustomer[]> {
-  const fyo = report.fyo;
   const b2b: B2BCustomer[] = [];
-
-  const schemaName =
-    report.gstrType === 'GSTR-1'
-      ? ModelNameEnum.SalesInvoiceItem
-      : ModelNameEnum.PurchaseInvoiceItem;
-
-  const parentSchemaName =
-    report.gstrType === 'GSTR-1'
-      ? ModelNameEnum.SalesInvoice
-      : ModelNameEnum.PurchaseInvoice;
 
   for (const row of report.gstrRows ?? []) {
     const invRecord: B2BInvRecord = {
       inum: row.invNo,
       idt: DateTime.fromJSDate(row.invDate).toFormat('dd-MM-yyyy'),
       val: row.invAmt,
-      pos: row.gstin && row.gstin.substring(0, 2),
+      pos: stateCodeMap[row.place],
       rchrg: row.reverseCharge,
       inv_typ: 'R',
-      itms: [],
+      itms: await getInvoiceItems(report, row.invNo),
     };
-
-    const exchangeRate = (
-      await fyo.db.getAllRaw(parentSchemaName, {
-        fields: ['exchangeRate'],
-        filters: { name: invRecord.inum },
-      })
-    )[0].exchangeRate as number;
-
-    const items = await fyo.db.getAllRaw(schemaName, {
-      fields: ['amount', 'tax', 'hsnCode'],
-      filters: { parent: invRecord.inum },
-    });
-
-    items.forEach((item) => {
-      const hsnCode = item.hsnCode as number;
-      const tax = item.tax as string;
-      const baseAmount = fyo
-        .pesa((item.amount as string) ?? 0)
-        .mul(exchangeRate);
-
-      const itemRecord: B2BItmRecord = {
-        num: hsnCode,
-        itm_det: {
-          txval: baseAmount.float,
-          rt: GST[tax],
-          csamt: 0,
-          camt: fyo
-            .pesa(CSGST[tax] ?? 0)
-            .mul(baseAmount)
-            .div(100).float,
-          samt: fyo
-            .pesa(CSGST[tax] ?? 0)
-            .mul(baseAmount)
-            .div(100).float,
-          iamt: fyo
-            .pesa(IGST[tax] ?? 0)
-            .mul(baseAmount)
-            .div(100).float,
-        },
-      };
-
-      invRecord.itms.push(itemRecord);
-    });
 
     const customerRecord = b2b.find((b) => b.ctin === row.gstin);
     const customer = {
@@ -298,62 +357,19 @@ async function generateB2bData(report: BaseGSTR): Promise<B2BCustomer[]> {
 async function generateB2clData(
   report: BaseGSTR
 ): Promise<B2CLStateInvoiceRecord[]> {
-  const fyo = report.fyo;
   const b2cl: B2CLStateInvoiceRecord[] = [];
-  const stateCodeMap = invertMap(codeStateMap);
-
-  const schemaName =
-    report.gstrType === 'GSTR-1'
-      ? ModelNameEnum.SalesInvoiceItem
-      : ModelNameEnum.PurchaseInvoiceItem;
-
-  const parentSchemaName =
-    report.gstrType === 'GSTR-1'
-      ? ModelNameEnum.SalesInvoice
-      : ModelNameEnum.PurchaseInvoice;
 
   for (const row of report.gstrRows ?? []) {
+    const items = await getInvoiceItems(report, row.invNo);
     const invRecord: B2CLInvRecord = {
       inum: row.invNo,
       idt: DateTime.fromJSDate(row.invDate).toFormat('dd-MM-yyyy'),
       val: row.invAmt,
-      itms: [],
+      itms: items.map(({ num, itm_det: { txval, rt, iamt, csamt } }) => ({
+        num,
+        itm_det: { txval, rt, iamt, csamt },
+      })),
     };
-
-    const exchangeRate = (
-      await fyo.db.getAllRaw(parentSchemaName, {
-        fields: ['exchangeRate'],
-        filters: { name: invRecord.inum },
-      })
-    )[0].exchangeRate as number;
-
-    const items = await fyo.db.getAllRaw(schemaName, {
-      fields: ['amount', 'tax', 'hsnCode'],
-      filters: { parent: invRecord.inum },
-    });
-
-    items.forEach((item) => {
-      const hsnCode = item.hsnCode as number;
-      const tax = item.tax as string;
-      const baseAmount = fyo
-        .pesa((item.amount as string) ?? 0)
-        .mul(exchangeRate);
-
-      const itemRecord: B2CLItmRecord = {
-        num: hsnCode,
-        itm_det: {
-          txval: baseAmount.float,
-          rt: GST[tax] ?? 0,
-          csamt: 0,
-          iamt: fyo
-            .pesa(row.rate ?? 0)
-            .mul(baseAmount)
-            .div(100).float,
-        },
-      };
-
-      invRecord.itms.push(itemRecord);
-    });
 
     const stateRecord = b2cl.find((b) => b.pos === stateCodeMap[row.place]);
     const stateInvoiceRecord: B2CLStateInvoiceRecord = {
@@ -372,20 +388,19 @@ async function generateB2clData(
   return b2cl;
 }
 
-function generateB2csData(report: BaseGSTR): B2CSInvRecord[] {
-  const stateCodeMap = invertMap(codeStateMap);
+function generateB2csData(rows: GSTRRow[]): B2CSInvRecord[] {
   const b2cs: B2CSInvRecord[] = [];
 
-  for (const row of report.gstrRows ?? []) {
+  for (const row of rows) {
     const invRecord: B2CSInvRecord = {
       sply_ty: row.inState ? 'INTRA' : 'INTER',
       pos: stateCodeMap[row.place],
       typ: 'OE',
       txval: row.taxVal,
       rt: row.rate,
-      iamt: !row.inState ? (row.taxVal * row.rate) / 100 : 0,
-      camt: row.inState ? row.cgstAmt ?? 0 : 0,
-      samt: row.inState ? row.sgstAmt ?? 0 : 0,
+      iamt: row.igstAmt ?? 0,
+      camt: row.cgstAmt ?? 0,
+      samt: row.sgstAmt ?? 0,
       csamt: 0,
     };
 
