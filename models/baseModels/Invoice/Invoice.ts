@@ -89,6 +89,7 @@ export abstract class Invoice extends Transactional {
   account?: string;
   currency?: string;
   priceList?: string;
+  costCenter?: string;
   netTotal?: Money;
   grandTotal?: Money;
   baseGrandTotal?: Money;
@@ -1400,6 +1401,9 @@ export abstract class Invoice extends Transactional {
   }
 
   hidden: HiddenMap = {
+    costCenter: () =>
+      !this.fyo.singles.AccountingSettings?.enableCostCenters &&
+      !this.costCenter,
     makeAutoPayment: () => {
       if (this.submitted) {
         return true;

@@ -1,6 +1,10 @@
 import { BatchExpiry } from './BatchExpiry/BatchExpiry';
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
 import { BankReconciliation } from './BankReconciliation/BankReconciliation';
+import {
+  BudgetVsActual,
+  CostCenterSummary,
+} from './CostCenter/CostCenterReports';
 import { DayBook } from './DayBook/DayBook';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
@@ -28,6 +32,8 @@ export const reports = {
   ProfitAndLoss,
   BalanceSheet,
   TrialBalance,
+  CostCenterSummary,
+  BudgetVsActual,
   OutstandingReceivables,
   OutstandingPayables,
   BankReconciliation,
