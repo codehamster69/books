@@ -3,5 +3,7 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
 [vars]
-# Prices in paise. Placeholders: set the real plans before going live.
-PLANS = '[{"name":"Standard (1 year)","amount":100,"months":12}]'
+# Prices in paise, matching what Razorpay charges exactly.
+# Launch price (Rohan, 2026-12-03): Rs 5,999 a year per business + 18% GST
+# = Rs 7,078.82. Set the Payment Page amount to exactly Rs 7,078.82.
+PLANS = '[{"name":"Ledra (1 year)","amount":707882,"months":12}]'
