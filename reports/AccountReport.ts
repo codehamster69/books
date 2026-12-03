@@ -350,7 +350,9 @@ export abstract class AccountReport extends LedgerReport {
       });
     }
 
-    return dateRanges.sort((b, a) => b.toDate.toMillis() - a.toDate.toMillis());
+    // Newest first, the same order as the columns. Rows read cells in this
+    // order, so it must not change after the ranges are set.
+    return dateRanges.sort((a, b) => b.toDate.toMillis() - a.toDate.toMillis());
   }
 
   async _getFromAndToDates() {
@@ -485,20 +487,22 @@ export abstract class AccountReport extends LedgerReport {
       },
     ] as ColumnField[];
 
-    const dateColumns = this._dateRanges!.sort(
-      (a, b) => b.toDate.toMillis() - a.toDate.toMillis()
-    ).map((d) => {
-      const toDate = d.toDate.minus({ days: 1 });
-      const label = this.fyo.format(toDate.toJSDate(), 'Date');
+    // Sort a copy: sorting _dateRanges in place would reorder the cells of
+    // rows built afterwards, and remap the SQL bucket indices.
+    const dateColumns = [...this._dateRanges!]
+      .sort((a, b) => b.toDate.toMillis() - a.toDate.toMillis())
+      .map((d) => {
+        const toDate = d.toDate.minus({ days: 1 });
+        const label = this.fyo.format(toDate.toJSDate(), 'Date');
 
-      return {
-        label,
-        fieldtype: 'Data',
-        fieldname: 'toDate',
-        align: 'right',
-        width: ACC_BAL_WIDTH,
-      } as ColumnField;
-    });
+        return {
+          label,
+          fieldtype: 'Data',
+          fieldname: 'toDate',
+          align: 'right',
+          width: ACC_BAL_WIDTH,
+        } as ColumnField;
+      });
 
     return [columns, dateColumns].flat();
   }

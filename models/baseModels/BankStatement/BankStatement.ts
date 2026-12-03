@@ -2,7 +2,7 @@ import { t } from 'fyo';
 import { Doc } from 'fyo/model/doc';
 import { FiltersMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
-import { matchStatement } from 'importers/bank/matchStatement';
+import { matchStatement } from '../../../importers/bank/matchStatement';
 import type { StatementLine } from 'importers/bank/parseStatement';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
