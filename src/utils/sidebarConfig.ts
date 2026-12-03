@@ -107,6 +107,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-summary',
           route: '/report/StockSummary',
         },
+        {
+          label: t`Batch Expiry`,
+          name: 'batch-expiry',
+          route: '/report/BatchExpiry',
+          hidden: () => !fyo.singles.InventorySettings?.enableBatches,
+        },
       ],
     },
   ];

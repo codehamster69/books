@@ -1173,6 +1173,34 @@ export abstract class Invoice extends Transactional {
       },
       dependsOn: ['party'],
     },
+    priceList: {
+      // The party's own price list, when it is enabled and meant for this
+      // side (sales or purchase). Choosing a party switches to its list; a
+      // list picked by hand afterwards is kept.
+      formula: async (fieldname) => {
+        const partyChanged = fieldname === 'party';
+        if (!this.party || (this.priceList && !partyChanged)) {
+          return this.priceList;
+        }
+
+        const name = (await this.fyo.getValue(
+          ModelNameEnum.Party,
+          this.party,
+          'priceList'
+        )) as string | undefined;
+        if (!name) {
+          return this.priceList;
+        }
+
+        const [list] = (await this.fyo.db.getAllRaw(ModelNameEnum.PriceList, {
+          fields: ['isEnabled', 'isSales', 'isPurchase'],
+          filters: { name },
+        })) as { isEnabled: number; isSales: number; isPurchase: number }[];
+        const fits = this.isSales ? list?.isSales : list?.isPurchase;
+        return list?.isEnabled && fits ? name : this.priceList;
+      },
+      dependsOn: ['party'],
+    },
     exchangeRate: {
       formula: async () => {
         if (

@@ -13,6 +13,7 @@ import { TransferItem } from './TransferItem';
 import type { SerialNumberStatus } from './types';
 import BatchSeries from 'fyo/models/BatchSeries';
 import SerialNumberSeries from 'fyo/models/SerialNumberSeries';
+import { validateBatchExpiry } from './batchExpiry';
 
 export async function validateBatch(
   doc: StockMovement | StockTransfer | Invoice
@@ -52,6 +53,8 @@ export async function validateBatch(
   for (const row of doc.items ?? []) {
     await validateItemRowBatch(row);
   }
+
+  await validateBatchExpiry(doc);
 }
 
 async function validateItemRowBatch(
