@@ -2,6 +2,7 @@
  * Utils to do UI stuff such as opening dialogs, toasts, etc.
  * Basically anything that may directly or indirectly import a Vue file.
  */
+import { can } from 'src/utils/session';
 import { t } from 'fyo';
 import { PRODUCT_NAME } from 'utils/brand';
 import type { Doc } from 'fyo/model/doc';
@@ -224,11 +225,12 @@ export function getActionsForDoc(doc?: Doc): Action[] {
   if (!doc) return [];
 
   const actions: Action[] = [
-    ...getActions(doc),
-    getDuplicateAction(doc),
-    getNewAction(doc),
-    getDeleteAction(doc),
-    getCancelAction(doc),
+    ...(can('create', doc.schemaName) ? getActions(doc) : []),
+    ...(can('create', doc.schemaName)
+      ? [getDuplicateAction(doc), getNewAction(doc)]
+      : []),
+    ...(can('delete', doc.schemaName) ? [getDeleteAction(doc)] : []),
+    ...(can('cancel') ? [getCancelAction(doc)] : []),
   ];
 
   if (doc?.schemaName === 'Party') {

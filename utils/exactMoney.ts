@@ -20,6 +20,54 @@
 
 export const DEFAULT_MONEY_SCALE = 11;
 
+export type ExactDecimal = { units: bigint; scale: number };
+
+/** Read legacy SQLite money, including the exponent form of numeric values. */
+export function decimalFromText(text: string | null): ExactDecimal {
+  if (!text?.trim()) {
+    return { units: 0n, scale: 0 };
+  }
+
+  const parts = /^([+-]?)(\d*)(?:\.(\d*))?(?:e([+-]?\d+))?$/i.exec(text.trim());
+  const [, sign, whole, fraction = '', exponent] = parts ?? [];
+  const shift = Number(exponent ?? '0');
+  if (
+    (!whole && !fraction) ||
+    !Number.isInteger(shift) ||
+    Math.abs(shift) > 400
+  ) {
+    throw new Error('Invalid accounting ledger amount');
+  }
+
+  // SQLite renders values such as 1e-11 as 1.0e-11. The extra zero in
+  // the mantissa does not indicate an extra decimal place in the ledger.
+  const fractionDigits =
+    exponent === undefined ? fraction : fraction.replace(/0+$/, '');
+  const scale = fractionDigits.length - shift;
+  const units = BigInt(`${sign}${whole || '0'}${fractionDigits}`);
+  return scale < 0
+    ? { units: units * 10n ** BigInt(-scale), scale: 0 }
+    : { units, scale };
+}
+
+export function addDecimals(
+  left: ExactDecimal,
+  right: ExactDecimal
+): ExactDecimal {
+  const scale = Math.max(left.scale, right.scale);
+  return {
+    units:
+      left.units * 10n ** BigInt(scale - left.scale) +
+      right.units * 10n ** BigInt(scale - right.scale),
+    scale,
+  };
+}
+
+export function decimalToText(value: ExactDecimal, minScale: number): string {
+  const scale = Math.max(value.scale, minScale);
+  return formatUnits(value.units * 10n ** BigInt(scale - value.scale), scale);
+}
+
 /** Exact sum, as returned by SQL: value = whole + frac / 10^scale */
 export interface ExactSumParts {
   whole: number | bigint | string | null;
@@ -196,6 +244,10 @@ export function unitsToDecimal(
   scale: number = DEFAULT_MONEY_SCALE
 ): string {
   assertScale(scale);
+  return formatUnits(units, scale);
+}
+
+function formatUnits(units: bigint, scale: number): string {
   const negative = units < 0n;
   const digits = (negative ? -units : units)
     .toString()

@@ -163,6 +163,13 @@
       "section": "Outstanding"
     },
     {
+      "fieldname": "settledAmount",
+      "label": "Settled Against Invoice",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Outstanding"
+    },
+    {
       "abstract": true,
       "fieldname": "stockNotTransferred",
       "section": "Outstanding"
