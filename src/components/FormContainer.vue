@@ -31,6 +31,7 @@
           overflow-auto
           bg-white
           dark:bg-gray-890
+          window-no-drag
         "
         :class="
           useFullWidth
