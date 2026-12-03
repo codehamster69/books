@@ -40,6 +40,11 @@ export class Payment extends Transactional {
   writeoff?: Money;
   paymentType?: PaymentType;
   paymentMethod?: string;
+  /**
+   * Set on entries that settle tax withheld on a bill (TDS). They always
+   * settle part of the bill, whatever the partial payment setting.
+   */
+  isWithholding = false;
   referenceType?: ModelNameEnum.SalesInvoice | ModelNameEnum.PurchaseInvoice;
   for?: PaymentFor[];
   _accountsMap?: AccountTypeMap;
@@ -501,7 +506,10 @@ export class Payment extends Transactional {
     await super.beforeSync();
 
     for (const row of this.for ?? []) {
-      if (!this.fyo.singles.AccountingSettings?.enablePartialPayment) {
+      if (
+        !this.isWithholding &&
+        !this.fyo.singles.AccountingSettings?.enablePartialPayment
+      ) {
         const amount = (this.writeoff as Money).isZero()
           ? (this.amount as Money)
           : (this.amountPaid as Money);

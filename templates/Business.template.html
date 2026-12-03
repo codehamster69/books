@@ -51,6 +51,21 @@
           <p v-if="doc.links.party.gstin">GSTIN: {{ doc.links.party.gstin }}</p>
         </div>
       </section>
+
+      <!-- E-invoice (IRN and signed QR from the portal) -->
+      <section class="mt-4 flex" v-if="doc.eInvoice">
+        <h3 class="w-1/3 font-semibold">E-invoice</h3>
+        <div class="w-2/3 text-gray-800 flex gap-4 items-start">
+          <div class="text-sm break-all">
+            <p>IRN: {{ doc.eInvoice.irn }}</p>
+            <p v-if="doc.eInvoice.ackNo">
+              Ack No: {{ doc.eInvoice.ackNo }} {{ doc.eInvoice.ackDate }}
+            </p>
+            <p v-if="doc.eInvoice.ewbNo">E-way bill: {{ doc.eInvoice.ewbNo }}</p>
+          </div>
+          <img v-if="doc.eInvoice.qr" class="w-32 h-32" :src="doc.eInvoice.qr" />
+        </div>
+      </section>
     </div>
   </header>
 

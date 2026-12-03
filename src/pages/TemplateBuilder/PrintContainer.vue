@@ -3,7 +3,7 @@
     ref="scaledContainer"
     :scale="Math.max(scale, 0.1)"
     :width="width"
-    :height="height"
+    :height="height * Math.max(copies.length, 1)"
     :show-overflow="true"
     class="mx-auto shadow-lg border"
   >
@@ -12,13 +12,40 @@
       :propagate="false"
       @error-captured="handleErrorCaptured"
     >
-      <!-- Template -->
-      <component
-        :is="templateComponent"
-        class="flex-1 bg-white"
-        :doc="values.doc"
-        :print="values.print"
-      />
+      <!-- Template, once per printed copy (Original, Duplicate, ...) -->
+      <div
+        v-for="(label, idx) in copies.length ? copies : ['']"
+        :key="idx"
+        :style="{
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          minHeight: `${height}cm`,
+          breakAfter: idx < copies.length - 1 ? 'page' : 'auto',
+          pageBreakAfter: idx < copies.length - 1 ? 'always' : 'auto',
+        }"
+      >
+        <p
+          v-if="label"
+          :style="{
+            position: 'absolute',
+            top: '0.25cm',
+            right: '0.8cm',
+            fontSize: '10px',
+            fontWeight: 600,
+            color: '#444',
+            zIndex: 1,
+          }"
+        >
+          {{ label }}
+        </p>
+        <component
+          :is="templateComponent"
+          class="flex-1 bg-white"
+          :doc="values.doc"
+          :print="values.print"
+        />
+      </div>
     </ErrorBoundary>
 
     <!-- Compilation Error -->
@@ -86,6 +113,8 @@ export default defineComponent({
     scale: { type: Number, default: 0.65 },
     width: { type: Number, default: 21 },
     height: { type: Number, default: 29.7 },
+    /** One label per printed copy; [''] prints a single unlabelled copy. */
+    copies: { type: Array as PropType<string[]>, default: () => [''] },
     values: {
       type: Object as PropType<PrintValues>,
       required: true,

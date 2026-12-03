@@ -29,6 +29,8 @@ export enum IPC_ACTIONS {
   CHECK_FOR_UPDATES = 'check-for-updates',
   CHECK_DB_ACCESS = 'check-db-access',
   SELECT_FILE = 'select-file',
+  LIST_DOWNLOADS = 'list-downloads',
+  READ_DOWNLOAD = 'read-download',
   GET_CREDS = 'get-creds',
   GET_DB_LIST = 'get-db-list',
   GET_TEMPLATES = 'get-templates',

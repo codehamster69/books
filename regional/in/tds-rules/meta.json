@@ -1,0 +1,5 @@
+{
+  "lastReviewed": null,
+  "actChangeDate": "2026-04-01",
+  "note": "TDS sections, rates and thresholds. NOT YET VERIFIED against the official text of the Income-tax Act, 2025 (Section 393) or the Income-tax Rules, 2026: the official sites refused automated reads, so the values came from two secondary sources (easevalue.com and pardeepjha.com, read 2026-12-03) that agree on every entry used here. Payment codes come from one source only. A CA should check each entry and then set lastReviewed. Bills dated before actChangeDate show the 1961 Act section (oldSection), later ones the 2025 Act section (newSection)."
+}
