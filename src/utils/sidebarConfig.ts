@@ -40,7 +40,7 @@ function getTdsSidebar(): SidebarRoot[] {
 
   return [
     {
-      label: t`TDS`,
+      label: t`TDS / TCS`,
       name: 'tds',
       icon: 'percentage',
       route: '/report/TdsDeductions',
@@ -60,6 +60,11 @@ function getTdsSidebar(): SidebarRoot[] {
           label: t`TDS Return (Form 140)`,
           name: 'tds-return',
           route: '/tds-return',
+        },
+        {
+          label: t`TCS Collections`,
+          name: 'tcs-collections',
+          route: '/report/TcsCollections',
         },
       ],
     },

@@ -154,6 +154,14 @@ export async function getPrintTemplatePropValues(
       formattedTotalDiscount(doc);
   }
   (values.doc as PrintTemplateData).showHSN = showHSN(doc);
+  // TCS collected on the bill (India), as its own line above the total.
+  const tcs = doc.get('tcsAmount') as Money | undefined;
+  (values.doc as PrintTemplateData).tcsCollected =
+    tcs && !tcs.isZero() ? fyo.format(tcs, ModelNameEnum.Currency) : '';
+  (values.doc as PrintTemplateData).tcsLabel =
+    tcs && !tcs.isZero()
+      ? fyo.t`TCS @ ${Number(doc.get('tcsRate') ?? 0)}%`
+      : '';
   if (doc.schemaName === ModelNameEnum.SalesInvoice && doc.name) {
     (values.doc as PrintTemplateData).eInvoice = await getEInvoicePrintValues(
       fyo,
@@ -277,7 +285,10 @@ async function setGstBillValues(
     ['Branch', printSettings.bankBranch],
   ]
     .filter(([, value]) => !!value)
-    .map(([label, value]) => ({ label: label as string, value: value as string }));
+    .map(([label, value]) => ({
+      label: label as string,
+      value: value as string,
+    }));
   printValues.bankLines = bankLines;
 
   printValues.upiQr = '';
@@ -425,6 +436,8 @@ export function getPrintTemplatePropHints(schemaName: string, fyo: Fyo) {
   if (schemaName?.endsWith('Invoice')) {
     (hints.doc as PrintTemplateData).totalDiscount = fyo.t`Total Discount`;
     (hints.doc as PrintTemplateData).showHSN = fyo.t`Show HSN`;
+    (hints.doc as PrintTemplateData).tcsCollected = fyo.t`TCS Collected`;
+    (hints.doc as PrintTemplateData).tcsLabel = fyo.t`TCS Label`;
   }
 
   return hints;

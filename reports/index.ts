@@ -16,6 +16,7 @@ import {
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
+import { TcsCollections } from './TcsCollections/TcsCollections';
 import { TdsDeductions } from './TdsDeductions/TdsDeductions';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -36,6 +37,7 @@ export const reports = {
   GSTR3B,
   GstCheck,
   TdsDeductions,
+  TcsCollections,
   StockLedger,
   StockBalance,
   StockSummary,
