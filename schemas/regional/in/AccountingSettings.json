@@ -7,6 +7,14 @@
       "fieldtype": "Data",
       "placeholder": "27AAAAA0000A1Z5",
       "section": "Default"
+    },
+    {
+      "fieldname": "tdsAccount",
+      "label": "TDS Payable Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "default": "TDS",
+      "section": "Default"
     }
   ],
   "quickEditFields": [
