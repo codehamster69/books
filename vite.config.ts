@@ -1,6 +1,7 @@
 import vue from '@vitejs/plugin-vue';
 import path from 'path';
 import { defineConfig } from 'vite';
+import { assistAssets } from './build/scripts/assistAssets.mjs';
 
 /**
  * This vite config file is used only for dev mode, i.e.
@@ -21,7 +22,7 @@ export default () => {
   return defineConfig({
     server: { host, port, strictPort: true },
     root: path.resolve(__dirname, './src'),
-    plugins: [vue()],
+    plugins: [vue(), assistAssets(__dirname)],
     resolve: {
       alias: {
         vue: 'vue/dist/vue.esm-bundler.js',

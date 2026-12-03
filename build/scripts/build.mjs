@@ -5,6 +5,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as vite from 'vite';
+import { assistAssets } from './assistAssets.mjs';
 import { getMainProcessCommonConfig } from './helpers.mjs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
@@ -67,7 +68,7 @@ async function buildRendererProcessSource() {
   await vite.build({
     root: path.join(root, 'src'),
     build: { outDir, sourcemap: true },
-    plugins: [vue()],
+    plugins: [vue(), assistAssets(root)],
     resolve: {
       alias: {
         vue: 'vue/dist/vue.esm-bundler.js',
