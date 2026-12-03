@@ -140,6 +140,11 @@ const routes: RouteRecordRaw[] = [
     component: EDocumentsExport,
   },
   {
+    path: '/forex-revaluation',
+    name: 'Forex Revaluation',
+    component: () => import('src/pages/ForexRevaluation.vue'),
+  },
+  {
     path: '/tds-return',
     name: 'TDS Return (Form 140)',
     component: () => import('src/pages/Form140Export.vue'),
