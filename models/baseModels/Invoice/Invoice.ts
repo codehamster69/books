@@ -37,6 +37,7 @@ import { validateBatch } from 'models/inventory/helpers';
 import { validateAgainstOrder } from '../Order/fulfilment';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { getDueDate } from 'utils/credit';
 import { FieldTypeEnum, Schema } from 'schemas/types';
 import { getIsNullOrUndef, joinMapLists, safeParseFloat } from 'utils';
 import { Defaults } from '../Defaults/Defaults';
@@ -235,6 +236,16 @@ export abstract class Invoice extends Transactional {
       !this.fyo.singles?.AccountingSettings?.discountAccount
     ) {
       throw new ValidationError(this.fyo.t`Discount Account is not set.`);
+    }
+    if (
+      !this.isQuote &&
+      this.dueDate &&
+      this.date &&
+      getDueDate(this.dueDate as Date, 0) < getDueDate(this.date as Date, 0)
+    ) {
+      throw new ValidationError(
+        this.fyo.t`Due Date cannot be before the bill date.`
+      );
     }
     await validateBatch(this);
     await validateAgainstOrder(this);
@@ -1157,6 +1168,21 @@ export abstract class Invoice extends Transactional {
   }
 
   formulas: FormulaMap = {
+    dueDate: {
+      formula: async () => {
+        if (this.isQuote || this.isReturn || !this.party || !this.date) {
+          return null;
+        }
+
+        const creditDays = (await this.fyo.getValue(
+          ModelNameEnum.Party,
+          this.party,
+          'creditDays'
+        )) as number | undefined;
+        return getDueDate(this.date as Date, creditDays ?? 0);
+      },
+      dependsOn: ['party', 'date'],
+    },
     account: {
       formula: async () => {
         return (await this.fyo.getValue(
@@ -1389,6 +1415,7 @@ export abstract class Invoice extends Transactional {
   }
 
   hidden: HiddenMap = {
+    dueDate: () => this.isQuote || this.isReturn,
     makeAutoPayment: () => {
       if (this.submitted) {
         return true;
