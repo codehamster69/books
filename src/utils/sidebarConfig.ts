@@ -193,6 +193,16 @@ function getReportSidebar() {
         route: '/report/TrialBalance',
       },
       {
+        label: t`Cash Flow`,
+        name: 'cash-flow',
+        route: '/report/CashFlow',
+      },
+      {
+        label: t`Ratio Analysis`,
+        name: 'ratio-analysis',
+        route: '/report/RatioAnalysis',
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',

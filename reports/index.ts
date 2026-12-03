@@ -15,6 +15,8 @@ import {
   PendingPurchaseOrders,
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
+import { CashFlow } from './CashFlow/CashFlow';
+import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -27,6 +29,8 @@ export const reports = {
   ProfitAndLoss,
   BalanceSheet,
   TrialBalance,
+  CashFlow,
+  RatioAnalysis,
   OutstandingReceivables,
   OutstandingPayables,
   BankReconciliation,
