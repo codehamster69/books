@@ -34,6 +34,7 @@ import {
 } from 'models/helpers';
 import { StockTransfer } from 'models/inventory/StockTransfer';
 import { validateBatch } from 'models/inventory/helpers';
+import { validateAgainstOrder } from '../Order/fulfilment';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { FieldTypeEnum, Schema } from 'schemas/types';
@@ -102,6 +103,7 @@ export abstract class Invoice extends Transactional {
   stockNotTransferred?: number;
   loyaltyProgram?: string;
   backReference?: string;
+  order?: string;
   submitted?: boolean;
   cancelled?: boolean;
   makeAutoPayment?: boolean;
@@ -115,12 +117,22 @@ export abstract class Invoice extends Transactional {
 
   get isSales() {
     return (
-      this.schemaName === 'SalesInvoice' || this.schemaName == 'SalesQuote'
+      this.schemaName === 'SalesInvoice' ||
+      this.schemaName === 'SalesQuote' ||
+      this.schemaName === 'SalesOrder'
     );
   }
 
+  /**
+   * Quotes and orders share the invoice form but never post to the ledger,
+   * take payments or move stock.
+   */
   get isQuote() {
-    return this.schemaName == 'SalesQuote';
+    return (
+      this.schemaName === 'SalesQuote' ||
+      this.schemaName === 'SalesOrder' ||
+      this.schemaName === 'PurchaseOrder'
+    );
   }
 
   get enableDiscounting() {
@@ -223,6 +235,7 @@ export abstract class Invoice extends Transactional {
       throw new ValidationError(this.fyo.t`Discount Account is not set.`);
     }
     await validateBatch(this);
+    await validateAgainstOrder(this);
     await this._validatePricingRule();
   }
 
@@ -1530,6 +1543,7 @@ export abstract class Invoice extends Transactional {
       terms,
       numberSeries,
       backReference: this.name,
+      order: this.order,
       returnAgainst: linkedEntries ? linkedEntries.Shipment![0] : '',
     };
 
@@ -1612,6 +1626,7 @@ export abstract class Invoice extends Transactional {
         batch,
         description,
         hsnCode,
+        orderItem: row.orderItem,
       });
     }
 

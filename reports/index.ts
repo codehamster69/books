@@ -8,6 +8,10 @@ import {
   OutstandingPayables,
   OutstandingReceivables,
 } from './Outstanding/Outstanding';
+import {
+  PendingPurchaseOrders,
+  PendingSalesOrders,
+} from './PendingOrders/PendingOrders';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -28,4 +32,6 @@ export const reports = {
   StockLedger,
   StockBalance,
   StockSummary,
+  PendingSalesOrders,
+  PendingPurchaseOrders,
 } as const;

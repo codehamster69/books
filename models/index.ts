@@ -30,6 +30,12 @@ import { SalesInvoice } from './baseModels/SalesInvoice/SalesInvoice';
 import { SalesInvoiceItem } from './baseModels/SalesInvoiceItem/SalesInvoiceItem';
 import { SalesQuote } from './baseModels/SalesQuote/SalesQuote';
 import { SalesQuoteItem } from './baseModels/SalesQuoteItem/SalesQuoteItem';
+import {
+  PurchaseOrder,
+  PurchaseOrderItem,
+  SalesOrder,
+  SalesOrderItem,
+} from './baseModels/Order/Order';
 import { SetupWizard } from './baseModels/SetupWizard/SetupWizard';
 import { ItemGroup } from './baseModels/ItemGroup/ItemGroup';
 import { Tax } from './baseModels/Tax/Tax';
@@ -89,6 +95,10 @@ export const models = {
   AppliedCouponCodes,
   SalesQuote,
   SalesQuoteItem,
+  SalesOrder,
+  SalesOrderItem,
+  PurchaseOrder,
+  PurchaseOrderItem,
   SerialNumber,
   SetupWizard,
   PrintTemplate,

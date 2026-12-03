@@ -164,6 +164,16 @@ function getReportSidebar() {
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
       },
+      {
+        label: t`Pending Sales Orders`,
+        name: 'pending-sales-orders',
+        route: '/report/PendingSalesOrders',
+      },
+      {
+        label: t`Pending Purchase Orders`,
+        name: 'pending-purchase-orders',
+        route: '/report/PendingPurchaseOrders',
+      },
     ],
   };
 }
@@ -196,6 +206,12 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'sales-quotes',
           route: '/list/SalesQuote',
           schemaName: 'SalesQuote',
+        },
+        {
+          label: t`Sales Orders`,
+          name: 'sales-orders',
+          route: '/list/SalesOrder',
+          schemaName: 'SalesOrder',
         },
         {
           label: t`Sales Invoices`,
@@ -260,6 +276,12 @@ function getCompleteSidebar(): SidebarConfig {
       icon: 'purchase',
       route: '/list/PurchaseInvoice',
       items: [
+        {
+          label: t`Purchase Orders`,
+          name: 'purchase-orders',
+          route: '/list/PurchaseOrder',
+          schemaName: 'PurchaseOrder',
+        },
         {
           label: t`Purchase Invoices`,
           name: 'purchase-invoices',

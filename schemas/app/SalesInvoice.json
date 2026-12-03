@@ -39,6 +39,14 @@
       "section": "References"
     },
     {
+      "fieldname": "order",
+      "label": "Order Reference",
+      "fieldtype": "Link",
+      "target": "SalesOrder",
+      "readOnly": true,
+      "section": "References"
+    },
+    {
       "fieldname": "quote",
       "label": "Quote Reference",
       "fieldtype": "Link",
