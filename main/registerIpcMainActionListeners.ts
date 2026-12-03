@@ -32,8 +32,40 @@ import {
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
 import { initScheduler } from './initSheduler';
+import { LicenceManager } from './licence';
+import { LICENCE_PUBLIC_KEY, REVOKED_LICENCE_IDS } from '../utils/licence/keys';
 
 export default function registerIpcMainActionListeners(main: Main) {
+  // Licensing is off in development and tests unless explicitly turned on.
+  const enforceLicence =
+    (!main.isDevelopment && !main.isTest) ||
+    process.env.LEDRA_ENFORCE_LICENCE === '1';
+  const licence = new LicenceManager({
+    folder: app.getPath('userData'),
+    publicKey: enforceLicence ? LICENCE_PUBLIC_KEY : '',
+    revokedIds: REVOKED_LICENCE_IDS,
+  });
+  const licenceReady = licence.load().catch(emitMainProcessError);
+  databaseManager.licenceWriteDenial = () => licence.writeDenial();
+
+  ipcMain.handle(IPC_ACTIONS.GET_LICENCE_STATUS, async () => {
+    await licenceReady;
+    return licence.status();
+  });
+  ipcMain.handle(IPC_ACTIONS.ACTIVATE_LICENCE, async (_, key: string) => {
+    await licenceReady;
+    // Returned, not thrown: Electron prefixes thrown messages with IPC noise.
+    try {
+      return { status: await licence.activate(key) };
+    } catch (error) {
+      return { error: (error as Error).message };
+    }
+  });
+  ipcMain.handle(IPC_ACTIONS.REMOVE_LICENCE, async () => {
+    await licenceReady;
+    return licence.remove();
+  });
+
   databaseManager.canBackUpAutomatically = async (dbPath) => {
     const folder = path.resolve(path.dirname(dbPath));
     if (folder !== path.resolve(await getDefaultDatabaseFolder(main))) {

@@ -1,0 +1,134 @@
+/**
+ * Pure helpers for the key server: no network, no secrets held here, so the
+ * app's test suite covers them.
+ */
+import { addDays, LicencePayload, verifyLicence } from '../../utils/licence';
+
+export interface Plan {
+  /** Shown in the app, e.g. "Standard (1 year)". */
+  name: string;
+  /** Price in paise, exactly as Razorpay reports `amount`. */
+  amount: number;
+  /** Length in months; 0 means perpetual. */
+  months: number;
+}
+
+/** The parts of a Razorpay payment entity the server uses. */
+export interface RazorpayPayment {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  email?: string | null;
+  created_at: number;
+  notes?: Record<string, string> | unknown[];
+}
+
+const encoder = new TextEncoder();
+
+function toHex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('');
+}
+
+/** Razorpay signs the raw body with HMAC-SHA256 using the webhook secret. */
+export async function verifyWebhookSignature(
+  rawBody: string,
+  signature: string,
+  secret: string
+): Promise<boolean> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const expected = toHex(
+    await crypto.subtle.sign('HMAC', key, encoder.encode(rawBody))
+  );
+  if (expected.length !== signature.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/** The plan is chosen by the amount paid, so a note cannot upgrade it. */
+export function planFor(payment: RazorpayPayment, plans: Plan[]): Plan {
+  const plan = plans.find(
+    (p) => p.amount === payment.amount && payment.currency === 'INR'
+  );
+  if (!plan) {
+    throw new Error(
+      `No plan costs ${payment.amount} paise (${payment.currency}).`
+    );
+  }
+  return plan;
+}
+
+function notes(payment: RazorpayPayment): Record<string, string> {
+  return payment.notes && !Array.isArray(payment.notes) ? payment.notes : {};
+}
+
+function addMonths(date: string, months: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  const last = new Date(
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)
+  ).getUTCDate();
+  d.setUTCDate(Math.min(day, last));
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Builds the licence for a captured payment. The result depends only on the
+ * payment, so issuing twice (webhook retry, customer revisiting the key page)
+ * gives the same key and the server needs no database.
+ *
+ * A renewal pays with the old key in the `renew_key` note: the new term starts
+ * when the old one ends, so renewing early loses nothing.
+ */
+export async function buildLicence(
+  payment: RazorpayPayment,
+  plans: Plan[],
+  publicKey: CryptoKey
+): Promise<LicencePayload> {
+  if (payment.status !== 'captured') {
+    throw new Error(
+      `Payment ${payment.id} is ${payment.status}, not captured.`
+    );
+  }
+  const plan = planFor(payment, plans);
+  const n = notes(payment);
+  const paidOn = new Date(payment.created_at * 1000).toISOString().slice(0, 10);
+  const email = (payment.email ?? n.email ?? '').trim();
+
+  let start = paidOn;
+  if (n.renew_key && plan.months) {
+    try {
+      const old = await verifyLicence(n.renew_key, publicKey);
+      if (old.expires && old.expires >= paidOn) {
+        start = addDays(old.expires, 1);
+      }
+    } catch {
+      // Not a genuine key: renew from the payment date.
+    }
+  }
+
+  return {
+    v: 1,
+    id: payment.id,
+    name: (n.business_name || n.name || email).trim().slice(0, 120),
+    email,
+    plan: plan.name,
+    issued: paidOn,
+    expires: plan.months ? addDays(addMonths(start, plan.months), -1) : null,
+  };
+}

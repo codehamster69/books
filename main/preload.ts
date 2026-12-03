@@ -9,6 +9,7 @@ import type { ConfigMap } from 'fyo/core/types';
 import config from 'utils/config';
 import type { DatabaseMethod } from 'utils/db/types';
 import type { BackendResponse } from 'utils/ipc/types';
+import type { LicenceStatus } from 'utils/licence';
 import { IPC_ACTIONS, IPC_CHANNELS, IPC_MESSAGES } from 'utils/messages';
 import type {
   ConfigFilesWithModified,
@@ -193,6 +194,24 @@ const ipc = {
       IPC_ACTIONS.GET_DB_DEFAULT_PATH,
       companyName
     )) as string;
+  },
+
+  async getLicenceStatus() {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.GET_LICENCE_STATUS
+    )) as LicenceStatus;
+  },
+
+  async activateLicence(key: string) {
+    return (await ipcRenderer.invoke(IPC_ACTIONS.ACTIVATE_LICENCE, key)) as
+      | { status: LicenceStatus; error?: undefined }
+      | { error: string; status?: undefined };
+  },
+
+  async removeLicence() {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.REMOVE_LICENCE
+    )) as LicenceStatus;
   },
 
   async getEnv() {

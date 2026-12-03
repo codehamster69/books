@@ -46,6 +46,10 @@ export enum IPC_ACTIONS {
   DB_BESPOKE = 'db-bespoke',
   DB_AUTH = 'db-auth',
   DB_SCHEMA = 'db-schema',
+  // Licence
+  GET_LICENCE_STATUS = 'get-licence-status',
+  ACTIVATE_LICENCE = 'activate-licence',
+  REMOVE_LICENCE = 'remove-licence',
 }
 
 // ipcMain.send(...)

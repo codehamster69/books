@@ -1,0 +1,130 @@
+import fs from 'fs-extra';
+import path from 'path';
+import {
+  getLicenceStatus,
+  importPublicKey,
+  LicencePayload,
+  LicenceStatus,
+  normalizeKey,
+  readOnlyReason,
+  verifyLicence,
+} from '../utils/licence';
+
+interface StoredLicence {
+  key?: string;
+  trialStartedAt?: string;
+}
+
+export interface LicenceManagerOptions {
+  /** Folder for licence.json, normally Electron's userData. */
+  folder: string;
+  /** base64url Ed25519 public key; empty turns licensing off. */
+  publicKey: string;
+  revokedIds?: readonly string[];
+  now?: () => Date;
+}
+
+/**
+ * Holds this computer's licence in `<userData>/licence.json` and answers,
+ * synchronously, whether the books may be changed right now. The key's
+ * signature is checked once on load and on activation; the dates are checked
+ * on every write, so a key that expires while the app is open takes effect
+ * without a restart.
+ */
+export class LicenceManager {
+  #options: LicenceManagerOptions;
+  #stored: StoredLicence = {};
+  #licence?: LicencePayload;
+  #keyError?: string;
+  #publicKey?: CryptoKey;
+
+  constructor(options: LicenceManagerOptions) {
+    this.#options = options;
+  }
+
+  get enforced(): boolean {
+    return !!this.#options.publicKey;
+  }
+
+  get #file() {
+    return path.join(this.#options.folder, 'licence.json');
+  }
+
+  #now() {
+    return this.#options.now?.() ?? new Date();
+  }
+
+  async load(): Promise<void> {
+    if (!this.enforced) {
+      return;
+    }
+    this.#publicKey = await importPublicKey(this.#options.publicKey);
+    try {
+      this.#stored = ((await fs.readJSON(this.#file)) as StoredLicence) ?? {};
+    } catch {
+      this.#stored = {};
+    }
+    if (!this.#stored.trialStartedAt) {
+      this.#stored.trialStartedAt = this.#now().toISOString();
+      await this.#save();
+    }
+    if (this.#stored.key) {
+      try {
+        this.#licence = await verifyLicence(this.#stored.key, this.#publicKey);
+      } catch (error) {
+        this.#keyError = (error as Error).message;
+      }
+    }
+  }
+
+  status(): LicenceStatus {
+    if (!this.enforced) {
+      return { state: 'unenforced', writable: true };
+    }
+    return getLicenceStatus({
+      now: this.#now(),
+      trialStartedAt: this.#stored.trialStartedAt ?? this.#now().toISOString(),
+      licence: this.#licence,
+      keyError: this.#keyError,
+      revokedIds: this.#options.revokedIds,
+    });
+  }
+
+  /** Null when writes are allowed, otherwise the message to show. */
+  writeDenial(): string | null {
+    const status = this.status();
+    return status.writable ? null : readOnlyReason(status);
+  }
+
+  /** Checks and stores a key; a bad key leaves the current one in place. */
+  async activate(key: string): Promise<LicenceStatus> {
+    if (!this.enforced || !this.#publicKey) {
+      return this.status();
+    }
+    const normalized = normalizeKey(key);
+    const licence = await verifyLicence(normalized, this.#publicKey);
+    if (this.#options.revokedIds?.includes(licence.id)) {
+      throw new Error('This licence key has been withdrawn.');
+    }
+    this.#licence = licence;
+    this.#keyError = undefined;
+    this.#stored.key = normalized;
+    await this.#save();
+    return this.status();
+  }
+
+  async remove(): Promise<LicenceStatus> {
+    this.#licence = undefined;
+    this.#keyError = undefined;
+    delete this.#stored.key;
+    if (this.enforced) {
+      await this.#save();
+    }
+    return this.status();
+  }
+
+  async #save() {
+    await fs.ensureDir(this.#options.folder);
+    await fs.writeJSON(this.#file, this.#stored, { spaces: 2 });
+  }
+}

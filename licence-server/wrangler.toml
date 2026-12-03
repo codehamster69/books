@@ -1,0 +1,7 @@
+name = "ledra-licence"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Prices in paise. Placeholders: set the real plans before going live.
+PLANS = '[{"name":"Standard (1 year)","amount":100,"months":12}]'

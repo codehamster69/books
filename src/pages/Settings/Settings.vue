@@ -21,6 +21,7 @@
       </FormHeader>
 
       <UsersPanel v-if="activeTab === USERS_TAB" />
+      <LicencePanel v-else-if="activeTab === LICENCE_TAB" />
 
       <!-- Section Container -->
       <div
@@ -149,9 +150,11 @@ import { computed, defineComponent, inject } from 'vue';
 import { can } from 'src/utils/session';
 import CommonFormSection from '../CommonForm/CommonFormSection.vue';
 import UsersPanel from './UsersPanel.vue';
+import LicencePanel from 'src/components/LicencePanel.vue';
 
 const COMPONENT_NAME = 'Settings';
 const USERS_TAB = 'Users';
+const LICENCE_TAB = 'Licence';
 
 export default defineComponent({
   components: {
@@ -160,6 +163,7 @@ export default defineComponent({
     FormHeader,
     CommonFormSection,
     UsersPanel,
+    LicencePanel,
   },
   provide() {
     return { doc: computed(() => this.doc) };
@@ -168,6 +172,7 @@ export default defineComponent({
     return {
       shortcuts: inject(shortcutsKey),
       USERS_TAB,
+      LICENCE_TAB,
     };
   },
   data() {
@@ -213,11 +218,14 @@ export default defineComponent({
     },
     tabs(): string[] {
       const tabs = [...(this.groupedFields?.keys() ?? [])];
-      return can('users') ? [...tabs, USERS_TAB] : tabs;
+      return can('users')
+        ? [...tabs, USERS_TAB, LICENCE_TAB]
+        : [...tabs, LICENCE_TAB];
     },
     tabLabels(): Record<string, string> {
       return {
         [USERS_TAB]: this.t`Users`,
+        [LICENCE_TAB]: this.t`Licence`,
         [ModelNameEnum.AccountingSettings]: this.t`General`,
         [ModelNameEnum.PrintSettings]: this.t`Print`,
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,
@@ -291,7 +299,7 @@ export default defineComponent({
     const tab = this.$route.query.tab;
     if (
       typeof tab === 'string' &&
-      this.schemas.some(({ name }) => name === tab)
+      (tab === LICENCE_TAB || this.schemas.some(({ name }) => name === tab))
     ) {
       this.activeTab = tab;
     }

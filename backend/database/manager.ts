@@ -25,6 +25,7 @@ import {
   checkWrite,
   countUsers,
   createUserTable,
+  isBookkeeping,
   listUsers,
   setPassword,
   updateUser,
@@ -36,6 +37,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
   rawCustomFields: RawCustomField[] = [];
   #hasUsers = false;
   #session?: UserSession;
+  /**
+   * Set by the main process: returns why the licence forbids changes, or
+   * null. Reads and the app's own bookkeeping writes are never blocked, so
+   * the books stay viewable and exportable without a licence.
+   */
+  licenceWriteDenial?: () => string | null;
   canBackUpAutomatically?: (dbPath: string) => Promise<boolean>;
   #backupTimer?: NodeJS.Timeout;
   #companyOperation: Promise<unknown> = Promise.resolve();
@@ -326,6 +333,10 @@ export class DatabaseManager extends DatabaseDemuxBase {
     await createUserTable(knex);
     this.#hasUsers = (await countUsers(knex)) > 0;
     this.db!.writeGuard = (context) => {
+      const licenceDenial = this.licenceWriteDenial?.();
+      if (licenceDenial && !isBookkeeping(context)) {
+        throw new ForbiddenError(licenceDenial);
+      }
       if (!this.#hasUsers) {
         return;
       }
