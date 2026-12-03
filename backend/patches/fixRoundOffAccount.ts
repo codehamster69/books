@@ -1,55 +1,44 @@
 import { ModelNameEnum } from '../../models/types';
+import { getRandomString } from 'utils';
 import { DatabaseManager } from '../database/manager';
+import { getDefaultMetaFieldValueMap } from '../helpers';
 
 const FIELDNAME = 'roundOffAccount';
 
 async function execute(dm: DatabaseManager) {
-  const accounts = await dm.db!.getSingleValues(FIELDNAME);
-  if (!accounts.length) {
-    await testAndSetRoundOffAccount(dm);
-  }
-
-  await dm.db!.delete(ModelNameEnum.AccountingSettings, FIELDNAME);
-
-  let isSet = false;
-  for (const { parent, value } of accounts) {
-    if (parent !== ModelNameEnum.AccountingSettings) {
-      continue;
+  const db = dm.db!;
+  const knex = db.knex!;
+  const parent = ModelNameEnum.AccountingSettings;
+  const accounts = await db.getSingleValues(FIELDNAME);
+  const candidates = accounts
+    .filter(({ parent: schemaName }) => schemaName === parent)
+    .map(({ value }) => value as string)
+    .concat('Round Off', 'Rounded Off');
+  const existing = await knex(ModelNameEnum.Account)
+    .whereIn('name', candidates)
+    .pluck('name');
+  const roundOffAccount = candidates.find((name) => existing.includes(name));
+  if (await knex.schema.hasTable('AuditLog')) {
+    await db.delete(parent, FIELDNAME);
+    if (roundOffAccount) {
+      await db.insert(parent, { roundOffAccount });
     }
+    return;
+  }
 
-    isSet = await setRoundOffAccountIfExists(value as string, dm);
-    if (isSet) {
-      break;
+  // The pre-migration patch can run before the legacy ledger is anchored.
+  await knex.transaction(async (trx) => {
+    await trx('SingleValue').where({ parent, fieldname: FIELDNAME }).delete();
+    if (roundOffAccount) {
+      await trx('SingleValue').insert({
+        ...getDefaultMetaFieldValueMap(),
+        name: getRandomString(),
+        parent,
+        fieldname: FIELDNAME,
+        value: roundOffAccount,
+      });
     }
-  }
-
-  if (!isSet) {
-    await testAndSetRoundOffAccount(dm);
-  }
-}
-
-async function testAndSetRoundOffAccount(dm: DatabaseManager) {
-  const isSet = await setRoundOffAccountIfExists('Round Off', dm);
-  if (!isSet) {
-    await setRoundOffAccountIfExists('Rounded Off', dm);
-  }
-
-  return;
-}
-
-async function setRoundOffAccountIfExists(
-  roundOffAccount: string,
-  dm: DatabaseManager
-) {
-  const exists = await dm.db!.exists(ModelNameEnum.Account, roundOffAccount);
-  if (!exists) {
-    return false;
-  }
-
-  await dm.db!.insert(ModelNameEnum.AccountingSettings, {
-    roundOffAccount,
   });
-  return true;
 }
 
 export default { execute, beforeMigrate: true };

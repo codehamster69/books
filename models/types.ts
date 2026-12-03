@@ -28,6 +28,7 @@ export enum ModelNameEnum {
   JournalEntry = 'JournalEntry',
   JournalEntryAccount = 'JournalEntryAccount',
   Misc = 'Misc',
+  TallyImport = 'TallyImport',
   NumberSeries = 'NumberSeries',
   SerialNumberSeries = 'SerialNumberSeries',
   Lead = 'Lead',

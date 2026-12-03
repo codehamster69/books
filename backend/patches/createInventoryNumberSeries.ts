@@ -33,14 +33,19 @@ async function createNumberSeries(
     return;
   }
 
-  await dm.db?.insert('NumberSeries', {
+  const values = {
     name,
     start: 1001,
     padZeros: 4,
     current: 0,
     referenceType,
     ...getDefaultMetaFieldValueMap(),
-  });
+  };
+  if (await dm.db!.knex!.schema.hasTable('AuditLog')) {
+    await dm.db!.insert('NumberSeries', values);
+  } else {
+    await dm.db!.knex!('NumberSeries').insert(values);
+  }
 }
 
 export default { execute, beforeMigrate: true };

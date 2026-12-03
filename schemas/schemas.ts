@@ -14,6 +14,7 @@ import Item from './app/Item.json';
 import JournalEntry from './app/JournalEntry.json';
 import JournalEntryAccount from './app/JournalEntryAccount.json';
 import Misc from './app/Misc.json';
+import TallyImport from './app/TallyImport.json';
 import NumberSeries from './app/NumberSeries.json';
 import SerialNumberSeries from './app/SerialNumberSeries.json';
 import Party from './app/Party.json';
@@ -63,6 +64,7 @@ import StockTransferItem from './app/inventory/StockTransferItem.json';
 import UOMConversionItem from './app/inventory/UOMConversionItem.json';
 import CustomField from './core/CustomField.json';
 import CustomForm from './core/CustomForm.json';
+import AuditLog from './core/AuditLog.json';
 import PatchRun from './core/PatchRun.json';
 import SingleValue from './core/SingleValue.json';
 import SystemSettings from './core/SystemSettings.json';
@@ -86,6 +88,7 @@ import { Schema, SchemaStub } from './types';
 import ItemEnquiry from './app/ItemEnquiry.json';
 
 export const coreSchemas: Schema[] = [
+  AuditLog as Schema,
   PatchRun as Schema,
   SingleValue as Schema,
   SystemSettings as Schema,
@@ -100,6 +103,7 @@ export const metaSchemas: SchemaStub[] = [
 
 export const appSchemas: Schema[] | SchemaStub[] = [
   Misc as Schema,
+  TallyImport as Schema,
   SetupWizard as Schema,
   GetStarted as Schema,
   PrintTemplate as Schema,

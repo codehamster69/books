@@ -31,6 +31,7 @@ import { ReturnDocItem } from './types';
 import { getShipmentCOGSAmountFromSLEs } from 'reports/inventory/helpers';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
 import { validateAgainstOrder } from 'models/baseModels/Order/fulfilment';
+import type { VoucherItemState } from 'utils/db/types';
 
 export abstract class StockTransfer extends Transfer {
   name?: string;
@@ -331,40 +332,31 @@ export abstract class StockTransfer extends Transfer {
       this.backReference
     )) as Invoice;
     const transferMap = this._getTransferMap();
+    const items: VoucherItemState[] = [];
+    let stockNotTransferred = 0;
 
     for (const row of invoice.items ?? []) {
       const item = row.item!;
       const quantity = row.quantity!;
-      const notTransferred = (row.stockNotTransferred as number) ?? 0;
-
+      const remaining = row.stockNotTransferred ?? 0;
       const transferred = transferMap[item];
-      if (
-        typeof transferred !== 'number' ||
-        typeof notTransferred !== 'number'
-      ) {
+
+      if (typeof transferred !== 'number') {
+        stockNotTransferred += remaining;
         continue;
       }
 
-      if (this.isCancelled) {
-        await row.set(
-          'stockNotTransferred',
-          Math.min(notTransferred + transferred, quantity)
-        );
-        transferMap[item] = Math.max(
-          transferred + notTransferred - quantity,
-          0
-        );
-      } else {
-        await row.set(
-          'stockNotTransferred',
-          Math.max(notTransferred - transferred, 0)
-        );
-        transferMap[item] = Math.max(transferred - notTransferred, 0);
-      }
+      const updated = this.isCancelled
+        ? Math.min(remaining + transferred, quantity)
+        : Math.max(remaining - transferred, 0);
+      transferMap[item] = this.isCancelled
+        ? Math.max(transferred + remaining - quantity, 0)
+        : Math.max(transferred - remaining, 0);
+      items.push({ name: row.name!, stockNotTransferred: updated });
+      stockNotTransferred += updated;
     }
 
-    const notTransferred = invoice.getStockNotTransferred();
-    await invoice.setAndSync('stockNotTransferred', notTransferred);
+    await invoice.updateVoucherState({ stockNotTransferred }, items);
   }
 
   async _updateItemsReturned() {
@@ -382,8 +374,16 @@ export abstract class StockTransfer extends Transfer {
       linkedReference.name
     );
 
-    const isReturned = this.isSubmitted;
-    await referenceDoc.setAndSync({ isReturned });
+    const returns = await this.fyo.db.getAll(this.schemaName, {
+      fields: ['name'],
+      limit: 1,
+      filters: {
+        returnAgainst: this.returnAgainst,
+        submitted: true,
+        cancelled: false,
+      },
+    });
+    await referenceDoc.updateVoucherState({ isReturned: returns.length > 0 });
   }
 
   async _validateHasReturnDocs() {
@@ -392,7 +392,7 @@ export abstract class StockTransfer extends Transfer {
     }
 
     const returnDocs = await this.fyo.db.getAll(this.schemaName, {
-      filters: { returnAgainst: this.name },
+      filters: { returnAgainst: this.name, cancelled: false },
     });
 
     const hasReturnDocs = !!returnDocs.length;

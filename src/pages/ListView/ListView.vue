@@ -85,6 +85,7 @@
   </div>
 </template>
 <script lang="ts">
+import { can } from 'src/utils/session';
 import { Field } from 'schemas/types';
 import Button from 'src/components/Button.vue';
 import ExportWizard from 'src/components/ExportWizard.vue';
@@ -162,7 +163,10 @@ export default defineComponent({
       return fyo.schemaMap[this.schemaName]?.fields ?? [];
     },
     canCreate(): boolean {
-      return fyo.schemaMap[this.schemaName]?.create !== false;
+      return (
+        fyo.schemaMap[this.schemaName]?.create !== false &&
+        can('create', this.schemaName)
+      );
     },
     actionOptions(): { value: string; label: string }[] {
       return [

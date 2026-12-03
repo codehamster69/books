@@ -56,8 +56,13 @@ export async function getOutstanding(
   }
 
   const knex = db.knex!;
-  const dueDate = (await knex.schema.hasColumn(invoiceType, 'dueDate'))
-    ? 'coalesce(date(inv.dueDate), date(inv.date))'
+  // Live balances of posted invoices are kept in VoucherState (posted rows
+  // are immutable); readTable overlays them on the invoice columns.
+  const invoiceTable = db.readTable(invoiceType).toQuery();
+  // dueDate is not in the schema; older or migrated files may carry it.
+  const hasDueDate = await knex.schema.hasColumn(invoiceType, 'dueDate');
+  const dueDate = hasDueDate
+    ? 'coalesce(date(due.dueDate), date(inv.date))'
     : 'date(inv.date)';
   const exactSum = sqlExactSum(
     [{ column: 'amount', sign: 1 }],
@@ -67,12 +72,14 @@ export async function getOutstanding(
   // Regular invoices carry the current outstanding balance, including invoice-
   // level adjustments such as loyalty redemption. Undo later allocations and
   // reapply allocations whose payments were cancelled after the cutoff.
-  // Return balances are rebuilt from credit notes and their refunds because
-  // legacy refunds can store either sign in their allocation.
+  // Return balances are rebuilt from credit notes, less what they settled on
+  // their invoice, and their refunds, because legacy refunds can store
+  // either sign in their allocation.
   const rows = (await knex.raw(
     `
     with invoices as (
       select inv.name, inv.party, inv.baseGrandTotal, inv.outstandingAmount,
+        ltrim(inv.settledAmount, '-+') as settledAmount,
         coalesce(inv.returnAgainst, '') != '' as isReturn,
         case
           when julianday(:asOfDate) - julianday(${dueDate}) <= 30 then 'days0To30'
@@ -80,10 +87,19 @@ export async function getOutstanding(
           when julianday(:asOfDate) - julianday(${dueDate}) <= 90 then 'days61To90'
           else 'days91Plus'
         end as bucket
-      from :invoiceType: inv
+      from (${invoiceTable}) inv
+      ${hasDueDate ? 'join :invoiceType: due on due.name = inv.name' : ''}
       where ${activeOnDate('inv', ':invoiceType')}
         and inv.party is not null
         ${party ? 'and inv.party = :party' : ''}
+    ),
+    returnSettlements as (
+      select ret.returnAgainst, ltrim(ret.settledAmount, '-+') as settled,
+        coalesce(ret.cancelled, 0) = 0 as activeNow,
+        coalesce((${activeOnDate('ret', ':invoiceType')}), 0) as activeAtCutoff
+      from :invoiceType: ret
+      where ret.submitted = 1 and coalesce(ret.returnAgainst, '') != ''
+        and ret.settledAmount is not null
     ),
     payments as (
       select pay.name, pay.party, pay.paymentType, pay.amount,
@@ -134,6 +150,22 @@ export async function getOutstanding(
           else coalesce(outstandingAmount, baseGrandTotal)
         end as amount
       from invoices
+      union all
+      -- The part of a return that settled its invoice is not a refund due.
+      select party, bucket, settledAmount
+      from invoices where isReturn and settledAmount is not null
+      union all
+      -- An invoice's current balance already has its returns' settlements
+      -- taken off; undo those posted after the cutoff and redo those
+      -- cancelled after it.
+      select inv.party, inv.bucket,
+        case
+          when s.activeNow and not s.activeAtCutoff then s.settled
+          when not s.activeNow and s.activeAtCutoff then '-' || s.settled
+        end as amount
+      from invoices inv
+      join returnSettlements s on s.returnAgainst = inv.name
+      where not inv.isReturn
       union all
       select inv.party, inv.bucket,
         case

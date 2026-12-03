@@ -10,6 +10,7 @@ import ReportPrintView from 'src/pages/PrintView/ReportPrintView.vue';
 import QuickEditForm from 'src/pages/QuickEditForm.vue';
 import Report from 'src/pages/Report.vue';
 import Settings from 'src/pages/Settings/Settings.vue';
+import { can } from 'src/utils/session';
 import TemplateBuilder from 'src/pages/TemplateBuilder/TemplateBuilder.vue';
 import CustomizeForm from 'src/pages/CustomizeForm/CustomizeForm.vue';
 import POS from 'src/pages/POS/POS.vue';
@@ -153,7 +154,17 @@ const routes: RouteRecordRaw[] = [
 
 const router = createRouter({ routes, history: createWebHistory() });
 
+// The backend enforces roles; this keeps people off pages they cannot use.
 router.beforeEach((to) => {
+  const { path } = to;
+  if (
+    (path.startsWith('/settings') && !can('settings')) ||
+    (path.startsWith('/import-wizard') && !can('import')) ||
+    (path.startsWith('/report/') && !can('reports'))
+  ) {
+    return '/';
+  }
+
   if (to.name === 'Point of Sale' && !canOpenPointOfSale(fyo)) {
     return '/';
   }

@@ -2,12 +2,19 @@ import fs from 'fs/promises';
 import { RawValueMap } from 'fyo/core/types';
 import { Knex } from 'knex';
 import path from 'path';
-import { changeKeys, deleteKeys, getIsNullOrUndef, invertMap } from 'utils';
+import {
+  changeKeys,
+  deleteKeys,
+  getIsNullOrUndef,
+  getRandomString,
+  invertMap,
+} from 'utils';
 import { getCountryCodeFromCountry } from 'utils/misc';
 import { Version } from 'utils/version';
 import { ModelNameEnum } from '../../models/types';
 import { FieldTypeEnum, Schema, SchemaMap } from '../../schemas/types';
 import { DatabaseManager } from '../database/manager';
+import { getDefaultMetaFieldValueMap } from '../helpers';
 
 const ignoreColumns = ['keywords'];
 const columnMap = { creation: 'created', owner: 'createdBy' };
@@ -25,22 +32,26 @@ const defaultNumberSeriesMap = {
 } as Record<ModelNameEnum, string>;
 
 async function execute(dm: DatabaseManager) {
-  if (dm.db?.dbPath === ':memory:') {
+  const db = dm.db!;
+  if (db.dbPath === ':memory:') {
     return;
   }
 
-  const sourceKnex = dm.db!.knex!;
-  const version = (
-    (await sourceKnex('SingleValue')
-      .select('value')
-      .where({ fieldname: 'version' })) as { value: string }[]
-  )?.[0]?.value;
+  const sourceKnex = db.knex!;
+  const versionRow = await sourceKnex('SingleValue')
+    .where({ parent: ModelNameEnum.SystemSettings, fieldname: 'version' })
+    .first<{ value: string }>('value');
+  const version = versionRow?.value;
 
   /**
    * Versions after this should have the new schemas
    */
 
-  if (version && Version.gt(version, '0.4.3-beta.0')) {
+  if (
+    version
+      ? Version.gt(version, '0.4.3-beta.0')
+      : !(await sourceKnex.schema.hasColumn('SingleValue', 'creation'))
+  ) {
     return;
   }
 
@@ -49,47 +60,43 @@ async function execute(dm: DatabaseManager) {
    * data into.
    */
   const countryCode = await getCountryCode(sourceKnex);
-  const destDm = await getDestinationDM(dm.db!.dbPath, countryCode);
-
-  /**
-   * Copy data from all the relevant tables
-   * the other tables will be empty cause unused.
-   */
+  const directory = await fs.mkdtemp(
+    path.join(path.dirname(db.dbPath), '__update_schemas_')
+  );
+  const destination = path.join(directory, 'company.db');
+  const destDm = new DatabaseManager();
   try {
-    await copyData(sourceKnex, destDm);
-  } catch (err) {
-    const destPath = destDm.db!.dbPath;
-    await destDm.db!.close();
-    await fs.unlink(destPath);
-    throw err;
+    try {
+      await destDm._connect(destination, countryCode);
+      await destDm.db!.createLegacyImportTables();
+      await sourceKnex.transaction((source) => copyData(source, destDm));
+      await setMigratedVersion(destDm.db!.knex!);
+    } finally {
+      await destDm.db?.close();
+    }
+    await db.close();
+    try {
+      await fs.rename(destination, db.dbPath);
+    } finally {
+      await dm._connect(db.dbPath);
+    }
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
   }
-
-  /**
-   * Version will update when migration completes, this
-   * is set to prevent this patch from running again.
-   */
-  await destDm.db!.update(ModelNameEnum.SystemSettings, {
-    version: '0.5.0-beta.0',
-  });
-
-  /**
-   * Replace the database with the new one.
-   */
-  await replaceDatabaseCore(dm, destDm);
 }
 
-async function replaceDatabaseCore(
-  dm: DatabaseManager,
-  destDm: DatabaseManager
-) {
-  const newDbPath = destDm.db!.dbPath; // new db with new schema
-  const oldDbPath = dm.db!.dbPath; // old db to be replaced
-
-  await dm.db!.close();
-  await destDm.db!.close();
-  await fs.unlink(oldDbPath);
-  await fs.rename(newDbPath, oldDbPath);
-  await dm._connect(oldDbPath);
+async function setMigratedVersion(knex: Knex) {
+  const key = { parent: ModelNameEnum.SystemSettings, fieldname: 'version' };
+  const value = '0.5.0-beta.0';
+  const updated = await knex('SingleValue').where(key).update({ value });
+  if (!updated) {
+    await knex('SingleValue').insert({
+      ...getDefaultMetaFieldValueMap(),
+      ...key,
+      name: getRandomString(),
+      value,
+    });
+  }
 }
 
 async function copyData(sourceKnex: Knex, destDm: DatabaseManager) {
@@ -167,12 +174,16 @@ async function copyLedgerEntries(
   destKnex: Knex,
   schema: Schema
 ) {
-  const values = (await sourceKnex(
-    ModelNameEnum.AccountingLedgerEntry
-  )) as RawValueMap[];
+  const ledger = ModelNameEnum.AccountingLedgerEntry;
+  const columns = Object.keys(await sourceKnex(ledger).columnInfo());
+  const values = await sourceKnex(ledger).select<RawValueMap[]>(
+    ...columns.filter((column) => column !== 'debit' && column !== 'credit'),
+    sourceKnex.raw('cast(?? as text) as ??', ['debit', 'debit']),
+    sourceKnex.raw('cast(?? as text) as ??', ['credit', 'credit'])
+  );
   await copyValues(
     destKnex,
-    ModelNameEnum.AccountingLedgerEntry,
+    ledger,
     values,
     ['description', 'againstAccount', 'balance'],
     {},
@@ -195,6 +206,9 @@ async function copyOtherTables(
   ];
 
   for (const sn of schemaNames) {
+    if (!(await sourceKnex.schema.hasTable(sn))) {
+      continue;
+    }
     const values = (await sourceKnex(sn)) as RawValueMap[];
     await copyValues(destKnex, sn, values, [], {}, schemaMap[sn]);
   }
@@ -214,6 +228,9 @@ async function copyTransactionalTables(
   ];
 
   for (const sn of schemaNames) {
+    if (!(await sourceKnex.schema.hasTable(sn))) {
+      continue;
+    }
     const values = (await sourceKnex(sn)) as RawValueMap[];
     values.forEach((v) => {
       if (!v.submitted) {
@@ -257,6 +274,9 @@ async function copyChildTables(
   );
 
   for (const sn of childSchemaNames) {
+    if (!(await sourceKnex.schema.hasTable(sn))) {
+      continue;
+    }
     const values = (await sourceKnex(sn)) as RawValueMap[];
     await copyValues(
       destKnex,
@@ -338,21 +358,6 @@ async function copyValues(
   }
 
   await destKnex.batchInsert(destTableName, values, 100);
-}
-
-async function getDestinationDM(sourceDbPath: string, countryCode: string) {
-  /**
-   * This is where all the stuff from the old db will be copied.
-   * That won't be altered cause schema update will cause data loss.
-   */
-
-  const dir = path.parse(sourceDbPath).dir;
-  const dbPath = path.join(dir, '__update_schemas_temp.db');
-  const dm = new DatabaseManager();
-  await dm._connect(dbPath, countryCode);
-  await dm.db!.migrate();
-  await dm.db!.truncate();
-  return dm;
 }
 
 async function getCountryCode(knex: Knex) {
