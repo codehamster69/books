@@ -89,6 +89,29 @@
               t`Upload this file on the e-invoice portal (bulk upload) to get IRNs.`
             }}
           </p>
+          <div class="mt-3">
+            <Button :disabled="importing" @click="importResponse">
+              {{ t`Import portal response` }}
+            </Button>
+          </div>
+          <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            {{
+              t`Pick the response file the portal gives back (JSON or CSV) to attach the IRN, acknowledgement and QR code to each invoice for printing.`
+            }}
+          </p>
+          <div v-if="importSummary" class="mt-2 text-sm">
+            <p>
+              {{ t`Attached to ${importSummary.attached.length} invoices.` }}
+            </p>
+            <ul v-if="importSummary.skipped.length" class="mt-1 text-red-600">
+              <li
+                v-for="item in importSummary.skipped"
+                :key="item.docNo + item.reason"
+              >
+                {{ item.docNo }}: {{ item.reason }}
+              </li>
+            </ul>
+          </div>
         </section>
 
         <section class="py-5">
@@ -175,6 +198,11 @@ import { computed, ref, shallowRef } from 'vue';
 import type { EDocument } from '../../regional/in/edocs/eDocuments';
 import { getEDocuments } from '../../regional/in/edocs/eDocuments';
 import { buildEinvoiceFile } from '../../regional/in/edocs/einvoiceJson';
+import type { IrpImportSummary } from '../../regional/in/edocs/irpResponse';
+import {
+  importIrpResults,
+  parseIrpResponse,
+} from '../../regional/in/edocs/irpResponse';
 import {
   buildEwayBillFile,
   transportProblems,
@@ -250,6 +278,31 @@ async function exportEinvoice() {
     buildEinvoiceFile(einvoiceDocs.value),
     `einvoice-${fromDate.value}-${toDate.value}`
   );
+}
+
+const importing = ref(false);
+const importSummary = shallowRef<IrpImportSummary | null>(null);
+
+async function importResponse() {
+  importing.value = true;
+  errorMessage.value = '';
+  try {
+    const { canceled, success, data } = await ipc.selectFile({
+      title: t`Select e-invoice response file`,
+      filters: [{ name: 'JSON or CSV', extensions: ['json', 'csv', 'txt'] }],
+    });
+    if (canceled) return;
+    if (!success) throw new Error(t`Could not read the selected file.`);
+    const results = parseIrpResponse(new TextDecoder().decode(data));
+    if (!results.length) {
+      throw new Error(t`The file has no e-invoice results.`);
+    }
+    importSummary.value = await importIrpResults(fyo, results);
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    importing.value = false;
+  }
 }
 
 async function exportEwayBill() {
