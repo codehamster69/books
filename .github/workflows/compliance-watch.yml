@@ -1,0 +1,143 @@
+name: Compliance watch
+
+# Reads official GST sources every day, opens an issue listing new updates with a
+# plain-language impact note, and opens a pull request with drafted data-file
+# changes for routine updates. Nothing merges on its own. See docs/COMPLIANCE_WATCH.md.
+
+on:
+  schedule:
+    - cron: '30 2 * * *' # 08:00 IST
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Draft data-file pull requests (needs the ANTHROPIC_API_KEY secret)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: compliance-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    # Set the COMPLIANCE_WATCH_RUNNER variable to a self-hosted runner label to read
+    # sites that block servers outside India
+    runs-on: ${{ vars.COMPLIANCE_WATCH_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STATE_BRANCH: compliance-watch-state
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Load what the watcher saw last time
+        run: |
+          mkdir -p watch-state
+          if git fetch --quiet --depth=1 origin "$STATE_BRANCH"; then
+            git show FETCH_HEAD:state.json > watch-state/state.json
+          else
+            echo "No saved state yet; this run records a baseline."
+          fi
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install watcher
+        working-directory: scripts/compliance-watch
+        run: npm ci --no-audit --no-fund
+
+      - name: Check official sources
+        id: watch
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          COMPLIANCE_TRIAGE_MODEL: ${{ vars.COMPLIANCE_TRIAGE_MODEL }}
+          COMPLIANCE_DRAFT_MODEL: ${{ vars.COMPLIANCE_DRAFT_MODEL }}
+          NO_DRAFT: ${{ github.event_name == 'workflow_dispatch' && !inputs.draft }}
+        run: |
+          flags=()
+          if [ "$NO_DRAFT" = "true" ]; then flags+=(--no-draft); fi
+          node scripts/compliance-watch/watch.mjs \
+            --state watch-state/state.json --out watch-out "${flags[@]}"
+          echo "issue=$([ -f watch-out/issue.md ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "draft=$([ -f watch-out/pr.md ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Install app for testing the draft
+        if: steps.watch.outputs.draft == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: yarn
+
+      - name: Test the drafted data files
+        id: verify
+        if: steps.watch.outputs.draft == 'true'
+        continue-on-error: true
+        run: |
+          corepack enable
+          yarn --frozen-lockfile
+          yarn test regional/in/gst-rules/tests/testGstRules.spec.ts \
+            reports/GoodsAndServiceTax/tests/*.spec.ts
+
+      - name: Open the draft pull request
+        id: pr
+        if: steps.verify.outcome == 'success'
+        continue-on-error: true
+        run: |
+          branch="compliance-watch/$(date -u +%Y-%m-%d)-${GITHUB_RUN_ID}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add regional/in/gst-rules/*.json
+          git commit --quiet -m "$(cat watch-out/pr-title.txt)"
+          git push --quiet origin "$branch"
+          gh label create compliance-watch --color 0e8a16 --description 'Opened by the compliance watcher' --force
+          url=$(gh pr create --base "$DEFAULT_BRANCH" --head "$branch" \
+            --title "$(cat watch-out/pr-title.txt)" --body-file watch-out/pr.md \
+            --label compliance-watch)
+          printf '\n\n**Draft pull request:** %s\n' "$url" >> watch-out/issue.md
+
+      - name: Note a draft that could not be opened
+        if: steps.watch.outputs.draft == 'true' && (steps.verify.outcome == 'failure' || steps.pr.outcome == 'failure')
+        run: |
+          if [ "${{ steps.verify.outcome }}" = "failure" ]; then
+            reason="the drafted data files failed the GST rules tests"
+          else
+            reason="the pull request could not be opened (check that Settings > Actions > General allows GitHub Actions to create pull requests)"
+          fi
+          printf '\n\n**A data-file draft was made but not proposed:** %s. See run %s/%s/actions/runs/%s.\n' \
+            "$reason" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> watch-out/issue.md
+
+      - name: Open the review issue
+        if: steps.watch.outputs.issue == 'true'
+        run: |
+          gh label create compliance-watch --color 0e8a16 --description 'Opened by the compliance watcher' --force
+          gh label create needs-ca --color d93f0b --description 'Needs a chartered accountant to interpret' --force
+          gh label create routine-compliance --color 1d76db --description 'Routine rate, field or schema change' --force
+          gh issue create --title "$(cat watch-out/issue-title.txt)" \
+            --body-file watch-out/issue.md --label "$(cat watch-out/issue-labels.txt)"
+
+      - name: Save what the watcher saw
+        run: |
+          tmp=$(mktemp -d)
+          cp watch-state/state.json "$tmp/state.json"
+          cd "$tmp"
+          printf 'State for .github/workflows/compliance-watch.yml. Written by the workflow; do not edit.\n' > README.md
+          git init --quiet -b "$STATE_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add state.json README.md
+          git commit --quiet -m "Compliance watch state $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push --quiet --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/$STATE_BRANCH"
