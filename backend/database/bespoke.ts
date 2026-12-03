@@ -28,6 +28,7 @@ import { postLedgerEntries } from './postLedgerEntries';
 import { getDayBookPage } from './dayBook';
 import { getOutstanding } from './outstanding';
 import { getStockSummary } from './stockSummary';
+import { getBankBookEntries } from './bankBook';
 
 export class BespokeQueries {
   [key: string]: BespokeFunction;
@@ -38,6 +39,7 @@ export class BespokeQueries {
   static getDayBookPage = getDayBookPage;
   static getOutstanding = getOutstanding;
   static getStockSummary = getStockSummary;
+  static getBankBookEntries = getBankBookEntries;
 
   static verifyAuditLog(db: DatabaseCore): Promise<AuditLogVerification> {
     return verifyAuditLog(db.knex!);
