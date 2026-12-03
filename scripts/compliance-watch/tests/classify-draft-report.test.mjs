@@ -46,6 +46,23 @@ test('keyword fallback separates noise from possible changes', () => {
     classifyByKeywords(item('Seeks to amend notification 1/2017 rates')).area,
     'gst-rates'
   );
+  // Seen on the live GST portal feed (Dec 2026): both were left unflagged
+  assert.equal(
+    classifyByKeywords(
+      item(
+        'FAQs in relation to recommendations of the 57th GST Council Meeting'
+      )
+    ).area,
+    'gst-rates'
+  );
+  assert.equal(
+    classifyByKeywords(
+      item(
+        'Advisory on “Multistate Registration” Facility for GST Registration'
+      )
+    ).area,
+    'registration'
+  );
 });
 
 test('without an API key every item is classified by keywords', async () => {

@@ -27,7 +27,10 @@ const IRRELEVANT =
   /\b(scheduled maintenance|downtime|revenue collection|vacancy|appointment of|recruitment|tender|newsletter|hindi version|tribunal member|deputation|transfer posting|central excise|service tax|customs|hsns cess|principal place of business|cancellation of registration|refund application|RFD-\d+|two factor|2FA|biometric)\b/i;
 
 const RELEVANT = [
-  [/\brates?\b|\bslabs?\b|\btariff\b/i, 'gst-rates'],
+  [
+    /\brates?\b|\bslabs?\b|\btariff\b|GST Council|council meeting/i,
+    'gst-rates',
+  ],
   [
     /\bthreshold|\blimit\b|aggregate turnover|\bAATO\b|\bB2CL\b/i,
     'thresholds-limits',
@@ -40,6 +43,7 @@ const RELEVANT = [
   [/e-?invoice|\bIRN\b|\bIRP\b/i, 'e-invoice'],
   [/e-?way ?bill/i, 'e-way-bill'],
   [/\bHSN\b|\bSAC\b/i, 'hsn-sac'],
+  [/\bregistration\b|\bGSTIN\b/i, 'registration'],
   [
     /\bnotification\b|\bcircular\b|\bschema\b|\bjson\b|\bversion\b|\bamendment\b/i,
     'other',
@@ -69,7 +73,7 @@ export function classifyByKeywords(item) {
     area: hit ? hit[1] : 'other',
     impact: hit
       ? 'May affect Ledra. No AI summary is available because no API key is set, so read the source.'
-      : 'No GST keywords found; probably unrelated to Ledra.',
+      : 'No keywords about rates, returns, invoicing or registration; probably unrelated to Ledra.',
     maintainerAction: hit
       ? 'Read the source and decide.'
       : 'Glance at the title; close if unrelated.',
