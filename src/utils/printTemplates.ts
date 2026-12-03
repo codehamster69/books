@@ -283,7 +283,10 @@ async function setGstBillValues(
     ['Branch', printSettings.bankBranch],
   ]
     .filter(([, value]) => !!value)
-    .map(([label, value]) => ({ label: label as string, value: value as string }));
+    .map(([label, value]) => ({
+      label: label as string,
+      value: value as string,
+    }));
   printValues.bankLines = bankLines;
 
   printValues.upiQr = '';
