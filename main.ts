@@ -41,7 +41,10 @@ export class Main {
       : path.join(__dirname, 'icons', '512x512.png');
 
     protocol.registerSchemesAsPrivileged([
-      { scheme: 'app', privileges: { secure: true, standard: true } },
+      {
+        scheme: 'app',
+        privileges: { secure: true, standard: true, supportFetchAPI: true },
+      },
     ]);
 
     if (this.isDevelopment) {

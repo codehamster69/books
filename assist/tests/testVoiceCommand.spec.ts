@@ -159,3 +159,25 @@ test('unknown names and missing rates become warnings, not guesses', (t) => {
   t.ok(draft.warnings.some((w) => w.includes('No rate')));
   t.end();
 });
+
+test('a short party name does not swallow a longer spoken name', (t) => {
+  const withShortNames: VoiceContext = {
+    ...context,
+    parties: [
+      { name: 'Sara', role: 'Supplier' },
+      { name: 'Mary', role: 'Customer' },
+    ],
+  };
+  const draft = parseVoiceCommand(
+    'Purchase from Sharma Traders, 10 bags cement at 350 Rs 18% GST.',
+    withShortNames
+  );
+  t.equal(draft.party.name, null, 'Sara is not picked for Sharma Traders');
+  t.equal(draft.party.heard, 'sharma traders');
+
+  const exact = parseVoiceCommand('purchase from Sara, 2 bags cement', {
+    ...withShortNames,
+  });
+  t.equal(exact.party.name, 'Sara', 'the short name still matches itself');
+  t.end();
+});

@@ -32,6 +32,17 @@ test('create masters', async (t) => {
     'Sharma Cement Agencies'
   );
   await createItem(fyo, { name: 'Cement', rate: 360, for: 'Both' });
+  // HSN is a text field: a scanned HSN must not fail as a number
+  const hsnItem = await createItem(fyo, {
+    name: 'Cement OPC 53',
+    hsnCode: '25232930',
+    for: 'Purchases',
+  });
+  t.equal(
+    await fyo.getValue('Item', hsnItem, 'hsnCode'),
+    '25232930',
+    'item made with its HSN code'
+  );
   t.equal(await findPartyByGstin(fyo, supplierGstin), 'Sharma Cement Agencies');
   t.equal(await findPartyByGstin(fyo, '29AAACR5055K1ZK'), null);
 });

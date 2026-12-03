@@ -81,7 +81,9 @@
               >
                 {{ t`A new supplier will be created`
                 }}{{
-                  bill.sellerGstin ? t` with GSTIN ${bill.sellerGstin}` : ''
+                  bill.sellerGstin
+                    ? ' ' + t`with GSTIN ${bill.sellerGstin}`
+                    : ''
                 }}
               </span>
             </label>

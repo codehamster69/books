@@ -9,7 +9,10 @@
  * speech engine does not need to spell them exactly. Anything the parser
  * is unsure of comes back as a warning, and the user always confirms.
  */
-import { findBestMatch, normalizeName } from '../common/fuzzy';
+import { findBestMatch, nameSimilarity, normalizeName } from '../common/fuzzy';
+
+const PARTY_PHRASE =
+  /\b(?:to|from|party|customer|supplier|ko|se)\s+((?:[a-z]+\s?){1,4}?)(?=\s*(?:,|\d|$|\bfor\b|\bat\b))/;
 import { normalizeSpokenNumbers } from '../common/numbers';
 
 export type VoiceVoucherType =
@@ -540,12 +543,28 @@ export function parseVoiceCommand(
   const words = text.split(' ').filter(Boolean);
 
   // Party: the best match anywhere in the sentence.
-  const partyMatch = findBestMatch(
+  let partyMatch = findBestMatch(
     words.filter((w) => w !== ','),
     context.parties,
     (p) => p.name,
     0.87
   );
+
+  // A short stored name can match one word of a longer spoken name
+  // ("Sharma Traders" -> "Sara"). When the words after to/from name a
+  // party, the whole phrase must match too, or it is a new party.
+  const named = PARTY_PHRASE.exec(text)?.[1]
+    .split(' ')
+    .filter((w) => w && !FILLER.has(w))
+    .join(' ');
+  if (
+    partyMatch &&
+    named &&
+    named.split(' ').length > partyMatch.span[1] - partyMatch.span[0] &&
+    nameSimilarity(named, partyMatch.value.name) < 0.87
+  ) {
+    partyMatch = null;
+  }
   const clean = words.filter((w) => w !== ',');
   let remaining = words;
   if (partyMatch) {
@@ -576,10 +595,7 @@ export function parseVoiceCommand(
       index++;
     }
   } else {
-    const heard =
-      /\b(?:to|from|party|customer|supplier|ko|se)\s+((?:[a-z]+\s?){1,4}?)(?=\s*(?:,|\d|$|\bfor\b|\bat\b))/.exec(
-        text
-      );
+    const heard = PARTY_PHRASE.exec(text);
     draft.party.heard = heard
       ? heard[1]
           .split(' ')

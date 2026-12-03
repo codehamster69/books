@@ -349,6 +349,13 @@ async function toggleRecording() {
   try {
     const audio = await recorder!.stop();
     recorder = null;
+    // Whisper turns silence into words such as "you", so a muted or
+    // blocked microphone must be reported, not transcribed.
+    if (speech.isSilent(audio)) {
+      status.value = '';
+      error.value = t`No sound was recorded. Check that the microphone is on and that Ledra may use it (System Settings > Privacy & Security > Microphone).`;
+      return;
+    }
     status.value = t`Recognising speech…`;
     const text = await speech.transcribe(audio, {
       model: model.value,

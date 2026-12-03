@@ -114,11 +114,15 @@ export async function createItem(
   if (values.unit && (await fyo.db.exists('UOM', values.unit))) {
     data.unit = values.unit;
   }
-  if (
-    values.hsnCode &&
-    fyo.schemaMap.Item?.fields.some((f) => f.fieldname === 'hsnCode')
-  ) {
-    data.hsnCode = Number(values.hsnCode) || values.hsnCode;
+  const hsnField = fyo.schemaMap.Item?.fields.find(
+    (f) => f.fieldname === 'hsnCode'
+  );
+  if (values.hsnCode && hsnField) {
+    // Text field on current schemas (keeps leading zeros); older ones used Int
+    data.hsnCode =
+      hsnField.fieldtype === 'Int'
+        ? Number(values.hsnCode) || values.hsnCode
+        : String(values.hsnCode);
   }
   const doc = fyo.doc.getNewDoc('Item', data);
   await doc.sync();

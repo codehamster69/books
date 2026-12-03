@@ -56,6 +56,16 @@ export class Recorder {
   }
 }
 
+/** True when the loudest sample is below about -46 dBFS. */
+export function isSilent(audio: Float32Array, threshold = 0.005): boolean {
+  for (let i = 0; i < audio.length; i++) {
+    if (Math.abs(audio[i]) >= threshold) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export async function decodeTo16k(blob: Blob): Promise<Float32Array> {
   const context = new AudioContext();
   try {
