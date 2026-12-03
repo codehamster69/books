@@ -30,6 +30,7 @@ import {
 import { ReturnDocItem } from './types';
 import { getShipmentCOGSAmountFromSLEs } from 'reports/inventory/helpers';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
+import { validateAgainstOrder } from 'models/baseModels/Order/fulfilment';
 import type { VoucherItemState } from 'utils/db/types';
 
 export abstract class StockTransfer extends Transfer {
@@ -40,6 +41,7 @@ export abstract class StockTransfer extends Transfer {
   attachment?: Attachment;
   grandTotal?: Money;
   backReference?: string;
+  order?: string;
   items?: StockTransferItem[];
   isReturned?: boolean;
   returnAgainst?: string;
@@ -292,6 +294,7 @@ export abstract class StockTransfer extends Transfer {
   override async validate(): Promise<void> {
     await super.validate();
     await validateBatch(this);
+    await validateAgainstOrder(this);
     await validateSerialNumber(this);
     await validateSerialNumberStatus(this);
     await this._validateHasReturnDocs();
@@ -521,6 +524,7 @@ export abstract class StockTransfer extends Transfer {
       terms,
       numberSeries,
       backReference: this.name,
+      order: this.order,
     };
 
     const invoice = this.fyo.doc.getNewDoc(schemaName, data) as Invoice;
@@ -549,6 +553,7 @@ export abstract class StockTransfer extends Transfer {
         batch,
         hsnCode,
         description,
+        orderItem: row.orderItem,
       });
     }
 

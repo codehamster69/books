@@ -1,7 +1,10 @@
 import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
+import Gstr2bReconciliation from 'src/pages/Gstr2bReconciliation.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
+import EDocumentsExport from 'src/pages/EDocumentsExport.vue';
+import BankReconciliation from 'src/pages/BankReconciliation.vue';
 import ImportFromTally from 'src/pages/ImportFromTally.vue';
 import ImportWizard from 'src/pages/ImportWizard.vue';
 import ListView from 'src/pages/ListView/ListView.vue';
@@ -111,6 +114,11 @@ const routes: RouteRecordRaw[] = [
     component: ImportWizard,
   },
   {
+    path: '/gstr-2b-reconciliation',
+    name: 'GSTR-2B Reconciliation',
+    component: Gstr2bReconciliation,
+  },
+  {
     path: '/import-from-tally',
     name: 'Import from Tally',
     component: ImportFromTally,
@@ -124,6 +132,16 @@ const routes: RouteRecordRaw[] = [
     path: '/voice-entry',
     name: 'Voice Entry',
     component: () => import('src/pages/Assist/VoiceEntry.vue'),
+  },
+  {
+    path: '/e-documents',
+    name: 'E-invoice and E-way Bill',
+    component: EDocumentsExport,
+  },
+  {
+    path: '/bank-reconciliation',
+    name: 'Bank Reconciliation',
+    component: BankReconciliation,
   },
   {
     path: '/template-builder/:name',

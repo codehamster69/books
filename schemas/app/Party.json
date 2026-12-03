@@ -79,6 +79,13 @@
       "section": "Billing"
     },
     {
+      "fieldname": "priceList",
+      "label": "Price List",
+      "fieldtype": "Link",
+      "target": "PriceList",
+      "section": "Billing"
+    },
+    {
       "fieldname": "fromLead",
       "label": "From Lead",
       "fieldtype": "Link",
@@ -86,7 +93,6 @@
       "readOnly": true,
       "section": "References"
     },
-
     {
       "fieldname": "loyaltyProgram",
       "label": "Loyalty Program",

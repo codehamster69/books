@@ -101,12 +101,18 @@
       "label": "HSN/SAC",
       "fieldtype": "Int",
       "placeholder": "HSN/SAC Code"
+    },
+    {
+      "fieldname": "orderItem",
+      "label": "Order Item",
+      "fieldtype": "Data",
+      "hidden": true,
+      "readOnly": true
     }
   ],
   "tableFields": ["item", "location", "quantity", "rate", "amount"],
   "quickEditFields": [
     "item",
-
     "transferQuantity",
     "transferUnit",
     "batch",
@@ -114,7 +120,6 @@
     "quantity",
     "unit",
     "unitConversionFactor",
-
     "description",
     "hsnCode",
     "location",
