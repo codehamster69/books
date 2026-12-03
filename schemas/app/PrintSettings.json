@@ -153,6 +153,221 @@
       "section": "Customizations"
     },
     {
+      "fieldname": "invoiceTitle",
+      "label": "Sales Invoice Title",
+      "fieldtype": "Data",
+      "default": "Tax Invoice",
+      "placeholder": "Tax Invoice",
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColSerial",
+      "label": "Show Sr. No. Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColHsn",
+      "label": "Show HSN/SAC Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColUnit",
+      "label": "Show Unit Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColDiscount",
+      "label": "Show Discount Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColTaxable",
+      "label": "Show Taxable Value Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showColGstRate",
+      "label": "Show GST % Column",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showHsnSummary",
+      "label": "Show HSN-wise Tax Summary",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "showPlaceOfSupply",
+      "label": "Show Place of Supply",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bill Layout"
+    },
+    {
+      "fieldname": "printCopies",
+      "label": "Copies to Print",
+      "fieldtype": "Select",
+      "default": "1",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 (Original only)"
+        },
+        {
+          "value": "2",
+          "label": "2 (Original and Duplicate)"
+        },
+        {
+          "value": "3",
+          "label": "3 (Original, Duplicate, Triplicate)"
+        }
+      ],
+      "section": "Copies and Letterhead"
+    },
+    {
+      "fieldname": "copyLabels",
+      "label": "Copy Labels (one per line)",
+      "fieldtype": "Text",
+      "default": "Original for Recipient\nDuplicate for Transporter\nTriplicate for Supplier",
+      "section": "Copies and Letterhead"
+    },
+    {
+      "fieldname": "headerStyle",
+      "label": "Header",
+      "fieldtype": "Select",
+      "default": "Company",
+      "options": [
+        {
+          "value": "Company",
+          "label": "Print company name and logo"
+        },
+        {
+          "value": "Letterhead Image",
+          "label": "Print my letterhead image"
+        },
+        {
+          "value": "Pre-printed",
+          "label": "Leave space for pre-printed letterhead"
+        }
+      ],
+      "section": "Copies and Letterhead"
+    },
+    {
+      "fieldname": "letterheadImage",
+      "label": "Letterhead Image",
+      "fieldtype": "AttachImage",
+      "section": "Copies and Letterhead"
+    },
+    {
+      "fieldname": "letterheadSpace",
+      "label": "Space for Pre-printed Header (cm)",
+      "fieldtype": "Float",
+      "default": 4,
+      "section": "Copies and Letterhead"
+    },
+    {
+      "fieldname": "bankAccountName",
+      "label": "Account Holder Name",
+      "fieldtype": "Data",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "bankName",
+      "label": "Bank Name",
+      "fieldtype": "Data",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "bankAccountNumber",
+      "label": "Account Number",
+      "fieldtype": "Data",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "bankIfsc",
+      "label": "IFSC",
+      "fieldtype": "Data",
+      "placeholder": "SBIN0001234",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "bankBranch",
+      "label": "Branch",
+      "fieldtype": "Data",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "upiId",
+      "label": "UPI ID",
+      "fieldtype": "Data",
+      "placeholder": "business@okbank",
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "showUpiQr",
+      "label": "Print UPI QR Code on Sales Invoices",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Bank and UPI"
+    },
+    {
+      "fieldname": "signatureImage",
+      "label": "Signature or Stamp Image",
+      "fieldtype": "AttachImage",
+      "section": "Signature"
+    },
+    {
+      "fieldname": "signatoryLabel",
+      "label": "Signatory Label",
+      "fieldtype": "Data",
+      "default": "Authorised Signatory",
+      "section": "Signature"
+    },
+    {
+      "fieldname": "declaration",
+      "label": "Declaration",
+      "fieldtype": "Text",
+      "default": "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.",
+      "section": "Signature"
+    },
+    {
+      "fieldname": "plainTextWidth",
+      "label": "Dot Matrix Paper Width",
+      "fieldtype": "Select",
+      "default": "80",
+      "options": [
+        {
+          "value": "80",
+          "label": "80 columns (normal)"
+        },
+        {
+          "value": "136",
+          "label": "136 columns (wide carriage)"
+        }
+      ],
+      "section": "Dot Matrix"
+    },
+    {
+      "fieldname": "plainTextTopLines",
+      "label": "Blank Lines at Top",
+      "fieldtype": "Int",
+      "default": 0,
+      "section": "Dot Matrix"
+    },
+    {
       "fieldname": "chequeAcPayee",
       "label": "Print \"A/C Payee\" Crossing",
       "fieldtype": "Check",

@@ -44,6 +44,7 @@
         :scale="scale"
         :width="templateDoc?.width"
         :height="templateDoc?.height"
+        :copies="copies"
       />
     </div>
   </div>
@@ -59,7 +60,11 @@ import DropdownWithActions from 'src/components/DropdownWithActions.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 import { handleErrorWithDialog } from 'src/errorHandling';
 import { fyo } from 'src/initFyo';
-import { getPrintTemplatePropValues } from 'src/utils/printTemplates';
+import {
+  getPrintCopyLabels,
+  getPrintTemplatePropValues,
+  savePlainTextBill,
+} from 'src/utils/printTemplates';
 import { showSidebar } from 'src/utils/refs';
 import { PrintValues } from 'src/utils/types';
 import { getFormRoute, openSettings, routeTo } from 'src/utils/ui';
@@ -97,6 +102,9 @@ export default defineComponent({
     };
   },
   computed: {
+    copies(): string[] {
+      return getPrintCopyLabels(this.doc as Doc | null);
+    },
     helperMessage() {
       if (!this.templateList.length) {
         const label =
@@ -127,6 +135,13 @@ export default defineComponent({
     actions(): Action[] {
       const actions = [
         {
+          label: this.t`Bill Designer`,
+          group: this.t`View`,
+          action: async () => {
+            await routeTo('/bill-designer');
+          },
+        },
+        {
           label: this.t`Print Settings`,
           group: this.t`View`,
           async action() {
@@ -146,6 +161,17 @@ export default defineComponent({
           },
         },
       ];
+
+      const plainText = this.values?.doc.plainText;
+      if (typeof plainText === 'string' && plainText) {
+        actions.push({
+          label: this.t`Save as Text File (Dot Matrix)`,
+          group: this.t`Create`,
+          action: async () => {
+            await savePlainTextBill(this.doc?.name ?? 'bill', plainText);
+          },
+        });
+      }
 
       const templateDocName = this.templateDoc?.name;
       if (templateDocName) {
