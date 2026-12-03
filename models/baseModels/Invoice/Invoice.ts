@@ -237,8 +237,13 @@ export abstract class Invoice extends Transactional {
     ) {
       throw new ValidationError(this.fyo.t`Discount Account is not set.`);
     }
+    if (this.isReturn && this.dueDate && !this.submitted) {
+      // A return copies its bill's due date, which means nothing for it.
+      this.dueDate = null;
+    }
     if (
       !this.isQuote &&
+      !this.isReturn &&
       this.dueDate &&
       this.date &&
       getDueDate(this.dueDate as Date, 0) < getDueDate(this.date as Date, 0)
