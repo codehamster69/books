@@ -1,0 +1,40 @@
+{
+  "name": "PurchaseInvoice",
+  "fields": [
+    {
+      "fieldname": "tdsSection",
+      "label": "TDS Section",
+      "placeholder": "TDS Section",
+      "fieldtype": "AutoComplete",
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tdsBillValue",
+      "label": "Value for TDS",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tdsBase",
+      "label": "TDS Taxed Value",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tdsRate",
+      "label": "TDS Rate (%)",
+      "fieldtype": "Float",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tdsAmount",
+      "label": "TDS Deducted",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    }
+  ]
+}
