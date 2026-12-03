@@ -33,7 +33,11 @@ export default defineComponent({
     },
     text() {
       if (
-        this.doc.schemaName === ModelNameEnum.SalesQuote &&
+        [
+          ModelNameEnum.SalesQuote,
+          ModelNameEnum.SalesOrder,
+          ModelNameEnum.PurchaseOrder,
+        ].includes(this.doc.schemaName as ModelNameEnum) &&
         this.doc.isSubmitted
       ) {
         this.showStatus = false;

@@ -1,0 +1,55 @@
+{
+  "name": "BankStatement",
+  "label": "Bank Statement",
+  "naming": "autoincrement",
+  "isSingle": false,
+  "isChild": false,
+  "isSubmittable": false,
+  "fields": [
+    {
+      "fieldname": "account",
+      "label": "Bank Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "create": false
+    },
+    {
+      "fieldname": "fromDate",
+      "label": "From Date",
+      "fieldtype": "Date",
+      "required": true
+    },
+    {
+      "fieldname": "toDate",
+      "label": "To Date",
+      "fieldtype": "Date",
+      "required": true
+    },
+    {
+      "fieldname": "openingBalance",
+      "label": "Opening Balance",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "closingBalance",
+      "label": "Closing Balance",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "fileName",
+      "label": "File",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "lines",
+      "label": "Transactions",
+      "fieldtype": "Table",
+      "target": "BankStatementLine",
+      "required": true
+    }
+  ],
+  "quickEditFields": ["account", "fromDate", "toDate", "closingBalance"],
+  "keywordFields": ["account"]
+}

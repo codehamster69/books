@@ -145,6 +145,13 @@
       "label": "Stock Not Transferred",
       "fieldtype": "Float",
       "readOnly": true
+    },
+    {
+      "fieldname": "orderItem",
+      "label": "Order Item",
+      "fieldtype": "Data",
+      "hidden": true,
+      "readOnly": true
     }
   ],
   "tableFields": ["item", "tax", "qty", "rate", "amount"],
@@ -156,14 +163,12 @@
     "hsnCode",
     "tax",
     "rate",
-
     "transferQuantity",
     "transferUnit",
     "batch",
     "quantity",
     "unit",
     "unitConversionFactor",
-
     "amount",
     "setItemDiscountAmount",
     "itemDiscountAmount",

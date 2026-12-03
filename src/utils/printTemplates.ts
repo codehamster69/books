@@ -618,6 +618,8 @@ function getNameAndTypeFromTemplateFile(
    * that the SchemaName is:
    * - SalesInvoice
    * - SalesQuote
+   * - SalesOrder
+   * - PurchaseOrder
    * - PurchaseInvoice
    */
 
@@ -633,6 +635,8 @@ function getNameAndTypeFromTemplateFile(
   return [
     ModelNameEnum.SalesInvoice,
     ModelNameEnum.SalesQuote,
+    ModelNameEnum.SalesOrder,
+    ModelNameEnum.PurchaseOrder,
     ModelNameEnum.PurchaseInvoice,
   ].map((schemaName) => {
     const label = fyo.schemaMap[schemaName]?.label ?? schemaName;

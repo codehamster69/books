@@ -18,6 +18,8 @@ import { CouponCode } from './baseModels/CouponCode/CouponCode';
 import { Payment } from './baseModels/Payment/Payment';
 import { PaymentMethod } from './baseModels/PaymentMethod/PaymentMethod';
 import { PaymentFor } from './baseModels/PaymentFor/PaymentFor';
+import { BankStatement } from './baseModels/BankStatement/BankStatement';
+import { BankStatementLine } from './baseModels/BankStatement/BankStatementLine';
 import { PriceList } from './baseModels/PriceList/PriceList';
 import { PriceListItem } from './baseModels/PriceList/PriceListItem';
 import { PricingRule } from './baseModels/PricingRule/PricingRule';
@@ -30,6 +32,12 @@ import { SalesInvoice } from './baseModels/SalesInvoice/SalesInvoice';
 import { SalesInvoiceItem } from './baseModels/SalesInvoiceItem/SalesInvoiceItem';
 import { SalesQuote } from './baseModels/SalesQuote/SalesQuote';
 import { SalesQuoteItem } from './baseModels/SalesQuoteItem/SalesQuoteItem';
+import {
+  PurchaseOrder,
+  PurchaseOrderItem,
+  SalesOrder,
+  SalesOrderItem,
+} from './baseModels/Order/Order';
 import { SetupWizard } from './baseModels/SetupWizard/SetupWizard';
 import { ItemGroup } from './baseModels/ItemGroup/ItemGroup';
 import { Tax } from './baseModels/Tax/Tax';
@@ -77,6 +85,8 @@ export const models = {
   Payment,
   PaymentMethod,
   PaymentFor,
+  BankStatement,
+  BankStatementLine,
   PrintSettings,
   PriceList,
   PriceListItem,
@@ -89,6 +99,10 @@ export const models = {
   AppliedCouponCodes,
   SalesQuote,
   SalesQuoteItem,
+  SalesOrder,
+  SalesOrderItem,
+  PurchaseOrder,
+  PurchaseOrderItem,
   SerialNumber,
   SetupWizard,
   PrintTemplate,

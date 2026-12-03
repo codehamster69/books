@@ -57,7 +57,26 @@ export function getQuoteActions(
   fyo: Fyo,
   schemaName: ModelNameEnum.SalesQuote
 ): Action[] {
-  return [getMakeInvoiceAction(fyo, schemaName)];
+  return [
+    getMakeInvoiceAction(fyo, schemaName),
+    {
+      label: fyo.t`Sales Order`,
+      group: fyo.t`Create`,
+      condition: (doc: Doc) =>
+        doc.isSubmitted &&
+        !doc.isCancelled &&
+        doc.referenceType !== ModelNameEnum.Lead,
+      action: async (doc: Doc) => {
+        const order = await (doc as SalesQuote).getOrder();
+        if (!order?.name) {
+          return;
+        }
+
+        const { routeTo } = await import('src/utils/ui');
+        await routeTo(`/edit/${order.schemaName}/${order.name}`);
+      },
+    },
+  ];
 }
 
 export function getLeadActions(fyo: Fyo): Action[] {

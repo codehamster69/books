@@ -27,6 +27,8 @@ import AppliedCouponCodes from './app/AppliedCouponCodes.json';
 import Payment from './app/Payment.json';
 import PaymentMethod from './app/PaymentMethod.json';
 import PaymentFor from './app/PaymentFor.json';
+import BankStatement from './app/BankStatement.json';
+import BankStatementLine from './app/BankStatementLine.json';
 import PriceList from './app/PriceList.json';
 import PriceListItem from './app/PriceListItem.json';
 import PricingRule from './app/PricingRule.json';
@@ -40,6 +42,10 @@ import SalesInvoice from './app/SalesInvoice.json';
 import SalesInvoiceItem from './app/SalesInvoiceItem.json';
 import SalesQuote from './app/SalesQuote.json';
 import SalesQuoteItem from './app/SalesQuoteItem.json';
+import SalesOrder from './app/SalesOrder.json';
+import SalesOrderItem from './app/SalesOrderItem.json';
+import PurchaseOrder from './app/PurchaseOrder.json';
+import PurchaseOrderItem from './app/PurchaseOrderItem.json';
 import SetupWizard from './app/SetupWizard.json';
 import Tax from './app/Tax.json';
 import TaxDetail from './app/TaxDetail.json';
@@ -132,6 +138,8 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   Payment as Schema,
   PaymentMethod as Schema,
   PaymentFor as Schema,
+  BankStatement as Schema,
+  BankStatementLine as Schema,
 
   JournalEntry as Schema,
   JournalEntryAccount as Schema,
@@ -141,11 +149,15 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   SalesInvoice as Schema,
   PurchaseInvoice as Schema,
   SalesQuote as Schema,
+  SalesOrder as Schema,
+  PurchaseOrder as Schema,
 
   InvoiceItem as Schema,
   SalesInvoiceItem as SchemaStub,
   PurchaseInvoiceItem as SchemaStub,
   SalesQuoteItem as SchemaStub,
+  SalesOrderItem as SchemaStub,
+  PurchaseOrderItem as SchemaStub,
   CouponCode as Schema,
   AppliedCouponCodes as Schema,
 

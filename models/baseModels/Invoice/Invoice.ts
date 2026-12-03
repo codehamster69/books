@@ -34,6 +34,7 @@ import {
 } from 'models/helpers';
 import { StockTransfer } from 'models/inventory/StockTransfer';
 import { validateBatch } from 'models/inventory/helpers';
+import { validateAgainstOrder } from '../Order/fulfilment';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { FieldTypeEnum, Schema } from 'schemas/types';
@@ -104,6 +105,7 @@ export abstract class Invoice extends Transactional {
   stockNotTransferred?: number;
   loyaltyProgram?: string;
   backReference?: string;
+  order?: string;
   submitted?: boolean;
   cancelled?: boolean;
   makeAutoPayment?: boolean;
@@ -117,12 +119,22 @@ export abstract class Invoice extends Transactional {
 
   get isSales() {
     return (
-      this.schemaName === 'SalesInvoice' || this.schemaName == 'SalesQuote'
+      this.schemaName === 'SalesInvoice' ||
+      this.schemaName === 'SalesQuote' ||
+      this.schemaName === 'SalesOrder'
     );
   }
 
+  /**
+   * Quotes and orders share the invoice form but never post to the ledger,
+   * take payments or move stock.
+   */
   get isQuote() {
-    return this.schemaName == 'SalesQuote';
+    return (
+      this.schemaName === 'SalesQuote' ||
+      this.schemaName === 'SalesOrder' ||
+      this.schemaName === 'PurchaseOrder'
+    );
   }
 
   get enableDiscounting() {
@@ -225,6 +237,7 @@ export abstract class Invoice extends Transactional {
       throw new ValidationError(this.fyo.t`Discount Account is not set.`);
     }
     await validateBatch(this);
+    await validateAgainstOrder(this);
     await this._validatePricingRule();
   }
 
@@ -770,6 +783,9 @@ export abstract class Invoice extends Transactional {
 
     const docData = this.getValidDict(true, true);
     docData.pricingRuleDetail = [];
+    // The supplier's credit note has its own number and date.
+    delete docData.billNo;
+    delete docData.billDate;
     const docItems = docData.items as DocValueMap[];
 
     if (!docItems) {
@@ -1208,6 +1224,34 @@ export abstract class Invoice extends Transactional {
       },
       dependsOn: ['party'],
     },
+    priceList: {
+      // The party's own price list, when it is enabled and meant for this
+      // side (sales or purchase). Choosing a party switches to its list; a
+      // list picked by hand afterwards is kept.
+      formula: async (fieldname) => {
+        const partyChanged = fieldname === 'party';
+        if (!this.party || (this.priceList && !partyChanged)) {
+          return this.priceList;
+        }
+
+        const name = (await this.fyo.getValue(
+          ModelNameEnum.Party,
+          this.party,
+          'priceList'
+        )) as string | undefined;
+        if (!name) {
+          return this.priceList;
+        }
+
+        const [list] = (await this.fyo.db.getAllRaw(ModelNameEnum.PriceList, {
+          fields: ['isEnabled', 'isSales', 'isPurchase'],
+          filters: { name },
+        })) as { isEnabled: number; isSales: number; isPurchase: number }[];
+        const fits = this.isSales ? list?.isSales : list?.isPurchase;
+        return list?.isEnabled && fits ? name : this.priceList;
+      },
+      dependsOn: ['party'],
+    },
     exchangeRate: {
       formula: async () => {
         if (
@@ -1559,6 +1603,7 @@ export abstract class Invoice extends Transactional {
       terms,
       numberSeries,
       backReference: this.name,
+      order: this.order,
       returnAgainst: linkedEntries ? linkedEntries.Shipment![0] : '',
     };
 
@@ -1641,6 +1686,7 @@ export abstract class Invoice extends Transactional {
         batch,
         description,
         hsnCode,
+        orderItem: row.orderItem,
       });
     }
 
