@@ -116,6 +116,16 @@ const routes: RouteRecordRaw[] = [
     component: ImportFromTally,
   },
   {
+    path: '/scan-bill',
+    name: 'Scan Bill',
+    component: () => import('src/pages/Assist/ScanBill.vue'),
+  },
+  {
+    path: '/voice-entry',
+    name: 'Voice Entry',
+    component: () => import('src/pages/Assist/VoiceEntry.vue'),
+  },
+  {
     path: '/template-builder/:name',
     name: 'Template Builder',
     component: TemplateBuilder,

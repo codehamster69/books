@@ -2,6 +2,7 @@ import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
 import { can } from 'src/utils/session';
 import { fyo } from '../initFyo';
+import { isAssistEnabled } from './assist';
 import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
 import { SidebarConfig, SidebarItem, SidebarRoot } from './types';
 
@@ -120,6 +121,20 @@ function getPOSSidebar() {
     route: '/pos',
     icon: 'pos',
     hidden: () => !canOpenPointOfSale(fyo),
+  };
+}
+
+function getQuickEntrySidebar(): SidebarRoot {
+  return {
+    label: t`Quick Entry`,
+    name: 'quick-entry',
+    icon: 'common-entries',
+    route: '/voice-entry',
+    hidden: () => !isAssistEnabled() || !can('create', 'SalesInvoice'),
+    items: [
+      { label: t`Voice Entry`, name: 'voice-entry', route: '/voice-entry' },
+      { label: t`Scan Bill`, name: 'scan-bill', route: '/scan-bill' },
+    ],
   };
 }
 
@@ -327,6 +342,7 @@ function getCompleteSidebar(): SidebarConfig {
       ] as SidebarItem[],
     },
     getReportSidebar(),
+    getQuickEntrySidebar(),
     getInventorySidebar(),
     getPOSSidebar(),
     getRegionalSidebar(),
