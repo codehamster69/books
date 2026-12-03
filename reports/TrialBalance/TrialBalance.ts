@@ -121,7 +121,9 @@ export class TrialBalance extends AccountReport {
       await this.setDefaultFilters();
     }
 
-    const toDate = DateTime.fromISO(this.toDate!);
+    // Ranges are half-open [from, to), so the period runs to the day
+    // after "To Date" to include entries made on that day.
+    const toDate = DateTime.fromISO(this.toDate!).plus({ days: 1 });
     const fromDate = DateTime.fromISO(this.fromDate!);
 
     return [
@@ -130,10 +132,6 @@ export class TrialBalance extends AccountReport {
         toDate: fromDate,
       },
       { fromDate, toDate },
-      {
-        fromDate: toDate,
-        toDate: DateTime.fromISO('9999-12-31'),
-      },
     ];
   }
 
@@ -147,28 +145,32 @@ export class TrialBalance extends AccountReport {
       indent: al.level ?? 0,
     } as ReportCell;
 
-    const balanceCells = this._dateRanges!.map((k) => {
-      const map = al.valueMap?.get(k);
-      const hide = this.hideGroupAmounts && al.isGroup;
+    const [openingRange, periodRange] = this._dateRanges!;
+    const opening = al.valueMap?.get(openingRange);
+    const period = al.valueMap?.get(periodRange);
 
-      const debit = map?.debit ?? 0n;
-      const credit = map?.credit ?? 0n;
+    // Opening and closing are balances, shown on one side (as Tally does);
+    // the period columns are the debit and credit totals.
+    const openingNet = (opening?.debit ?? 0n) - (opening?.credit ?? 0n);
+    const periodDebit = period?.debit ?? 0n;
+    const periodCredit = period?.credit ?? 0n;
+    const closingNet = openingNet + periodDebit - periodCredit;
 
-      return [
-        {
-          rawValue: this.unitsToRawValue(debit),
-          value: hide ? '' : this.formatUnits(debit),
-          align: 'right',
-          width: ACC_BAL_WIDTH,
-        },
-        {
-          rawValue: this.unitsToRawValue(credit),
-          value: hide ? '' : this.formatUnits(credit),
-          align: 'right',
-          width: ACC_BAL_WIDTH,
-        } as ReportCell,
-      ];
-    });
+    const hide = this.hideGroupAmounts && al.isGroup;
+    const cell = (units: bigint) =>
+      ({
+        rawValue: this.unitsToRawValue(units),
+        value: hide ? '' : this.formatUnits(units),
+        align: 'right',
+        width: ACC_BAL_WIDTH,
+      } as ReportCell);
+
+    const balanceCells = [
+      ...splitBalance(openingNet),
+      periodDebit,
+      periodCredit,
+      ...splitBalance(closingNet),
+    ].map(cell);
 
     return {
       cells: [nameCell, balanceCells].flat(2),
@@ -277,4 +279,9 @@ export class TrialBalance extends AccountReport {
       },
     ] as ColumnField[];
   }
+}
+
+/** A net Dr - Cr balance as [debit, credit], one of them zero. */
+export function splitBalance(net: bigint): [bigint, bigint] {
+  return net >= 0n ? [net, 0n] : [0n, -net];
 }
