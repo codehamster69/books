@@ -61,6 +61,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'e-documents',
           route: '/e-documents',
         },
+        {
+          label: t`GSTR-2B Reconciliation`,
+          name: 'gstr2b-reconciliation',
+          route: '/gstr-2b-reconciliation',
+        },
       ],
     },
   ];
@@ -363,6 +368,11 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import from Tally`,
           name: 'import-from-tally',
           route: '/import-from-tally',
+        },
+        {
+          label: t`Bank Reconciliation`,
+          name: 'bank-reconciliation',
+          route: '/bank-reconciliation',
         },
         {
           label: t`Print Templates`,

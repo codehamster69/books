@@ -1,0 +1,51 @@
+{
+  "name": "BankStatementLine",
+  "label": "Bank Statement Line",
+  "isSingle": false,
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "required": true
+    },
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "reference",
+      "label": "Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true
+    },
+    {
+      "fieldname": "balance",
+      "label": "Balance",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "matchedType",
+      "label": "Matched Type",
+      "fieldtype": "Select",
+      "options": [
+        { "value": "Payment", "label": "Payment" },
+        { "value": "JournalEntry", "label": "Journal Entry" }
+      ]
+    },
+    {
+      "fieldname": "matchedName",
+      "label": "Matched Entry",
+      "fieldtype": "DynamicLink",
+      "references": "matchedType"
+    }
+  ],
+  "tableFields": ["date", "description", "amount", "matchedName"]
+}

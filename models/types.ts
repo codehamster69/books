@@ -41,6 +41,8 @@ export enum ModelNameEnum {
   Payment = 'Payment',
   PaymentMethod = 'PaymentMethod',
   PaymentFor = 'PaymentFor',
+  BankStatement = 'BankStatement',
+  BankStatementLine = 'BankStatementLine',
   PriceList = 'PriceList',
   PriceListItem = 'PriceListItem',
   PricingRule = 'PricingRule',

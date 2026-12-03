@@ -279,8 +279,9 @@ export abstract class BaseGSTR extends Report {
     const gstrRow: GSTRRow = {
       gstin: party.gstin ?? '',
       partyName: entry.party!,
-      invNo: entry.name!,
-      invDate: entry.date!,
+      // Purchases are reported under the supplier's bill number and date.
+      invNo: (entry.get('billNo') as string | undefined) || entry.name!,
+      invDate: (entry.get('billDate') as Date | undefined) || entry.date!,
       rate: 0,
       reverseCharge: !party.gstin ? 'Y' : 'N',
       inState: !!companyState && companyState === place,
