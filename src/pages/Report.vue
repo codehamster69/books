@@ -47,7 +47,7 @@
     </div>
 
     <!-- Report Body -->
-    <ListReport v-if="report" :report="report" class="" />
+    <ListReport v-if="report" ref="listReport" :report="report" class="" />
   </div>
 </template>
 <script lang="ts">
@@ -163,8 +163,29 @@ export default defineComponent({
       window.rep = this;
     }
 
-    this.shortcuts?.pmod.set(this.reportClassName, ['KeyP'], async () => {
+    const print = async () => {
       await routeTo(`/report-print/${this.reportClassName}`);
+    };
+    this.shortcuts?.pmod.set(this.reportClassName, ['KeyP'], print);
+    this.shortcuts?.alt.set(this.reportClassName, ['KeyP'], print);
+    // Tally-style: Up/Down move through rows, Enter opens the voucher or the
+    // account's ledger, or folds a group. Esc goes back (Desk.vue).
+    type RowKeys = {
+      moveSelection(direction: 1 | -1): void;
+      openSelection(): unknown;
+    };
+    const listReport = () => this.$refs.listReport as RowKeys | undefined;
+    this.shortcuts?.set(this.reportClassName, ['ArrowDown'], () =>
+      listReport()?.moveSelection(1)
+    );
+    this.shortcuts?.set(this.reportClassName, ['ArrowUp'], () =>
+      listReport()?.moveSelection(-1)
+    );
+    this.shortcuts?.set(this.reportClassName, ['Enter'], () => {
+      if (document.activeElement?.closest('button, a, select, textarea')) {
+        return;
+      }
+      void listReport()?.openSelection();
     });
   },
   deactivated() {
