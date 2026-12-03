@@ -15,6 +15,7 @@ import Report from 'src/pages/Report.vue';
 import Settings from 'src/pages/Settings/Settings.vue';
 import { can } from 'src/utils/session';
 import TemplateBuilder from 'src/pages/TemplateBuilder/TemplateBuilder.vue';
+import BillDesigner from 'src/pages/BillDesigner.vue';
 import CustomizeForm from 'src/pages/CustomizeForm/CustomizeForm.vue';
 import POS from 'src/pages/POS/POS.vue';
 import type { HistoryState } from 'vue-router';
@@ -147,6 +148,11 @@ const routes: RouteRecordRaw[] = [
     path: '/bank-reconciliation',
     name: 'Bank Reconciliation',
     component: BankReconciliation,
+  },
+  {
+    path: '/bill-designer',
+    name: 'Bill Designer',
+    component: BillDesigner,
   },
   {
     path: '/template-builder/:name',
