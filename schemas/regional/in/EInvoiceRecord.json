@@ -1,0 +1,71 @@
+{
+  "name": "EInvoiceRecord",
+  "label": "E-invoice Record",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Invoice",
+      "fieldtype": "Data",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "invoice",
+      "label": "Invoice",
+      "fieldtype": "Link",
+      "target": "SalesInvoice",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "irn",
+      "label": "IRN",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ackNo",
+      "label": "Ack No",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ackDate",
+      "label": "Ack Date",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "signedQrCode",
+      "label": "Signed QR Code",
+      "fieldtype": "Text",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ewbNo",
+      "label": "E-way Bill No",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ewbDate",
+      "label": "E-way Bill Date",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ewbValidTill",
+      "label": "E-way Bill Valid Till",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "irnStatus",
+      "label": "IRN Status",
+      "fieldtype": "Data",
+      "readOnly": true
+    }
+  ],
+  "keywordFields": ["irn", "ewbNo"]
+}

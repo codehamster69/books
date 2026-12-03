@@ -15,6 +15,10 @@ import path from 'path';
 import { SelectFileOptions, SelectFileReturn } from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
+import {
+  DownloadedFile,
+  isStatementFile,
+} from '../importers/bank/downloads';
 import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
@@ -337,6 +341,62 @@ export default function registerIpcMainActionListeners(main: Main) {
 
     return obj;
   });
+
+  ipcMain.handle(
+    IPC_ACTIONS.LIST_DOWNLOADS,
+    async (): Promise<DownloadedFile[]> => {
+      const folder = app.getPath('downloads');
+      const files: DownloadedFile[] = [];
+      let names: string[] = [];
+      try {
+        names = await fs.readdir(folder);
+      } catch {
+        return files;
+      }
+      for (const name of names) {
+        const filePath = path.join(folder, name);
+        try {
+          const stat = await fs.stat(filePath);
+          const file = {
+            path: filePath,
+            name,
+            size: stat.size,
+            modified: stat.mtimeMs,
+          };
+          if (stat.isFile() && isStatementFile(file)) {
+            files.push(file);
+          }
+        } catch {
+          continue;
+        }
+      }
+      return files.sort((a, b) => b.modified - a.modified);
+    }
+  );
+
+  ipcMain.handle(
+    IPC_ACTIONS.READ_DOWNLOAD,
+    async (_, filePath: string): Promise<Buffer | null> => {
+      // Only plain files directly inside Downloads, so the renderer can't
+      // read anything else through this.
+      const folder = path.resolve(app.getPath('downloads'));
+      const resolved = path.resolve(filePath);
+      if (path.dirname(resolved) !== folder) {
+        return null;
+      }
+      const stat = await fs.stat(resolved);
+      const file = {
+        path: resolved,
+        name: path.basename(resolved),
+        size: stat.size,
+        modified: stat.mtimeMs,
+      };
+      if (!stat.isFile() || !isStatementFile(file)) {
+        return null;
+      }
+      return await fs.readFile(resolved);
+    }
+  );
 
   ipcMain.handle(
     IPC_ACTIONS.SELECT_FILE,

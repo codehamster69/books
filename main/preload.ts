@@ -4,6 +4,7 @@ import type {
   SaveDialogOptions,
   SaveDialogReturnValue,
 } from 'electron';
+import type { DownloadedFile } from '../importers/bank/downloads';
 import { contextBridge, ipcRenderer } from 'electron';
 import type { ConfigMap } from 'fyo/core/types';
 import config from 'utils/config';
@@ -116,6 +117,21 @@ const ipc = {
       IPC_ACTIONS.SELECT_FILE,
       options
     )) as SelectFileReturn;
+  },
+
+  /** Recent bank statement files in the user's Downloads folder. */
+  async listDownloads(): Promise<DownloadedFile[]> {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.LIST_DOWNLOADS
+    )) as DownloadedFile[];
+  },
+
+  /** Reads a file listed by listDownloads; other paths are refused. */
+  async readDownload(filePath: string): Promise<Buffer | null> {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.READ_DOWNLOAD,
+      filePath
+    )) as Buffer | null;
   },
 
   async getSaveFilePath(options: SaveDialogOptions) {

@@ -1,0 +1,13 @@
+<main class="bg-white h-full" style="padding: 0.6cm">
+  <!-- Plain-text layout for dot-matrix printers. Use "Save as Text File" in
+       the print view's menu to print in the printer's fast draft mode. -->
+  <pre
+    :style="{
+      fontFamily: '\'Courier New\', Courier, monospace',
+      fontSize: print.plainTextWidth === '136' ? '9px' : '12.5px',
+      lineHeight: 1.3,
+      whiteSpace: 'pre',
+      color: 'black',
+    }"
+  >{{ doc.plainText }}</pre>
+</main>

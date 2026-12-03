@@ -7,6 +7,118 @@
       "fieldtype": "Data",
       "placeholder": "27AAAAA0000A1Z5",
       "section": "Default"
+    },
+    {
+      "fieldname": "tdsAccount",
+      "label": "TDS Payable Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "default": "TDS",
+      "section": "Default"
+    },
+    {
+      "fieldname": "tan",
+      "label": "TAN",
+      "fieldtype": "Data",
+      "placeholder": "BLRA12345B",
+      "section": "TDS"
+    },
+    {
+      "fieldname": "companyPan",
+      "label": "Company PAN",
+      "fieldtype": "Data",
+      "placeholder": "From GSTIN when empty",
+      "section": "TDS"
+    },
+    {
+      "fieldname": "deductorType",
+      "label": "Deductor Type",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "K",
+          "label": "Company"
+        },
+        {
+          "value": "M",
+          "label": "Branch / Division of Company"
+        },
+        {
+          "value": "F",
+          "label": "Firm"
+        },
+        {
+          "value": "Q",
+          "label": "Individual/HUF"
+        },
+        {
+          "value": "P",
+          "label": "Association of Person (AOP)"
+        },
+        {
+          "value": "T",
+          "label": "Association of Person (Trust)"
+        },
+        {
+          "value": "B",
+          "label": "Body of Individuals"
+        },
+        {
+          "value": "J",
+          "label": "Artificial Juridical Person"
+        },
+        {
+          "value": "A",
+          "label": "Central Government"
+        },
+        {
+          "value": "S",
+          "label": "State Government"
+        },
+        {
+          "value": "D",
+          "label": "Statutory body (Central Govt.)"
+        },
+        {
+          "value": "E",
+          "label": "Statutory body (State Govt.)"
+        },
+        {
+          "value": "G",
+          "label": "Autonomous body (Central Govt.)"
+        },
+        {
+          "value": "H",
+          "label": "Autonomous body (State Govt.)"
+        },
+        {
+          "value": "L",
+          "label": "Local Authority (Central Govt.)"
+        },
+        {
+          "value": "N",
+          "label": "Local Authority (State Govt.)"
+        }
+      ],
+      "section": "TDS"
+    },
+    {
+      "fieldname": "responsiblePerson",
+      "label": "Person Responsible for TDS",
+      "fieldtype": "Data",
+      "section": "TDS"
+    },
+    {
+      "fieldname": "responsibleDesignation",
+      "label": "Their Designation",
+      "fieldtype": "Data",
+      "section": "TDS"
+    },
+    {
+      "fieldname": "responsiblePan",
+      "label": "Their PAN",
+      "fieldtype": "Data",
+      "section": "TDS"
     }
   ],
   "quickEditFields": [
