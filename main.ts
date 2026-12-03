@@ -11,13 +11,12 @@ import {
   app,
   BrowserWindow,
   BrowserWindowConstructorOptions,
+  net,
   protocol,
-  ProtocolRequest,
-  ProtocolResponse,
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
-import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 import { PRODUCT_NAME } from 'utils/brand';
 import registerAppLifecycleListeners from './main/registerAppLifecycleListeners';
 import registerAutoUpdaterListeners from './main/registerAutoUpdaterListeners';
@@ -58,7 +57,7 @@ export class Main {
 
     this.registerListeners();
     if (this.isMac && this.isDevelopment) {
-      app.dock.setIcon(this.icon);
+      app.dock?.setIcon(this.icon);
     }
   }
 
@@ -124,8 +123,6 @@ export class Main {
 
     if (this.isDevelopment) {
       this.setViteServerURL();
-    } else {
-      this.registerAppProtocol();
     }
 
     this.setMainWindowListeners();
@@ -149,10 +146,21 @@ export class Main {
   }
 
   registerAppProtocol() {
-    protocol.registerBufferProtocol('app', bufferProtocolCallback);
+    const root = path.join(__dirname, 'src');
+    protocol.handle('app', (request) => {
+      const { pathname } = new URL(request.url);
+      const file = path.normalize(
+        path.join(root, decodeURIComponent(pathname))
+      );
+      // Serve only files inside the bundled renderer folder.
+      if (!file.startsWith(root + path.sep)) {
+        return new Response(null, { status: 404 });
+      }
+      return net.fetch(pathToFileURL(file).toString());
+    });
 
     // Use the registered protocol url to load the files.
-    this.winURL = 'app://./index.html';
+    this.winURL = 'app://ledra/index.html';
   }
 
   setMainWindowListeners() {
@@ -195,38 +203,6 @@ export class Main {
       );
     });
   }
-}
-
-/**
- * Callback used to register the custom app protocol,
- * during prod, files are read and served by using this
- * protocol.
- */
-function bufferProtocolCallback(
-  request: ProtocolRequest,
-  callback: (response: ProtocolResponse) => void
-) {
-  const { pathname, host } = new URL(request.url);
-  const filePath = path.join(
-    __dirname,
-    'src',
-    decodeURI(host),
-    decodeURI(pathname)
-  );
-
-  fs.readFile(filePath, (_, data) => {
-    const extension = path.extname(filePath).toLowerCase();
-    const mimeType =
-      {
-        '.js': 'text/javascript',
-        '.css': 'text/css',
-        '.html': 'text/html',
-        '.svg': 'image/svg+xml',
-        '.json': 'application/json',
-      }[extension] ?? '';
-
-    callback({ mimeType, data });
-  });
 }
 
 export default new Main();
