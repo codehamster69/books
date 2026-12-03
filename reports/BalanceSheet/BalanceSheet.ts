@@ -101,7 +101,8 @@ export class BalanceSheet extends AccountReport {
         this.moneyScale
       );
       const rootType = this.accountMap?.[row.account]?.rootType;
-      const balance = rootType && isCredit(rootType) ? credit - debit : debit - credit;
+      const balance =
+        rootType && isCredit(rootType) ? credit - debit : debit - credit;
       openingMap.set(
         row.account,
         (openingMap.get(row.account) ?? 0n) + balance
@@ -184,7 +185,7 @@ export class BalanceSheet extends AccountReport {
 
     profitNode.parentAccount = equityRoot.name;
     equityRoot.children = [...(equityRoot.children ?? []), profitNode];
-    const rootValues: ValueMap = equityRoot.valueMap ?? new Map();
+    const rootValues: ValueMap = equityRoot.valueMap ?? (new Map() as ValueMap);
     for (const [range, { balance }] of profitMap) {
       const current = rootValues.get(range)?.balance ?? 0n;
       rootValues.set(range, { balance: current + balance });
