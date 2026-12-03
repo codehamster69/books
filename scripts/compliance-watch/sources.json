@@ -1,0 +1,70 @@
+{
+  "$comment": "Official sources the compliance watcher reads. Kinds: json-list (a JSON feed of items), html-links (new links on a page are new items), page-text (any change to the page's text is one item). Add a source here; no code change is needed.",
+  "sources": [
+    {
+      "id": "gstn-news",
+      "name": "GST portal: news and advisories",
+      "kind": "json-list",
+      "url": "https://www.gst.gov.in/fomessage/newsupdates",
+      "itemsPath": "data",
+      "idField": "id",
+      "titleField": "title",
+      "dateField": "date",
+      "bodyField": "content",
+      "tagField": "module",
+      "linkTemplate": "https://www.gst.gov.in/newsandupdates/read/{id}"
+    },
+    {
+      "id": "cbic-gst",
+      "name": "CBIC GST site: notifications, circulars and advisories",
+      "kind": "html-links",
+      "url": "https://cbic-gst.gov.in/",
+      "linkPattern": "\\.pdf$"
+    },
+    {
+      "id": "gst-council",
+      "name": "GST Council: meeting recommendations and press releases",
+      "kind": "html-links",
+      "url": "https://www.gstcouncil.gov.in/",
+      "linkPattern": "\\.pdf$|pib\\.gov\\.in",
+      "ignoreTextPattern": "vacancy|appointment|newsletter|engagement"
+    },
+    {
+      "id": "einvoice",
+      "name": "e-Invoice portal: advisories",
+      "kind": "html-links",
+      "url": "https://einvoice1.gst.gov.in/",
+      "linkPattern": "/Documents/.*\\.pdf$"
+    },
+    {
+      "id": "offline-tool-returns",
+      "name": "GSTR-1 Returns Offline Tool page",
+      "kind": "page-text",
+      "url": "https://www.gst.gov.in/download/returns"
+    },
+    {
+      "id": "offline-tool-gstr3b",
+      "name": "GSTR-3B offline utility page",
+      "kind": "page-text",
+      "url": "https://www.gst.gov.in/download/gstr3b"
+    },
+    {
+      "id": "offline-tool-gstr2b",
+      "name": "GSTR-2B matching offline tool page",
+      "kind": "page-text",
+      "url": "https://www.gst.gov.in/download/gstr2b"
+    },
+    {
+      "id": "offline-tool-ims",
+      "name": "IMS offline tool page",
+      "kind": "page-text",
+      "url": "https://www.gst.gov.in/download/ims"
+    },
+    {
+      "id": "offline-tool-gstr9",
+      "name": "GSTR-9 offline tool page",
+      "kind": "page-text",
+      "url": "https://www.gst.gov.in/download/gstr9"
+    }
+  ]
+}

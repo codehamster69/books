@@ -1,0 +1,17 @@
+{
+  "name": "ledra-compliance-watch",
+  "private": true,
+  "type": "module",
+  "description": "Watches official GST sources for changes that may affect Ledra's compliance data",
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "watch": "node watch.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0"
+  }
+}

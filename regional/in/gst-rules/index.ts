@@ -1,5 +1,6 @@
 import { codeStateMap } from 'regional/in';
 import limits from './limits.json';
+import meta from './meta.json';
 import rates from './rates.json';
 import rateSchema from './schema/rates.schema.json';
 import stateSchema from './schema/states.schema.json';
@@ -144,4 +145,34 @@ export function getB2clThreshold(date: string): string {
       effectiveFrom <= day && (effectiveTo === null || day <= effectiveTo)
   );
   return (limit ?? limits.b2clInvoiceValue[0]).value;
+}
+
+export interface ComplianceStatus {
+  /** Latest date the GST rules were confirmed against official sources */
+  lastReviewed: string;
+  daysSinceReview: number;
+  staleAfterDays: number;
+  isStale: boolean;
+}
+
+/**
+ * How current the bundled GST rules are. Ledra only learns about new
+ * government rules through an update, so once the last review is older than
+ * staleAfterDays the app should warn users to update or double check.
+ */
+export function getComplianceStatus(
+  today: string,
+  data: { lastReviewed: string; staleAfterDays: number } = meta
+): ComplianceStatus {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const days = Math.floor(
+    (Date.parse(today.slice(0, 10)) - Date.parse(data.lastReviewed)) / dayMs
+  );
+  const daysSinceReview = Number.isFinite(days) ? Math.max(days, 0) : 0;
+  return {
+    lastReviewed: data.lastReviewed,
+    daysSinceReview,
+    staleAfterDays: data.staleAfterDays,
+    isStale: daysSinceReview > data.staleAfterDays,
+  };
 }

@@ -1,8 +1,10 @@
 import { Doc } from 'fyo/model/doc';
 import test from 'tape';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
+import meta from '../meta.json';
 import {
   getActiveGstRates,
+  getComplianceStatus,
   getStateCode,
   getStateName,
   validateGstRules,
@@ -63,6 +65,35 @@ test('GST rule validation flags invalid edits', (t) => {
     'sharing one day is an overlap'
   );
   t.ok(validateGstRules([slab], { '1': 'Invalid code' }).length);
+  t.end();
+});
+
+test('compliance review date drives the stale-rules warning', (t) => {
+  const data = { lastReviewed: '2026-12-03', staleAfterDays: 60 };
+  t.deepEqual(getComplianceStatus('2026-12-03', data), {
+    lastReviewed: '2026-12-03',
+    daysSinceReview: 0,
+    staleAfterDays: 60,
+    isStale: false,
+  });
+  t.notOk(getComplianceStatus('2027-02-01', data).isStale, 'day 60 is fine');
+  t.ok(getComplianceStatus('2027-02-02', data).isStale, 'day 61 is stale');
+  t.equal(
+    getComplianceStatus('2027-02-02T10:30:00', data).daysSinceReview,
+    61,
+    'accepts a timestamp'
+  );
+  t.equal(
+    getComplianceStatus('2026-11-01', data).daysSinceReview,
+    0,
+    'a clock behind the review date is not negative'
+  );
+  t.match(
+    meta.lastReviewed,
+    /^\d{4}-\d{2}-\d{2}$/,
+    'meta.json has a review date'
+  );
+  t.ok(meta.staleAfterDays > 0);
   t.end();
 });
 
