@@ -29,6 +29,38 @@ function getFilteredSidebar(sideBar: SidebarConfig): SidebarConfig {
   });
 }
 
+function getTdsSidebar(): SidebarRoot[] {
+  // TDS fields come with the Indian regional schemas.
+  const hasTds = !!fyo.schemaMap.PurchaseInvoice?.fields.some(
+    (field) => field.fieldname === 'tdsSection'
+  );
+  if (!hasTds) {
+    return [];
+  }
+
+  return [
+    {
+      label: t`TDS`,
+      name: 'tds',
+      icon: 'percentage',
+      route: '/report/TdsDeductions',
+      items: [
+        {
+          label: t`TDS Deductions`,
+          name: 'tds-deductions',
+          route: '/report/TdsDeductions',
+        },
+        {
+          label: t`TDS Challans`,
+          name: 'tds-challans',
+          route: '/list/TdsChallan',
+          schemaName: 'TdsChallan',
+        },
+      ],
+    },
+  ];
+}
+
 function getRegionalSidebar(): SidebarRoot[] {
   const hasGstin = !!fyo.singles?.AccountingSettings?.gstin;
   if (!hasGstin) {
@@ -389,6 +421,7 @@ function getCompleteSidebar(): SidebarConfig {
     getInventorySidebar(),
     getPOSSidebar(),
     getRegionalSidebar(),
+    getTdsSidebar(),
     {
       label: t`Setup`,
       name: 'setup',

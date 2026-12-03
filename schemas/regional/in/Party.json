@@ -28,6 +28,20 @@
       "label": "GSTIN No.",
       "fieldtype": "Data",
       "section": "Billing"
+    },
+    {
+      "fieldname": "pan",
+      "label": "PAN",
+      "fieldtype": "Data",
+      "placeholder": "AAAAA0000A",
+      "section": "Billing"
+    },
+    {
+      "fieldname": "tdsSection",
+      "label": "TDS Section",
+      "placeholder": "TDS Section",
+      "fieldtype": "AutoComplete",
+      "section": "Billing"
     }
   ],
   "quickEditFields": [
@@ -40,5 +54,7 @@
     "gstType",
     "gstin"
   ],
-  "removeFields": ["taxId"]
+  "removeFields": [
+    "taxId"
+  ]
 }
