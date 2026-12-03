@@ -447,6 +447,29 @@ export class Payment extends Transactional {
     throw new ValidationError(message);
   }
 
+  async beforeSubmit() {
+    await super.beforeSubmit();
+    for (const { referenceType, referenceName } of this.for ?? []) {
+      if (!referenceType || !referenceName) {
+        throw new ValidationError(
+          this.fyo.t`Select an active posted invoice for this payment.`
+        );
+      }
+
+      const invoices = await this.fyo.db.getAll(referenceType, {
+        fields: ['name'],
+        filters: { name: referenceName, submitted: true, cancelled: false },
+        limit: 1,
+      });
+      if (!invoices.length) {
+        throw new ValidationError(
+          this.fyo
+            .t`Invoice ${referenceName} must be active and posted before payment.`
+        );
+      }
+    }
+  }
+
   async afterSubmit() {
     await super.afterSubmit();
     await this.updateReferenceDocOutstanding();
@@ -473,7 +496,7 @@ export class Payment extends Transactional {
       } else {
         outstandingAmount = previousOutstandingAmount.sub(row.amount!);
       }
-      await referenceDoc.setAndSync({ outstandingAmount });
+      await referenceDoc.updateVoucherState({ outstandingAmount });
     }
   }
 
@@ -517,10 +540,10 @@ export class Payment extends Transactional {
         ref.referenceName
       );
       const isReturnInvoice = (refDoc as Invoice).isReturn;
-      const outstandingAmount = isReturnInvoice
-        ? (refDoc.outstandingAmount as Money).sub(ref.amount!)
-        : (refDoc.outstandingAmount as Money).add(ref.amount!);
-      await refDoc.setAndSync({ outstandingAmount });
+      const outstandingAmount = (refDoc.outstandingAmount as Money).add(
+        isReturnInvoice ? ref.amount!.abs() : ref.amount!
+      );
+      await refDoc.updateVoucherState({ outstandingAmount });
     }
   }
 

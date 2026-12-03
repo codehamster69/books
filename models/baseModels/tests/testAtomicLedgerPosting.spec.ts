@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { verifyAuditLog } from 'backend/database/auditLog';
 import { DatabaseManager } from 'backend/database/manager';
 import { Fyo } from 'fyo';
 import { DummyAuthDemux } from 'fyo/tests/helpers';
@@ -129,6 +130,44 @@ test('the database rejects a one-unit imbalance in stored voucher rows', async (
     2,
     'duplicate posting did not double the ledger'
   );
+});
+
+test('ledger rows posted and reversed are in the audit trail', async (t) => {
+  const doc = fyo.doc.getNewDoc(ModelNameEnum.JournalEntry, {
+    entryType: 'Journal Entry',
+    accounts: [
+      { account: 'Cash', debit: '5.00' },
+      { account: 'Sales', credit: '5.00' },
+    ],
+  }) as JournalEntry;
+  await doc.sync();
+  await doc.submit();
+  await doc.cancel();
+
+  const knex = manager.db!.knex!;
+  const names = (
+    (await knex(ledger)
+      .where({ referenceType: doc.schemaName, referenceName: doc.name! })
+      .select('name')) as { name: string }[]
+  ).map(({ name }) => name);
+  const audit = (await knex('AuditLog')
+    .where({ schemaName: ledger })
+    .whereIn('docName', names)
+    .orderBy('seq')
+    .select('docName', 'action')) as { docName: string; action: string }[];
+
+  t.equal(names.length, 4, 'two lines and two reversals');
+  t.deepEqual(
+    names.map((name) => audit.filter((row) => row.docName === name).length > 0),
+    [true, true, true, true],
+    'every ledger row has an audit entry'
+  );
+  t.equal(
+    audit.filter(({ action }) => action === 'update').length,
+    2,
+    'marking the originals reverted is recorded'
+  );
+  t.ok((await verifyAuditLog(knex)).ok, 'the audit chain still verifies');
 });
 
 closeTestFyo(fyo, __filename);

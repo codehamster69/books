@@ -1,5 +1,6 @@
 import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
+import { can } from 'src/utils/session';
 import { fyo } from '../initFyo';
 import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
 import { SidebarConfig, SidebarItem, SidebarRoot } from './types';
@@ -134,6 +135,7 @@ function getReportSidebar() {
     name: 'reports',
     icon: 'reports',
     route: '/report/GeneralLedger',
+    hidden: () => !can('reports'),
     items: [
       {
         label: t`General Ledger`,
@@ -339,6 +341,7 @@ function getCompleteSidebar(): SidebarConfig {
       name: 'setup',
       icon: 'settings',
       route: '/chart-of-accounts',
+      hidden: () => !can('setup'),
       items: [
         {
           label: t`Chart of Accounts`,
@@ -355,6 +358,7 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import Wizard`,
           name: 'import-wizard',
           route: '/import-wizard',
+          hidden: () => !can('import'),
         },
         {
           label: t`Import from Tally`,
@@ -378,6 +382,7 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Settings`,
           name: 'settings',
           route: '/settings',
+          hidden: () => !can('settings'),
         },
       ] as SidebarItem[],
     },

@@ -10,19 +10,22 @@ export interface VoucherMapping {
 }
 export type VoucherMappingInput = VoucherMapping | Record<string, string>;
 
-const mappingKey = 'tally:master-mapping';
-export const voucherMapKey = 'tally:voucher-map';
+// Import metadata lives on the TallyImport single, so every write goes
+// through the audited single path. Rows written by older builds already use
+// parent "TallyImport" and these fieldnames, so they are read unchanged.
+export const tallyImportSchema = 'TallyImport';
+type ImportField = 'masterMapping' | 'voucherMap';
 
-async function storedImportValue(fyo: Fyo, name: string) {
+async function storedImportValue(fyo: Fyo, fieldname: ImportField) {
   const [row] = await fyo.db.getAllRaw('SingleValue', {
     fields: ['value'],
-    filters: { name },
+    filters: { parent: tallyImportSchema, fieldname },
   });
-  return row && String(row.value);
+  return row?.value == null ? undefined : String(row.value);
 }
 
 async function storedMapping(fyo: Fyo): Promise<VoucherMapping | undefined> {
-  const value = await storedImportValue(fyo, mappingKey);
+  const value = await storedImportValue(fyo, 'masterMapping');
   return value === undefined
     ? undefined
     : (JSON.parse(value) as VoucherMapping);
@@ -30,22 +33,16 @@ async function storedMapping(fyo: Fyo): Promise<VoucherMapping | undefined> {
 
 async function writeImportValue(
   fyo: Fyo,
-  name: string,
-  fieldname: string,
-  value: string,
-  exists: boolean
+  fieldname: ImportField,
+  value: string | null
 ) {
-  if (exists) {
-    await fyo.db.update('SingleValue', { name, value });
-  } else {
-    await fyo.doc
-      .getNewDoc(
-        'SingleValue',
-        { name, parent: 'TallyImport', fieldname, value },
-        false
-      )
-      .sync();
-  }
+  await fyo.db.update(tallyImportSchema, { [fieldname]: value });
+}
+
+/** Returns an undo step that restores one import metadata field. */
+export async function rememberImportValue(fyo: Fyo, fieldname: ImportField) {
+  const previous = await storedImportValue(fyo, fieldname);
+  return () => writeImportValue(fyo, fieldname, previous ?? null);
 }
 
 // Keep import metadata in the same SQLite company as the documents. This also
@@ -62,7 +59,7 @@ export async function saveVoucherMapping(fyo: Fyo, mapping: VoucherMapping) {
     voucherTypes: [...types.values()],
   });
   if (JSON.stringify(previous) === value) return;
-  await writeImportValue(fyo, mappingKey, 'masterMapping', value, !!previous);
+  await writeImportValue(fyo, 'masterMapping', value);
 }
 
 export async function getVoucherMapping(
@@ -162,7 +159,7 @@ export async function saveVoucherIndex(
   index: Map<string, VoucherResultRow>
 ) {
   if (!index.size) return;
-  const previous = await storedImportValue(fyo, voucherMapKey);
+  const previous = await storedImportValue(fyo, 'voucherMap');
   const value = JSON.stringify(
     Object.fromEntries(
       [...index].map(([guid, { doctype, name, number }]) => [
@@ -172,17 +169,11 @@ export async function saveVoucherIndex(
     )
   );
   if (previous === value) return;
-  await writeImportValue(
-    fyo,
-    voucherMapKey,
-    'voucherMap',
-    value,
-    previous !== undefined
-  );
+  await writeImportValue(fyo, 'voucherMap', value);
 }
 
 export async function loadVoucherIndex(fyo: Fyo) {
-  const value = await storedImportValue(fyo, voucherMapKey);
+  const value = await storedImportValue(fyo, 'voucherMap');
   const stored = JSON.parse(value ?? '{}') as Record<string, VoucherIdentity>;
   const index = new Map<string, VoucherResultRow>(
     Object.entries(stored).map(([guid, row]) => [

@@ -223,7 +223,7 @@ test('Stock Transfer, invalid cancellation', async (t) => {
   t.ok(ales.every((i) => !i.reverted) && ales.length === 2, 'ale unchanged');
 });
 
-test('Shipment, cancel and delete', async (t) => {
+test('Shipment cancellation retains the voucher and its accounting entries', async (t) => {
   const { name } =
     (
       (await fyo.db.getAllRaw(ModelNameEnum.Shipment, { order: 'asc' })) as {
@@ -242,20 +242,17 @@ test('Shipment, cancel and delete', async (t) => {
   const ales = await getALEs(name, doc.schemaName, fyo);
   t.ok(ales.every((i) => !!i.reverted) && ales.length === 4, 'ale reverted');
 
-  await doc.delete();
-  t.equal((await getALEs(name, doc.schemaName, fyo)).length, 0, 'ales deleted');
-  t.equal(
-    (
-      await fyo.db.getAllRaw(ModelNameEnum.Shipment, {
-        filters: { name: name },
-      })
-    ).length,
-    0,
-    'doc deleted'
+  t.notOk(doc.canDelete, 'delete action is unavailable');
+  await assertThrows(() => doc.delete(), 'cancelled voucher cannot be deleted');
+  t.deepEqual(
+    await getALEs(name, doc.schemaName, fyo),
+    ales,
+    'accounting entries retained'
   );
+  t.ok(await fyo.db.exists(doc.schemaName, name), 'cancelled voucher retained');
 });
 
-test('Purchase Receipt, cancel and delete', async (t) => {
+test('Purchase Receipt cancellation retains the voucher and its accounting entries', async (t) => {
   const { name } =
     (
       (await fyo.db.getAllRaw(ModelNameEnum.PurchaseReceipt, {
@@ -276,17 +273,14 @@ test('Purchase Receipt, cancel and delete', async (t) => {
   const ales = await getALEs(name, doc.schemaName, fyo);
   t.ok(ales.every((i) => !!i.reverted) && ales.length === 4, 'ale reverted');
 
-  await doc.delete();
-  t.equal((await getALEs(name, doc.schemaName, fyo)).length, 0, 'ales deleted');
-  t.equal(
-    (
-      await fyo.db.getAllRaw(ModelNameEnum.Shipment, {
-        filters: { name: name },
-      })
-    ).length,
-    0,
-    'doc deleted'
+  t.notOk(doc.canDelete, 'delete action is unavailable');
+  await assertThrows(() => doc.delete(), 'cancelled voucher cannot be deleted');
+  t.deepEqual(
+    await getALEs(name, doc.schemaName, fyo),
+    ales,
+    'accounting entries retained'
   );
+  t.ok(await fyo.db.exists(doc.schemaName, name), 'cancelled voucher retained');
 });
 
 test('Purchase Invoice then Purchase Receipt', async (t) => {
@@ -509,7 +503,7 @@ test('Duplicate Shipment, backref unset', async (t) => {
   t.notOk(doc.backReference, 'Duplicate SHPM back ref is not set');
 });
 
-test('Cancel and Delete Sales Invoice with cancelled Shipments', async (t) => {
+test('Cancelled Sales Invoice retains its linked Shipments', async (t) => {
   const sinv = (await fyo.doc.getDoc(
     ModelNameEnum.SalesInvoice,
     'SINV-1001'
@@ -523,16 +517,19 @@ test('Cancel and Delete Sales Invoice with cancelled Shipments', async (t) => {
     filters: { backReference: 'SINV-1001' },
   })) as { name: string }[];
 
-  await assertDoesNotThrow(async () => await sinv.delete());
-  t.notOk(
+  await assertThrows(
+    () => sinv.delete(),
+    'cancelled invoice cannot be deleted'
+  );
+  t.ok(
     await fyo.db.exists(ModelNameEnum.SalesInvoice, 'SINV-1001'),
-    'SINV-1001 deleted'
+    'SINV-1001 retained'
   );
 
   for (const { name } of transfers) {
-    t.notOk(
-      await fyo.db.exists(ModelNameEnum.Shipment, 'SINV-1001'),
-      `linked Shipment ${name} deleted`
+    t.ok(
+      await fyo.db.exists(ModelNameEnum.Shipment, name),
+      `linked Shipment ${name} retained`
     );
   }
 });
@@ -815,6 +812,16 @@ test('Create Purchase Reciept then create return against it', async (t) => {
       );
     }
   }
+
+  await assertThrows(
+    () => prec.cancel(),
+    'a posted return blocks cancellation of its original receipt'
+  );
+  await precReturn.cancel();
+  t.notOk(prec.isReturned, 'cancelled return releases the receipt');
+  await prec.cancel();
+  t.ok(prec.isCancelled, 'cancelled return remains while the receipt cancels');
+  t.ok(await fyo.db.exists(precReturn.schemaName, precReturn.name));
 });
 
 test('Create Purchase Reciept return of serialized item', async (t) => {

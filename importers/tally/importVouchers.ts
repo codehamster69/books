@@ -1,12 +1,13 @@
 import type { Fyo } from 'fyo';
 import type { Doc } from 'fyo/model/doc';
 import { DateTime } from 'luxon';
+import type { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import {
   exactAmount,
   getVoucherMapping,
   loadVoucherIndex,
   saveVoucherIndex,
-  voucherMapKey,
+  rememberImportValue,
   withImportQueue,
   skipReason,
   summarize,
@@ -67,18 +68,14 @@ async function runImport(
   const skipped: TallyVoucherImportResult['skipped'] = [];
   const warnings: string[] = [];
   let skippedExisting = 0;
-  // Fyo submits across multiple database calls. Keep undo actions in dependency
-  // order so a failed candidate or batch also restores bills and number series.
+  // Fyo submits across multiple database calls, so a failed batch is undone
+  // here in reverse order. Posted documents are immutable (audit trail): a
+  // voucher that reached submission is cancelled, which reverses its ledger
+  // rows and the outstanding it moved on parties and bills; a draft that never
+  // posted is deleted. Cancelled vouchers keep their numbers, so number series
+  // are not wound back. runTallyImport also wraps the whole run in one SQLite
+  // transaction, so in the app a failed or previewed import leaves no trace.
   const undo: (() => Promise<void>)[] = [];
-  async function remember(schema: string, name: string, fields: string[]) {
-    const values = await fyo.db.get(schema, name, ['name', ...fields]);
-    undo.push(async () => {
-      if (values.name) await fyo.db.update(schema, values);
-      else if (await fyo.db.exists(schema, name))
-        await fyo.db.delete(schema, name);
-      fyo.doc.removeFromCache(schema, name);
-    });
-  }
   async function rollback(start: number) {
     const errors: unknown[] = [];
     for (const restore of undo.splice(start).reverse()) {
@@ -91,58 +88,37 @@ async function runImport(
     if (errors.length)
       throw new AggregateError(errors, 'Tally voucher rollback failed');
   }
-
-  async function submit(doc: Doc) {
-    if (doc.party)
-      await remember('Party', String(doc.party), [
-        'outstandingAmount',
-        'modified',
-        'modifiedBy',
-      ]);
-    const billFields = [
-      'outstandingAmount',
-      'isReturned',
-      'isFullyReturned',
-      'modified',
-      'modifiedBy',
-    ];
-    if (doc.returnAgainst)
-      await remember(doc.schemaName, String(doc.returnAgainst), billFields);
-    for (const ref of (doc.for as Doc[] | undefined) ?? []) {
-      await remember(
-        String(ref.referenceType),
-        String(ref.referenceName),
-        billFields
-      );
-    }
-    if (doc.numberSeries)
-      await remember('NumberSeries', String(doc.numberSeries), [
-        'current',
-        'modified',
-        'modifiedBy',
-      ]);
+  function track(doc: Doc) {
     const schema = doc.schemaName as VoucherDoctype;
     undo.push(async () => {
       if (!doc.name || !(doc.created instanceof Date)) return;
-      const saved = await fyo.db.get(schema, doc.name, ['created']);
-      // The parent can be inserted even if inserting its children fails.
-      if (!(saved.created instanceof Date) || +saved.created !== +doc.created)
-        return;
-      await fyo.db.deleteAll('AccountingLedgerEntry', {
-        referenceType: schema,
-        referenceName: doc.name,
+      const [row] = await fyo.db.getAll(schema, {
+        fields: ['created', 'submitted', 'cancelled'],
+        filters: { name: doc.name },
       });
-      if (doc.shouldDocSyncToERPNext) {
-        await fyo.db.deleteAll('ERPNextSyncQueue', {
-          referenceType: schema,
-          documentName: doc.name,
-        });
+      // The parent can be inserted even if inserting its children fails.
+      if (!(row?.created instanceof Date) || +row.created !== +doc.created)
+        return;
+      fyo.doc.removeFromCache(schema, doc.name);
+      if (row.submitted) {
+        if (!row.cancelled)
+          await (await fyo.doc.getDoc(schema, doc.name)).cancel();
+        return;
       }
       await fyo.db.delete(schema, doc.name);
-      fyo.doc.removeFromCache(schema, doc.name);
     });
+  }
+  async function submit(doc: Doc) {
+    track(doc);
     await doc.sync();
     await doc.submit();
+  }
+  async function discardDraft(doc: Doc) {
+    const schema = doc.schemaName as VoucherDoctype;
+    undo.pop();
+    if (doc.name && (await fyo.db.exists(schema, doc.name)))
+      await fyo.db.delete(schema, doc.name);
+    fyo.doc.removeFromCache(schema, doc.name!);
   }
   const ordered = vouchers
     .map((v) => ({ ...v, baseType: resolveVoucherBaseType(v, voucherTypes) }))
@@ -200,14 +176,20 @@ async function runImport(
       );
       let { doc, reason }: { doc?: Doc; reason?: string } = candidate;
       if (doc) {
-        const checkpoint = undo.length;
-        await submit(doc);
-        // Submission runs formulas again and may change a posting. Verify the
-        // stored GL before keeping any of its effects on bills and parties.
-        reason = await storedDifference(fyo, doc, rows);
+        // Compare the native document's posting with Tally's before it is
+        // posted: a posted voucher can only be cancelled, never withdrawn.
+        track(doc);
+        await doc.sync();
+        await doc.runFormulas();
+        reason = await plannedDifference(fyo, doc, rows);
         if (reason) {
-          await rollback(checkpoint);
+          await discardDraft(doc);
           doc = undefined;
+        } else {
+          await doc.submit();
+          // Submission runs formulas again; the stored GL must still match.
+          const difference = await storedDifference(fyo, doc, rows);
+          if (difference) throw new Error(`Voucher "${number}": ${difference}`);
         }
       }
       if (!doc) {
@@ -256,7 +238,7 @@ async function runImport(
       documents.push(result);
     }
     if (index.size) {
-      await remember('SingleValue', voucherMapKey, ['value']);
+      undo.push(await rememberImportValue(fyo, 'voucherMap'));
       await saveVoucherIndex(fyo, index);
     }
   } catch (error) {
@@ -278,6 +260,18 @@ async function runImport(
     warnings,
     counts: summarize(documents),
   };
+}
+
+async function plannedDifference(fyo: Fyo, doc: Doc, rows: PostingRow[]) {
+  const posting = await (
+    doc as Doc & { getPosting?: () => Promise<LedgerPosting | null> }
+  ).getPosting?.();
+  const entries: PostingRow[] = (posting?.entries ?? []).map((entry) => ({
+    account: entry.account!,
+    debit: entry.debit!,
+    credit: entry.credit!,
+  }));
+  return postingDifference(fyo, rows, entries);
 }
 
 async function storedDifference(fyo: Fyo, doc: Doc, rows: PostingRow[]) {
