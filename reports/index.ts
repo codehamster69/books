@@ -18,6 +18,7 @@ import {
 import { CashFlow } from './CashFlow/CashFlow';
 import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
+import { TdsDeductions } from './TdsDeductions/TdsDeductions';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
 import { StockLedger } from './inventory/StockLedger';
@@ -38,6 +39,7 @@ export const reports = {
   GSTR2,
   GSTR3B,
   GstCheck,
+  TdsDeductions,
   StockLedger,
   StockBalance,
   StockSummary,

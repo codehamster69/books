@@ -42,6 +42,7 @@
     "node-fetch": "2",
     "pdfjs-dist": "6.5.438",
     "pesa": "^1.1.12",
+    "qrcode-generator": "1.4.4",
     "source-map-support": "^0.5.21",
     "tesseract.js": "7.0.0",
     "vue": "^3.2.40",

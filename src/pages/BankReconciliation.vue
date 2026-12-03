@@ -40,6 +40,38 @@
               fileName
             }}</span>
           </div>
+          <div v-if="downloads.length" class="mt-4 text-sm">
+            <h3 class="font-medium">{{ t`Found in your Downloads` }}</h3>
+            <ul class="mt-1 divide-y dark:divide-gray-800">
+              <li
+                v-for="d in downloads"
+                :key="d.path"
+                class="flex flex-wrap items-center gap-3 py-2"
+              >
+                <span class="break-all">{{ d.name }}</span>
+                <span class="text-gray-600 dark:text-gray-400">
+                  {{ d.fromDate }} to {{ d.toDate }} ·
+                  {{
+                    d.newLines
+                      ? t`${d.newLines} new of ${d.lines} lines`
+                      : t`already imported`
+                  }}
+                </span>
+                <Button
+                  v-if="d.newLines"
+                  :disabled="busy"
+                  @click="useDownload(d)"
+                >
+                  {{ t`Use this file` }}
+                </Button>
+              </li>
+            </ul>
+          </div>
+          <p v-if="skippedLines" class="mt-3 text-sm text-gray-600">
+            {{
+              t`${skippedLines} lines are already in earlier statements of this account and will be skipped.`
+            }}
+          </p>
           <p v-if="parseError" class="mt-3 text-sm text-red-600">
             {{ parseError }}
           </p>
@@ -196,6 +228,7 @@
 import { t } from 'fyo';
 import type { Doc } from 'fyo/model/doc';
 import { DateTime } from 'luxon';
+import type { Money } from 'pesa';
 import Button from 'src/components/Button.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
@@ -204,6 +237,8 @@ import { openQuickEdit, routeTo, selectBinaryFile } from 'src/utils/ui';
 import { onMounted, ref, shallowRef } from 'vue';
 import type { BankBookEntry } from '../../reports/BankReconciliation/types';
 import { parseStatement } from '../../importers/bank/parseStatement';
+import type { SavedLine } from '../../importers/bank/downloads';
+import { keepNewLines } from '../../importers/bank/downloads';
 import { parseCSV } from '../../utils/csvParser';
 import { parseXLSX } from '../../utils/xlsx';
 
@@ -233,6 +268,16 @@ const doc = shallowRef<Doc | null>(null);
 const entries = shallowRef<BankBookEntry[]>([]);
 const rows = shallowRef<LineView[]>([]);
 const version = ref(0);
+const skippedLines = ref(0);
+type DownloadView = {
+  path: string;
+  name: string;
+  lines: number;
+  newLines: number;
+  fromDate?: string;
+  toDate?: string;
+};
+const downloads = ref<DownloadView[]>([]);
 
 onMounted(async () => {
   const raw = await fyo.db.getAllRaw('Account', {
@@ -257,7 +302,102 @@ async function onAccountChange() {
   parsed.value = null;
   fileName.value = '';
   parseError.value = '';
+  skippedLines.value = 0;
   await loadStatements();
+  await scanDownloads();
+}
+
+/** Lines in this account's saved statements, to skip repeats. */
+async function getSavedLines(): Promise<SavedLine[]> {
+  const saved: SavedLine[] = [];
+  for (const { name } of statements.value) {
+    const statement = await fyo.doc.getDoc('BankStatement', name);
+    for (const line of (statement.lines ?? []) as Doc[]) {
+      saved.push({
+        date: localDate(line.date as Date | undefined),
+        amount: (line.amount as Money).float,
+        reference: line.reference as string | undefined,
+        description: line.description as string | undefined,
+      });
+    }
+  }
+  return saved;
+}
+
+function localDate(date?: Date) {
+  return date ? DateTime.fromJSDate(date).toISODate() ?? '' : '';
+}
+
+async function readMatrix(name: string, data: Uint8Array) {
+  return name.toLowerCase().endsWith('.xlsx')
+    ? await parseXLSX(data)
+    : parseCSV(new TextDecoder('utf-8').decode(data));
+}
+
+/** Statement files in Downloads, with how many lines are new. */
+async function scanDownloads() {
+  downloads.value = [];
+  if (!account.value) {
+    return;
+  }
+  const forAccount = account.value;
+  try {
+    const files = await ipc.listDownloads();
+    const saved = await getSavedLines();
+    const found: DownloadView[] = [];
+    for (const file of files.slice(0, 20)) {
+      const data = await ipc.readDownload(file.path);
+      if (!data) {
+        continue;
+      }
+      try {
+        const statement = parseStatement(await readMatrix(file.name, data));
+        if (!statement.lines.length) {
+          continue;
+        }
+        found.push({
+          path: file.path,
+          name: file.name,
+          lines: statement.lines.length,
+          newLines: keepNewLines(statement, saved).lines.length,
+          fromDate: statement.fromDate,
+          toDate: statement.toDate,
+        });
+      } catch {
+        // Not a bank statement.
+      }
+    }
+    if (account.value === forAccount) {
+      downloads.value = found;
+    }
+  } catch {
+    downloads.value = [];
+  }
+}
+
+async function useDownload(file: DownloadView) {
+  const data = await ipc.readDownload(file.path);
+  if (!data) {
+    parseError.value = t`Could not read the file.`;
+    return;
+  }
+  await setParsed(file.name, data);
+}
+
+async function setParsed(name: string, data: Uint8Array) {
+  parseError.value = '';
+  parsed.value = null;
+  skippedLines.value = 0;
+  fileName.value = name;
+  try {
+    const statement = parseStatement(await readMatrix(name, data));
+    const fresh = keepNewLines(statement, await getSavedLines());
+    skippedLines.value = statement.lines.length - fresh.lines.length;
+    parsed.value = fresh;
+  } catch (error) {
+    parseError.value =
+      error instanceof Error ? error.message : t`Could not read the file.`;
+  }
 }
 
 async function loadStatements() {
@@ -279,25 +419,13 @@ async function loadStatements() {
 }
 
 async function pickFile() {
-  parseError.value = '';
-  parsed.value = null;
   const { data, name, filePath } = await selectBinaryFile([
     { name: 'CSV or Excel', extensions: ['csv', 'xlsx'] },
   ]);
   if (!data || !name || !filePath) {
     return;
   }
-
-  fileName.value = name;
-  try {
-    const matrix = name.toLowerCase().endsWith('.xlsx')
-      ? await parseXLSX(data)
-      : parseCSV(new TextDecoder('utf-8').decode(data));
-    parsed.value = parseStatement(matrix);
-  } catch (error) {
-    parseError.value =
-      error instanceof Error ? error.message : t`Could not read the file.`;
-  }
+  await setParsed(name, data);
 }
 
 async function importAndMatch() {
@@ -333,7 +461,9 @@ async function importAndMatch() {
     await statement.sync();
     await show(statement);
     parsed.value = null;
+    skippedLines.value = 0;
     await loadStatements();
+    await scanDownloads();
   } catch (error) {
     toast(error);
   } finally {
