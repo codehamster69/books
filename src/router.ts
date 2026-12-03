@@ -140,6 +140,11 @@ const routes: RouteRecordRaw[] = [
     component: EDocumentsExport,
   },
   {
+    path: '/tds-return',
+    name: 'TDS Return (Form 140)',
+    component: () => import('src/pages/Form140Export.vue'),
+  },
+  {
     path: '/bank-reconciliation',
     name: 'Bank Reconciliation',
     component: BankReconciliation,
