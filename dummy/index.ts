@@ -85,7 +85,7 @@ async function setOtherSettings(fyo: Fyo) {
 
   const acc = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
   await acc.setAndSync({
-    gstin: '27LIN180000A1Z5',
+    gstin: '27AABCF1800L1ZV',
   });
 }
 
@@ -111,6 +111,7 @@ async function generateDynamicEntries(
   const invoices = ([salesInvoices, purchaseInvoices].flat() as Invoice[]).sort(
     (a, b) => +(a.date as Date) - +(b.date as Date)
   );
+  await useIgstForInterState(fyo, invoices);
   await syncAndSubmit(invoices, notifier);
 
   const payments = await getPayments(fyo, invoices);
@@ -516,6 +517,40 @@ async function generateParties(fyo: Fyo) {
   for (const party of parties) {
     const doc = fyo.doc.getNewDoc('Party', party, false);
     await doc.sync();
+  }
+}
+
+/**
+ * Item taxes default to CGST/SGST templates. A registered party in another
+ * state must be charged IGST, or GST Check and GSTR-1 flag every invoice.
+ */
+async function useIgstForInterState(fyo: Fyo, invoices: Invoice[]) {
+  const { gstin } = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
+  const ownState = String(gstin ?? '').slice(0, 2);
+  const partyState: Record<string, string> = {};
+  for (const party of parties) {
+    if (party.gstin) {
+      partyState[party.name] = party.gstin.slice(0, 2);
+    }
+  }
+
+  for (const invoice of invoices) {
+    const state = partyState[invoice.party as string];
+    if (!state || state === ownState) {
+      continue;
+    }
+
+    for (const row of invoice.items ?? []) {
+      const tax = row.tax as string | undefined;
+      if (!tax?.startsWith('GST-')) {
+        continue;
+      }
+
+      const igst = `I${tax}`;
+      if (await fyo.db.exists(ModelNameEnum.Tax, igst)) {
+        await row.set('tax', igst);
+      }
+    }
   }
 }
 
