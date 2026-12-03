@@ -2,8 +2,18 @@ name = "ledra-licence"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
+# Optional online trial check (one trial per machine). Create it with
+#   npx wrangler kv namespace create TRIALS
+# and paste the id here; without it /trial answers 404 and the app relies on
+# its local records.
+# [[kv_namespaces]]
+# binding = "TRIALS"
+# id = "<id>"
+
 [vars]
-# Prices in paise, matching what Razorpay charges exactly.
+# Which payment company: see src/providers/index.ts.
+PAYMENT_PROVIDER = "razorpay"
+# Prices in paise, matching what is charged exactly.
 # Launch price (Rohan, 2026-12-03): Rs 5,999 a year per business + 18% GST
-# = Rs 7,078.82. Set the Payment Page amount to exactly Rs 7,078.82.
+# = Rs 7,078.82. Set the payment page amount to exactly Rs 7,078.82.
 PLANS = '[{"name":"Ledra (1 year)","amount":707882,"months":12}]'

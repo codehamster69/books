@@ -7,21 +7,29 @@ import { addDays, LicencePayload, verifyLicence } from '../../utils/licence';
 export interface Plan {
   /** Shown in the app, e.g. "Standard (1 year)". */
   name: string;
-  /** Price in paise, exactly as Razorpay reports `amount`. */
+  /** Price in paise, exactly as charged (GST included). */
   amount: number;
   /** Length in months; 0 means perpetual. */
   months: number;
 }
 
-/** The parts of a Razorpay payment entity the server uses. */
-export interface RazorpayPayment {
+/**
+ * A payment as every provider reports it once translated, so the licence
+ * rules do not depend on which payment company is used.
+ */
+export interface Payment {
+  /** Provider's payment id; becomes the licence id. */
   id: string;
+  /** Amount in paise. */
   amount: number;
   currency: string;
-  status: string;
-  email?: string | null;
-  created_at: number;
-  notes?: Record<string, string> | unknown[];
+  /** Only 'paid' issues a key. */
+  status: 'paid' | 'pending' | 'failed' | 'refunded';
+  email: string;
+  /** Unix seconds. */
+  paidAt: number;
+  /** Extra fields from the payment page: business_name, renew_key. */
+  fields: Record<string, string>;
 }
 
 const encoder = new TextEncoder();
@@ -32,12 +40,23 @@ function toHex(buffer: ArrayBuffer): string {
   ).join('');
 }
 
-/** Razorpay signs the raw body with HMAC-SHA256 using the webhook secret. */
-export async function verifyWebhookSignature(
-  rawBody: string,
-  signature: string,
-  secret: string
-): Promise<boolean> {
+function sameText(a: string, b: string): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+/** HMAC-SHA256 of `message`, as hex or base64. */
+export async function hmac(
+  message: string,
+  secret: string,
+  encoding: 'hex' | 'base64'
+): Promise<string> {
   const key = await crypto.subtle.importKey(
     'raw',
     encoder.encode(secret),
@@ -45,21 +64,29 @@ export async function verifyWebhookSignature(
     false,
     ['sign']
   );
-  const expected = toHex(
-    await crypto.subtle.sign('HMAC', key, encoder.encode(rawBody))
-  );
-  if (expected.length !== signature.length) {
-    return false;
+  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
+  if (encoding === 'hex') {
+    return toHex(mac);
   }
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) {
-    diff |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  let binary = '';
+  for (const byte of new Uint8Array(mac)) {
+    binary += String.fromCharCode(byte);
   }
-  return diff === 0;
+  return btoa(binary);
+}
+
+/** Constant-time check of a webhook signature. */
+export async function checkHmac(
+  message: string,
+  signature: string,
+  secret: string,
+  encoding: 'hex' | 'base64'
+): Promise<boolean> {
+  return sameText(await hmac(message, secret, encoding), signature);
 }
 
 /** The plan is chosen by the amount paid, so a note cannot upgrade it. */
-export function planFor(payment: RazorpayPayment, plans: Plan[]): Plan {
+export function planFor(payment: Payment, plans: Plan[]): Plan {
   const plan = plans.find(
     (p) => p.amount === payment.amount && payment.currency === 'INR'
   );
@@ -69,10 +96,6 @@ export function planFor(payment: RazorpayPayment, plans: Plan[]): Plan {
     );
   }
   return plan;
-}
-
-function notes(payment: RazorpayPayment): Record<string, string> {
-  return payment.notes && !Array.isArray(payment.notes) ? payment.notes : {};
 }
 
 function addMonths(date: string, months: number): string {
@@ -96,19 +119,17 @@ function addMonths(date: string, months: number): string {
  * when the old one ends, so renewing early loses nothing.
  */
 export async function buildLicence(
-  payment: RazorpayPayment,
+  payment: Payment,
   plans: Plan[],
   publicKey: CryptoKey
 ): Promise<LicencePayload> {
-  if (payment.status !== 'captured') {
-    throw new Error(
-      `Payment ${payment.id} is ${payment.status}, not captured.`
-    );
+  if (payment.status !== 'paid') {
+    throw new Error(`Payment ${payment.id} is ${payment.status}, not paid.`);
   }
   const plan = planFor(payment, plans);
-  const n = notes(payment);
-  const paidOn = new Date(payment.created_at * 1000).toISOString().slice(0, 10);
-  const email = (payment.email ?? n.email ?? '').trim();
+  const n = payment.fields;
+  const paidOn = new Date(payment.paidAt * 1000).toISOString().slice(0, 10);
+  const email = (payment.email || n.email || '').trim();
 
   let start = paidOn;
   if (n.renew_key && plan.months) {

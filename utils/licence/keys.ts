@@ -16,3 +16,9 @@ export const REVOKED_LICENCE_IDS: readonly string[] = [];
 
 /** Where the app's "Buy a licence" button points; empty hides the button. */
 export const LICENCE_BUY_URL = '';
+
+/**
+ * The key server (licence-server/), e.g. https://ledra-licence.<you>.workers.dev.
+ * Used only for the optional online trial check; empty skips it.
+ */
+export const LICENCE_SERVER_URL = '';

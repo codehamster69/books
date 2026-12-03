@@ -1,26 +1,22 @@
 import test from 'tape';
 import { importPublicKey, signLicence } from '../../utils/licence';
-import {
-  buildLicence,
-  Plan,
-  planFor,
-  RazorpayPayment,
-  verifyWebhookSignature,
-} from '../src/issue';
+import { buildLicence, hmac, Payment, Plan, planFor } from '../src/issue';
+import { getProvider } from '../src/providers';
+import { fromRazorpay, razorpay } from '../src/providers/razorpay';
 
 const plans: Plan[] = [
   { name: 'Standard (1 year)', amount: 600000, months: 12 },
   { name: 'Lifetime', amount: 2500000, months: 0 },
 ];
 
-const payment = (values: Partial<RazorpayPayment> = {}): RazorpayPayment => ({
+const payment = (values: Partial<Payment> = {}): Payment => ({
   id: 'pay_ABC',
   amount: 600000,
   currency: 'INR',
-  status: 'captured',
+  status: 'paid',
   email: 'owner@example.com',
-  created_at: Date.parse('2026-12-03T10:00:00Z') / 1000,
-  notes: { business_name: 'Sharma Traders' },
+  paidAt: Date.parse('2026-12-03T10:00:00Z') / 1000,
+  fields: { business_name: 'Sharma Traders' },
   ...values,
 });
 
@@ -38,25 +34,63 @@ async function keys() {
   };
 }
 
-test('webhook signature is HMAC-SHA256 of the raw body', async (t) => {
-  const body = '{"event":"payment.captured"}';
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode('whsec'),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
+test('Razorpay webhook: signature checked, captured payments translated', async (t) => {
+  const entity = {
+    id: 'pay_RZP',
+    amount: 707882,
+    currency: 'INR',
+    status: 'captured',
+    email: 'owner@example.com',
+    created_at: 1764756000,
+    notes: { business_name: 'Sharma Traders' },
+  };
+  const body = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity } },
+  });
+  const env = { RAZORPAY_WEBHOOK_SECRET: 'whsec' };
+  const signed = (sig: string) => new Headers({ 'X-Razorpay-Signature': sig });
+  const sig = await hmac(body, 'whsec', 'hex');
+
+  t.deepEqual(
+    await razorpay.parseWebhook(body, signed(sig), env),
+    {
+      id: 'pay_RZP',
+      amount: 707882,
+      currency: 'INR',
+      status: 'paid',
+      email: 'owner@example.com',
+      paidAt: 1764756000,
+      fields: { business_name: 'Sharma Traders' },
+    },
+    'genuine webhook gives a paid payment'
   );
-  const sig = Buffer.from(
-    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(body))
-  ).toString('hex');
-  t.ok(await verifyWebhookSignature(body, sig, 'whsec'), 'genuine');
-  t.notOk(
-    await verifyWebhookSignature(body + ' ', sig, 'whsec'),
+  t.equal(
+    await razorpay.parseWebhook(body + ' ', signed(sig), env),
+    'bad-signature',
     'body changed'
   );
-  t.notOk(await verifyWebhookSignature(body, sig, 'other'), 'wrong secret');
-  t.notOk(await verifyWebhookSignature(body, '', 'whsec'), 'missing');
+  t.equal(
+    await razorpay.parseWebhook(body, signed(''), env),
+    'bad-signature',
+    'missing signature'
+  );
+  const other = JSON.stringify({ event: 'payment.failed', payload: {} });
+  t.equal(
+    await razorpay.parseWebhook(
+      other,
+      signed(await hmac(other, 'whsec', 'hex')),
+      env
+    ),
+    null,
+    'other events issue nothing'
+  );
+  t.equal(
+    fromRazorpay({ ...entity, status: 'refunded', notes: [] }).status,
+    'refunded'
+  );
+  t.equal(getProvider('Razorpay'), razorpay, 'provider chosen by name');
+  t.throws(() => getProvider('nope'), /PAYMENT_PROVIDER/);
 });
 
 test('plan comes from the amount paid, not from notes', (t) => {
@@ -108,7 +142,7 @@ test('licence from a payment: term, lifetime, refunds, renewals', async (t) => {
     privateKey
   );
   const renewed = await buildLicence(
-    payment({ id: 'pay_NEW', notes: { renew_key: oldKey } }),
+    payment({ id: 'pay_NEW', fields: { renew_key: oldKey } }),
     plans,
     publicKey
   );
@@ -120,7 +154,7 @@ test('licence from a payment: term, lifetime, refunds, renewals', async (t) => {
   t.equal(renewed.name, 'owner@example.com', 'falls back to email for name');
 
   const forged = await buildLicence(
-    payment({ notes: { renew_key: oldKey.slice(0, -4) + 'AAAA' } }),
+    payment({ fields: { renew_key: oldKey.slice(0, -4) + 'AAAA' } }),
     plans,
     publicKey
   );

@@ -1,6 +1,7 @@
 import fs from 'fs-extra';
 import path from 'path';
 import {
+  earliestTrialStart,
   getLicenceStatus,
   importPublicKey,
   LicencePayload,
@@ -8,7 +9,9 @@ import {
   normalizeKey,
   readOnlyReason,
   verifyLicence,
+  verifyTrial,
 } from '../utils/licence';
+import type { TrialStore } from './trialStores';
 
 interface StoredLicence {
   key?: string;
@@ -22,6 +25,12 @@ export interface LicenceManagerOptions {
   publicKey: string;
   revokedIds?: readonly string[];
   now?: () => Date;
+  /** Other places that remember the trial start; see trialStores.ts. */
+  trialStores?: TrialStore[];
+  /** Hashed machine id, for the online trial check. */
+  machineId?: string;
+  /** Asks the key server for this machine's signed trial record. */
+  fetchTrialToken?: (machineId: string) => Promise<string | undefined>;
 }
 
 /**
@@ -64,10 +73,12 @@ export class LicenceManager {
     } catch {
       this.#stored = {};
     }
-    if (!this.#stored.trialStartedAt) {
-      this.#stored.trialStartedAt = this.#now().toISOString();
-      await this.#save();
-    }
+    const remembered = await Promise.all(
+      (this.#options.trialStores ?? []).map((store) =>
+        store.read().catch(() => undefined)
+      )
+    );
+    await this.#setTrialStart([this.#stored.trialStartedAt, ...remembered]);
     if (this.#stored.key) {
       try {
         this.#licence = await verifyLicence(this.#stored.key, this.#publicKey);
@@ -75,6 +86,46 @@ export class LicenceManager {
         this.#keyError = (error as Error).message;
       }
     }
+  }
+
+  /**
+   * Optional online check: the key server remembers when it first saw this
+   * machine, so a wiped computer still gets only one trial. Offline or with
+   * no server set up, the local records are used as they are.
+   */
+  async syncTrialOnline(): Promise<void> {
+    const { machineId, fetchTrialToken } = this.#options;
+    if (!this.enforced || !this.#publicKey || !machineId || !fetchTrialToken) {
+      return;
+    }
+    let token: string | undefined;
+    try {
+      token = await fetchTrialToken(machineId);
+    } catch {
+      return;
+    }
+    const started = token
+      ? await verifyTrial(token, machineId, this.#publicKey)
+      : null;
+    if (started) {
+      await this.#setTrialStart([this.#stored.trialStartedAt, started]);
+    }
+  }
+
+  async #setTrialStart(candidates: (string | undefined | null)[]) {
+    const start =
+      earliestTrialStart(candidates, this.#now()) ?? this.#now().toISOString();
+    const changed = start !== this.#stored.trialStartedAt;
+    this.#stored.trialStartedAt = start;
+    if (changed) {
+      await this.#save();
+    }
+    // Rewrite every store, so one that was cleared is restored.
+    await Promise.all(
+      (this.#options.trialStores ?? []).map((store) =>
+        store.write(start).catch(() => undefined)
+      )
+    );
   }
 
   status(): LicenceStatus {

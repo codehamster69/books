@@ -5,10 +5,10 @@ Ledra is paid: a licence key unlocks changes to the books. Keys are checked
 
 ## How it fits together
 
-1. A customer pays on a Razorpay Payment Page (UPI, cards, netbanking).
-2. Razorpay calls this Worker's webhook (`payment.captured`). The Worker
-   checks Razorpay's signature, picks the plan by the amount paid, signs a key
-   with the private Ed25519 key and emails it (if email is set up).
+1. A customer pays on the payment provider's page (UPI, cards, netbanking).
+2. The provider calls this Worker's `/webhook`. The Worker checks the
+   provider's signature, picks the plan by the amount paid, signs a key with
+   the private Ed25519 key and emails it (if email is set up).
 3. Anyone can also get their key again at `https://<worker>/key` by entering
    the payment ID and the email they paid with. The same payment always gives
    the same key, so the Worker needs no database.
@@ -16,6 +16,29 @@ Ledra is paid: a licence key unlocks changes to the books. Keys are checked
 
 Key format: `LEDRA1.<payload>.<signature>`, payload is JSON
 `{ v, id, name, email, plan, issued, expires }`. See `utils/licence/index.ts`.
+
+### Payment providers
+
+The provider is a setting (`PAYMENT_PROVIDER` in `wrangler.toml`). Each one is
+a small file in `src/providers/` that checks its webhook signature and looks
+payments up; the licence rules don't change. Razorpay is built in. Adding
+another (e.g. Cashfree) means one new file there.
+
+### One trial per computer
+
+The trial start is remembered in several places, and the earliest one wins:
+`licence.json` in the app's data folder, plus the macOS keychain and
+`~/Library/Preferences/.ledra-trial` on a Mac, the per-user registry and
+`%LOCALAPPDATA%\.ledra\trial` on Windows, or two hidden files in the home
+folder on Linux. Deleting the app's data folder or reinstalling doesn't
+restart the trial, and a cleared store is written back. Dates in the future
+are ignored, so editing a record can only shorten the trial.
+
+Optional online check: with `LICENCE_SERVER_URL` set in
+`utils/licence/keys.ts` and the `TRIALS` KV namespace set up, the app sends a
+hashed machine id (never the raw id) to `/trial` in the background. The
+server answers with a signed record of when it first saw that machine, so
+even a wiped computer gets one trial. Offline, the app uses its local records.
 
 ### What the app does
 
@@ -46,20 +69,24 @@ Refunds and chargebacks: add the payment ID to `REVOKED_LICENCE_IDS` in
    Paste the printed public key into `utils/licence/keys.ts`. Back up the
    private key file offline (e.g. a USB drive and a password manager). Never
    commit it or paste it in chat.
-2. **Razorpay.** Create the account (KYC), then a Payment Page with fields
-   `business_name` (and optionally `renew_key`). Create API keys
-   (Settings > API Keys) and a webhook to `https://<worker>/razorpay/webhook`
-   for the `payment.captured` event with its own secret.
+2. **Payment provider.** Create the account (KYC) and a payment page with
+   fields `business_name` (and optionally `renew_key`). For Razorpay: create
+   API keys and a webhook to `https://<worker>/webhook` for
+   `payment.captured`, with its own secret.
 3. **Cloudflare Worker** (free plan is enough):
    ```
    cd licence-server
    npx wrangler deploy
    npx wrangler secret put LICENCE_PRIVATE_KEY   # contents of the key file
    npx wrangler secret put LICENCE_PUBLIC_KEY
+   # plus the provider's secrets, e.g. for Razorpay:
    npx wrangler secret put RAZORPAY_KEY_ID
    npx wrangler secret put RAZORPAY_KEY_SECRET
    npx wrangler secret put RAZORPAY_WEBHOOK_SECRET
    ```
+   For the online trial check, create the KV namespace
+   (`npx wrangler kv namespace create TRIALS`), add it to `wrangler.toml`, and
+   set `LICENCE_SERVER_URL` in `utils/licence/keys.ts`.
    Set the real plans and prices (in paise) in `PLANS` in `wrangler.toml`.
    The amount paid must match a plan exactly, including GST if the page
    charges it.
@@ -76,4 +103,5 @@ Manual keys (cash sales, partners, free keys):
 Ledra is AGPL, so the source is public and anyone can build a copy without
 the check. Keys are not tied to a computer (that would need an online
 activation server). The licensee's name is shown in the app, which
-discourages sharing. What customers pay for is reliable, quick updates.
+discourages sharing. The trial records stop casual resets; someone who
+finds and clears every store (and blocks the online check) can still reset it. What customers pay for is reliable, quick updates.

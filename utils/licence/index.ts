@@ -118,13 +118,13 @@ export async function importPublicKey(publicKey: string): Promise<CryptoKey> {
   );
 }
 
-/** Used by the key server and the tests; the app never holds a private key. */
-export async function signLicence(
-  payload: LicencePayload,
+async function signToken(
+  prefix: string,
+  payload: unknown,
   privateKey: CryptoKey
 ): Promise<string> {
-  const body = `${KEY_PREFIX}.${toBase64Url(
-    encoder.encode(JSON.stringify(checkPayload(payload)))
+  const body = `${prefix}.${toBase64Url(
+    encoder.encode(JSON.stringify(payload))
   )}`;
   const signature = await crypto.subtle.sign(
     { name: 'Ed25519' },
@@ -134,41 +134,108 @@ export async function signLicence(
   return `${body}.${toBase64Url(new Uint8Array(signature))}`;
 }
 
+/** Returns the parsed JSON of a genuine token, or null. */
+async function verifyToken(
+  prefix: string,
+  token: string,
+  publicKey: CryptoKey
+): Promise<unknown> {
+  const parts = normalizeKey(token).split('.');
+  if (parts.length !== 3 || parts[0] !== prefix) {
+    return null;
+  }
+  try {
+    const genuine = await crypto.subtle.verify(
+      { name: 'Ed25519' },
+      publicKey,
+      fromBase64Url(parts[2]),
+      encoder.encode(`${parts[0]}.${parts[1]}`)
+    );
+    if (!genuine) {
+      return null;
+    }
+    return JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1])));
+  } catch {
+    return null;
+  }
+}
+
+/** Used by the key server and the tests; the app never holds a private key. */
+export async function signLicence(
+  payload: LicencePayload,
+  privateKey: CryptoKey
+): Promise<string> {
+  return signToken(KEY_PREFIX, checkPayload(payload), privateKey);
+}
+
 /** Returns the payload of a genuine key, or throws with a readable reason. */
 export async function verifyLicence(
   key: string,
   publicKey: CryptoKey
 ): Promise<LicencePayload> {
-  const invalid = () => new Error('This licence key is not valid.');
-  const parts = normalizeKey(key).split('.');
-  if (parts.length !== 3 || parts[0] !== KEY_PREFIX) {
-    throw invalid();
+  const json = await verifyToken(KEY_PREFIX, key, publicKey);
+  if (json === null) {
+    throw new Error('This licence key is not valid.');
   }
+  return checkPayload(json);
+}
 
-  let signature: Uint8Array<ArrayBuffer>;
-  let json: string;
-  try {
-    signature = fromBase64Url(parts[2]);
-    json = new TextDecoder().decode(fromBase64Url(parts[1]));
-  } catch {
-    throw invalid();
-  }
+// ---------- trial records from the key server ----------
 
-  const genuine = await crypto.subtle.verify(
-    { name: 'Ed25519' },
-    publicKey,
-    signature,
-    encoder.encode(`${parts[0]}.${parts[1]}`)
-  );
-  if (!genuine) {
-    throw invalid();
-  }
+export const TRIAL_PREFIX = 'LEDRATRIAL1';
 
-  try {
-    return checkPayload(JSON.parse(json));
-  } catch {
-    throw invalid();
+export interface TrialRecord {
+  v: 1;
+  /** Hashed machine id; never the raw id. */
+  machine: string;
+  /** ISO time the key server first saw this machine. */
+  started: string;
+}
+
+export async function signTrial(
+  record: TrialRecord,
+  privateKey: CryptoKey
+): Promise<string> {
+  return signToken(TRIAL_PREFIX, record, privateKey);
+}
+
+/** The server's trial start for this machine, or null if not genuine. */
+export async function verifyTrial(
+  token: string,
+  machine: string,
+  publicKey: CryptoKey
+): Promise<string | null> {
+  const record = (await verifyToken(
+    TRIAL_PREFIX,
+    token,
+    publicKey
+  )) as Partial<TrialRecord> | null;
+  if (
+    !record ||
+    record.v !== 1 ||
+    record.machine !== machine ||
+    typeof record.started !== 'string' ||
+    Number.isNaN(Date.parse(record.started))
+  ) {
+    return null;
   }
+  return record.started;
+}
+
+/**
+ * The trial began at the earliest believable time any store remembers.
+ * Times in the future (a wrong clock or an edited file) are ignored, so a
+ * deleted or edited record can only ever shorten the trial, never extend it.
+ */
+export function earliestTrialStart(
+  candidates: (string | undefined | null)[],
+  now: Date
+): string | undefined {
+  const limit = now.getTime() + DAY_MS;
+  const times = candidates
+    .map((c) => (c ? Date.parse(c) : NaN))
+    .filter((t) => !Number.isNaN(t) && t <= limit);
+  return times.length ? new Date(Math.min(...times)).toISOString() : undefined;
 }
 
 // ---------- status ----------

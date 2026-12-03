@@ -1,19 +1,23 @@
 import { DatabaseManager } from 'backend/database/manager';
 import fs from 'fs-extra';
 import { LicenceManager } from 'main/licence';
+import type { TrialStore } from 'main/trialStores';
 import os from 'os';
 import path from 'path';
 import test from 'tape';
 import {
   addDays,
+  earliestTrialStart,
   getLicenceStatus,
   GRACE_DAYS,
   importPublicKey,
   LicencePayload,
   readOnlyReason,
   signLicence,
+  signTrial,
   TRIAL_DAYS,
   verifyLicence,
+  verifyTrial,
 } from '../index';
 
 async function keyPair() {
@@ -248,4 +252,152 @@ test('without a licence, writes are refused but reads still work', async (t) => 
     role: 'Supplier',
   });
   t.pass('writes resume once licensed');
+});
+
+function memoryStore(name: string, value?: string) {
+  const store: TrialStore & { value?: string; broken?: boolean } = {
+    name,
+    value,
+    read() {
+      if (store.broken) {
+        return Promise.reject(new Error('no keychain'));
+      }
+      return Promise.resolve(store.value);
+    },
+    write(startedAt) {
+      if (store.broken) {
+        return Promise.reject(new Error('no keychain'));
+      }
+      store.value = startedAt;
+      return Promise.resolve();
+    },
+  };
+  return store;
+}
+
+test('earliest trial start ignores missing, garbage and future dates', (t) => {
+  const now = new Date('2026-12-10T00:00:00Z');
+  t.equal(
+    earliestTrialStart(
+      [undefined, 'junk', '2026-12-05T00:00:00Z', '2026-12-01T00:00:00Z'],
+      now
+    ),
+    '2026-12-01T00:00:00.000Z'
+  );
+  t.equal(
+    earliestTrialStart(['2027-06-01T00:00:00Z'], now),
+    undefined,
+    'a date in the future is not believed'
+  );
+  t.end();
+});
+
+test('deleting licence.json does not restart the trial', async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'ledra-trial-'));
+  const { publicKey } = await keyPair();
+  const keychain = memoryStore('keychain');
+  const homeFile = memoryStore('home');
+  let now = new Date('2026-12-01T00:00:00Z');
+  const make = (stores: TrialStore[]) =>
+    new LicenceManager({
+      folder,
+      publicKey,
+      now: () => now,
+      trialStores: stores,
+    });
+
+  await make([keychain, homeFile]).load();
+  t.equal(keychain.value, '2026-12-01T00:00:00.000Z', 'keychain remembers');
+  t.equal(homeFile.value, '2026-12-01T00:00:00.000Z', 'home file remembers');
+
+  now = new Date('2027-01-15T00:00:00Z');
+  await fs.remove(path.join(folder, 'licence.json'));
+  let manager = make([keychain, homeFile]);
+  await manager.load();
+  t.equal(manager.status().state, 'trialEnded', 'app data wiped: still ended');
+
+  homeFile.value = undefined;
+  await fs.remove(path.join(folder, 'licence.json'));
+  manager = make([keychain, homeFile]);
+  await manager.load();
+  t.equal(manager.status().state, 'trialEnded', 'only the keychain left');
+  t.equal(homeFile.value, '2026-12-01T00:00:00.000Z', 'cleared store restored');
+
+  keychain.value = '2027-01-14T00:00:00Z';
+  manager = make([keychain, homeFile]);
+  await manager.load();
+  t.equal(
+    manager.status().state,
+    'trialEnded',
+    'editing one store is not enough'
+  );
+
+  const broken = memoryStore('keychain');
+  broken.broken = true;
+  manager = make([broken]);
+  await manager.load();
+  t.equal(manager.status().state, 'trialEnded', 'a failing store is skipped');
+  await fs.remove(folder);
+});
+
+test('online trial record: earliest wins, forged or foreign ones ignored', async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'ledra-trial-'));
+  const { privateKey, publicKey } = await keyPair();
+  const pub = await importPublicKey(publicKey);
+  const machine = 'm_abcdefghijklmnop';
+  const now = new Date('2026-12-20T00:00:00Z');
+
+  const token = await signTrial(
+    { v: 1, machine, started: '2026-10-01T00:00:00.000Z' },
+    privateKey
+  );
+  t.equal(
+    await verifyTrial(token, machine, pub),
+    '2026-10-01T00:00:00.000Z',
+    'genuine record'
+  );
+  t.equal(
+    await verifyTrial(token, 'm_someotherpc12345', pub),
+    null,
+    'record for another machine'
+  );
+  const other = await keyPair();
+  t.equal(
+    await verifyTrial(
+      await signTrial(
+        { v: 1, machine, started: '2026-01-01' },
+        other.privateKey
+      ),
+      machine,
+      pub
+    ),
+    null,
+    'record not signed by the server'
+  );
+
+  const make = (fetchTrialToken: () => Promise<string | undefined>) =>
+    new LicenceManager({
+      folder,
+      publicKey,
+      now: () => now,
+      machineId: machine,
+      fetchTrialToken,
+    });
+
+  let manager = make(() => Promise.resolve(token));
+  await manager.load();
+  t.equal(manager.status().state, 'trial', 'new install looks like a trial');
+  await manager.syncTrialOnline();
+  t.equal(
+    manager.status().state,
+    'trialEnded',
+    'server remembers an earlier trial on this machine'
+  );
+
+  await fs.remove(path.join(folder, 'licence.json'));
+  manager = make(() => Promise.reject(new Error('offline')));
+  await manager.load();
+  await manager.syncTrialOnline();
+  t.equal(manager.status().state, 'trial', 'offline: local records only');
+  await fs.remove(folder);
 });
