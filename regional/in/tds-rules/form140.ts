@@ -144,9 +144,10 @@ export function splitAddress(lines: string[]): string[] {
   return [0, 1, 2, 3].map((i) => slots[i] ?? '');
 }
 
-const ddmmyyyy = (date: string) =>
+export const ddmmyyyy = (date: string) =>
   `${date.slice(8, 10)}${date.slice(5, 7)}${date.slice(0, 4)}`;
-const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2);
+export const money = (value: number) =>
+  (Math.round(value * 100) / 100).toFixed(2);
 const sum = (values: number[]) =>
   Math.round(values.reduce((total, value) => total + value * 100, 0)) / 100;
 const digits = (value: string) => value.replace(/\D/g, '');
@@ -160,7 +161,7 @@ function localPhone(phone: string) {
   return number.replace(/^0+/, '');
 }
 
-function personProblems(
+export function personProblems(
   person: Form140Person,
   who: string,
   where: string
@@ -303,8 +304,19 @@ export function getForm140Problems(
   return problems;
 }
 
-/** The Form 140 text file. Check getForm140Problems first. */
-export function buildForm140(statement: Form140Statement): string {
+/**
+ * The header, batch and challan records shared by the quarterly TDS and TCS
+ * statements (Form 140 and Form 143 have the same layout for these), with
+ * each challan followed by the detail records `detail` gives for it.
+ */
+export function buildQuarterlyStatement(
+  statement: Form140Statement,
+  options: {
+    fileType: string;
+    formNumber: string;
+    detail: (deductee: Form140Deductee) => Record<number, string>;
+  }
+): string {
   const { deductor } = statement;
   const responsible = deductor.responsible;
   const lines: string[][] = [];
@@ -332,7 +344,7 @@ export function buildForm140(statement: Form140Statement): string {
   };
 
   record('FH', {
-    3: format.fileType,
+    3: options.fileType,
     4: 'R',
     5: ddmmyyyy(statement.created),
     6: '1',
@@ -351,7 +363,7 @@ export function buildForm140(statement: Form140Statement): string {
   record('BH', {
     3: '1',
     4: String(statement.challans.length),
-    5: format.formNumber,
+    5: options.formNumber,
     9: filedBefore ? statement.previousToken : '',
     13: deductor.tan.trim().toUpperCase(),
     15: deductor.pan.trim().toUpperCase(),
@@ -413,12 +425,27 @@ export function buildForm140(statement: Form140Statement): string {
       25: money(0),
     });
     challan.deductees.forEach((deductee, number) => {
-      const hasPan = isValidPan(deductee.pan);
       record('DD', {
+        ...options.detail(deductee),
         3: '1',
         4: String(number + 1),
         5: String(index + 1),
         6: 'O',
+      });
+    });
+  });
+
+  return lines.map((row) => row.join('^') + '\r\n').join('');
+}
+
+/** The Form 140 text file. Check getForm140Problems first. */
+export function buildForm140(statement: Form140Statement): string {
+  return buildQuarterlyStatement(statement, {
+    fileType: format.fileType,
+    formNumber: format.formNumber,
+    detail: (deductee) => {
+      const hasPan = isValidPan(deductee.pan);
+      return {
         8: hasPan ? deductee.pan.trim().toUpperCase() : 'PANNOTAVBL',
         9: clean(deductee.name, 75),
         15: deductee.sectionCode,
@@ -430,11 +457,9 @@ export function buildForm140(statement: Form140Statement): string {
         27: deductee.tax > 0 ? ddmmyyyy(deductee.date) : '',
         28: deductee.rate.toFixed(4),
         32: hasPan ? '' : format.remarks.noPan,
-      });
-    });
+      };
+    },
   });
-
-  return lines.map((row) => row.join('^') + '\r\n').join('');
 }
 
 export function getForm140FileName(statement: Form140Statement) {

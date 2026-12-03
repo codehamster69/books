@@ -1,0 +1,94 @@
+{
+  "name": "TcsChallan",
+  "label": "TCS Challan",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "date",
+      "label": "Deposit Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "collectedUpTo",
+      "label": "Collections Up To",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "depositAccount",
+      "label": "Paid From",
+      "placeholder": "Bank or cash account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "bsrCode",
+      "label": "BSR Code",
+      "placeholder": "7 digits",
+      "fieldtype": "Data",
+      "section": "Challan"
+    },
+    {
+      "fieldname": "challanNumber",
+      "label": "Challan Serial No.",
+      "placeholder": "5 digits",
+      "fieldtype": "Data",
+      "section": "Challan"
+    },
+    {
+      "fieldname": "cin",
+      "label": "CIN / CRN",
+      "fieldtype": "Data",
+      "section": "Challan"
+    },
+    {
+      "fieldname": "collections",
+      "label": "Collections",
+      "fieldtype": "Table",
+      "target": "TcsChallanItem",
+      "required": true,
+      "section": "Collections"
+    },
+    {
+      "fieldname": "tcsAmount",
+      "label": "TCS",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "interest",
+      "label": "Interest",
+      "fieldtype": "Currency",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "fee",
+      "label": "Late Fee",
+      "fieldtype": "Currency",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "interestAccount",
+      "label": "Interest and Fee Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Paid",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    }
+  ],
+  "quickEditFields": ["date", "collectedUpTo", "depositAccount"],
+  "keywordFields": ["challanNumber", "bsrCode"]
+}

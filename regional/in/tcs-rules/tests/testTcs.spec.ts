@@ -7,7 +7,15 @@ import { getTcsCollections } from 'reports/TcsCollections/TcsCollections';
 import { buildEinvoice } from 'regional/in/edocs/einvoiceJson';
 import test from 'tape';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
+import { TcsChallan } from 'models/regionalModels/in/TcsChallan';
 import { computeTcs, getTcsRate, getTcsSection, getTcsSections } from '..';
+import {
+  buildForm143,
+  getCollecteeCode,
+  getForm143FileName,
+  getForm143Problems,
+} from '../form143';
+import { loadForm143 } from '../form143Data';
 
 /**
  * TCS on sales under section 394(1): the rate from the goods, a higher rate
@@ -211,6 +219,131 @@ test('TCS Collections lists each bill with its code', async (t) => {
     ],
     'scrap, scrap without PAN, car, and the return'
   );
+});
+
+test('TCS challan pays the quarter net of returns', async (t) => {
+  const challan = fyo.doc.getNewDoc(ModelNameEnum.TcsChallan, {
+    date: '2026-06-07',
+    depositAccount: 'Cash',
+    bsrCode: '0510001',
+    challanNumber: '00051',
+  }) as TcsChallan;
+  await challan.set('collectedUpTo', '2026-05-31');
+  t.equal(challan.collections?.length, 4, 'three sales and the return');
+  t.equal(challan.tcsAmount?.float, 11210, '236 + 590 + 10,620 - 236');
+  await challan.sync();
+  await challan.submit();
+  const posted = await entries(challan.name!);
+  t.equal(posted['TCS Payable'], 11210, 'TCS payable cleared');
+  t.equal(posted['Cash'], -11210, 'paid from cash');
+
+  const again = fyo.doc.getNewDoc(ModelNameEnum.TcsChallan, {
+    date: '2026-06-08',
+    depositAccount: 'Cash',
+  }) as TcsChallan;
+  await again.set('collectedUpTo', '2026-05-31');
+  t.equal(again.collections?.length ?? 0, 0, 'nothing left to pay');
+  await again.append('collections', {
+    bill: scrapBill.name,
+    tcs: fyo.pesa(236),
+  });
+  try {
+    await again.sync();
+    t.fail('paid twice');
+  } catch (error) {
+    t.match(String(error), /already paid by challan/, 'cannot pay twice');
+  }
+});
+
+test('Form 143 file from the books', async (t) => {
+  t.equal(getCollecteeCode('AAACA1234A'), '1', 'company');
+  t.equal(getCollecteeCode('ABCPK1234F'), '2', 'individual');
+  t.equal(getCollecteeCode(''), '10', 'no PAN: others');
+
+  const address = fyo.doc.getNewDoc(ModelNameEnum.Address, {
+    name: 'Head office',
+    addressLine1: '12, 3rd Cross, Peenya Industrial Area',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560058',
+    country: 'India',
+  });
+  await address.sync();
+  const print = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
+  await print.setAndSync({
+    companyName: 'Acme Works',
+    address: address.name,
+    email: 'accounts@acme.example',
+    phone: '+91 98450 12345',
+  });
+  const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
+  await settings.setAndSync({
+    tan: 'BLRA12345B',
+    deductorType: 'K',
+    responsiblePerson: 'Asha Rao',
+    responsibleDesignation: 'Director',
+    responsiblePan: 'ABCPR1234K',
+  });
+
+  const { statement, problems } = await loadForm143(fyo, {
+    taxYear: 2026,
+    quarter: 1,
+    created: '2026-07-10',
+  });
+  t.deepEqual(problems, [], 'every collection is in a challan');
+  t.deepEqual(getForm143Problems(statement), [], 'nothing for FVU to reject');
+  t.equal(statement.challans.length, 1);
+  t.deepEqual(
+    statement.challans[0].deductees.map((d) => [d.name, d.tax]),
+    [
+      ['Walk-in', 590],
+      ['Dealer', 10620],
+    ],
+    'the returned scrap sale nets to nothing and is left out'
+  );
+
+  const rows = buildForm143(statement)
+    .trimEnd()
+    .split('\r\n')
+    .map((line) => line.split('^'));
+  t.deepEqual(
+    rows.map((row) => [row[1], row.length]),
+    [
+      ['FH', 18],
+      ['BH', 72],
+      ['CD', 30],
+      ['DD', 45],
+      ['DD', 45],
+    ],
+    'one batch, one challan, two collectees, every field'
+  );
+  const [fh, bh, cd, walkIn, dealer] = rows;
+  t.equal(fh[2], 'TC1', 'TCS file type');
+  t.equal(fh[7], 'BLRA12345B');
+  t.equal(bh[4], '143', 'form number');
+  t.equal(bh[16], '202627', 'tax year');
+  t.equal(bh[46], '11210.00', 'batch deposit total');
+  t.deepEqual(
+    [cd[7], cd[14], cd[16], cd[18], cd[20], cd[21]],
+    ['11210.00', '0510001', '51', '07062026', '11210.00', '11210.00'],
+    'challan record'
+  );
+  t.deepEqual(
+    [dealer[7], dealer[10], dealer[11], dealer[13], dealer[14]],
+    ['BBBBB0000B', 'N', '8', 'N', '1075'],
+    'resident, body of individuals by PAN, motor vehicle code'
+  );
+  t.deepEqual(
+    [dealer[19], dealer[23], dealer[24], dealer[27]],
+    ['1062000.00', '10620.00', '10620.00', '1.0000'],
+    'amount received, TCS and rate'
+  );
+  t.deepEqual(
+    [walkIn[7], walkIn[11], walkIn[14], walkIn[27], walkIn[31]],
+    ['PANNOTAVBL', '10', '1073', '5.0000', 'C'],
+    'no PAN: higher rate flagged'
+  );
+  t.equal(getForm143FileName(statement), 'BLRA12345B_143_Q1_2026-27.txt');
 });
 
 closeTestFyo(fyo, __filename);

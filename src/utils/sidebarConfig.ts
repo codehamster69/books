@@ -66,6 +66,17 @@ function getTdsSidebar(): SidebarRoot[] {
           name: 'tcs-collections',
           route: '/report/TcsCollections',
         },
+        {
+          label: t`TCS Challans`,
+          name: 'tcs-challans',
+          route: '/list/TcsChallan',
+          schemaName: 'TcsChallan',
+        },
+        {
+          label: t`TCS Return (Form 143)`,
+          name: 'tcs-return',
+          route: '/tcs-return',
+        },
       ],
     },
   ];

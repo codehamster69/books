@@ -6,6 +6,8 @@ import Item from './Item.json';
 import Party from './Party.json';
 import PurchaseInvoice from './PurchaseInvoice.json';
 import SalesInvoice from './SalesInvoice.json';
+import TcsChallan from './TcsChallan.json';
+import TcsChallanItem from './TcsChallanItem.json';
 import TdsChallan from './TdsChallan.json';
 import TdsChallanItem from './TdsChallanItem.json';
 
@@ -17,6 +19,8 @@ export default [
   Party,
   PurchaseInvoice,
   SalesInvoice,
+  TcsChallan,
+  TcsChallanItem,
   TdsChallan,
   TdsChallanItem,
 ] as SchemaStub[];
