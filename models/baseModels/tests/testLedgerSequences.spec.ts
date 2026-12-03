@@ -76,11 +76,13 @@ async function* invoiceSequence(
   if (!returned) {
     throw new Error(`Expected return for ${invoice.name!}`);
   }
+  // A return posts the original's entries on the opposite sides, so the
+  // posted totals grow; cancelling it takes them back out.
   await post(returned);
-  yield { action: `submit ${schema} return`, change: -units };
+  yield { action: `submit ${schema} return`, change: units };
 
   await returned.cancel();
-  yield { action: `cancel ${schema} return`, change: units };
+  yield { action: `cancel ${schema} return`, change: -units };
 
   // Invoices with linked returns cannot be cancelled. Use another invoice
   // to exercise cancellation of the invoice and its still-active payment.

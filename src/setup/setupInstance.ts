@@ -52,6 +52,14 @@ export default async function setupInstance(
   if (fyo.isElectron) {
     const { updatePrintTemplates } = await import('src/utils/printTemplates');
     await updatePrintTemplates(fyo);
+    if (country === 'India') {
+      // Indian tax invoice layout (GSTIN, HSN summary, bank and UPI QR)
+      const defaults = await fyo.doc.getDoc(ModelNameEnum.Defaults);
+      await defaults.setAndSync(
+        'salesInvoicePrintTemplate',
+        'GST Invoice - Sales Invoice'
+      );
+    }
   }
 
   await completeSetup(companyName, fyo);

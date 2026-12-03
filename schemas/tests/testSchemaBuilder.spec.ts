@@ -31,7 +31,7 @@ test('Field Counts', function (t) {
   t.equal(appSchemaMap.JournalEntryAccount.fields?.length, 3);
   t.equal(appSchemaMap.Party.fields?.length, 9);
   t.equal(appSchemaMap.Customer.fields?.length, undefined);
-  t.equal(regionalSchemaMap.Party.fields?.length, 2);
+  t.equal(regionalSchemaMap.Party.fields?.length, 4);
   t.end();
 });
 
@@ -47,7 +47,7 @@ const regionalCombined = getRegionalCombinedSchemas(
 );
 
 test('Field Counts', function (t) {
-  t.equal(regionalCombined.Party.fields?.length, 11);
+  t.equal(regionalCombined.Party.fields?.length, 13);
   t.end();
 });
 
@@ -89,7 +89,7 @@ test('Abstract Schema Existance', function (t) {
 });
 
 test('Field Counts', function (t) {
-  t.equal(abstractCombined.Customer!.fields?.length, 11);
+  t.equal(abstractCombined.Customer!.fields?.length, 13);
   t.end();
 });
 

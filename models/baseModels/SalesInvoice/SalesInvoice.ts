@@ -22,7 +22,11 @@ export class SalesInvoice extends Invoice {
   items?: SalesInvoiceItem[];
 
   async getPosting() {
-    const sign = this.isReturn && this.discountAfterTax ? -1 : 1;
+    // A return posts on the opposite sides of the original bill. Returns made
+    // from a bill carry negative quantities and totals, so their amounts are
+    // negated to post positive reversals; a return keyed in with positive
+    // amounts posts as is.
+    const sign = this.isReturn && this.baseGrandTotal?.isNegative() ? -1 : 1;
     const exchangeRate = (this.exchangeRate ?? 1) * sign;
     const posting: LedgerPosting = new LedgerPosting(this, this.fyo);
     if (this.isReturn) {

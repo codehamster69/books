@@ -377,6 +377,8 @@ export abstract class Invoice extends Transactional {
       }
     }
 
+    await this.postWithholding();
+
     const party = (await this.fyo.doc.getDoc(
       ModelNameEnum.Party,
       this.party
@@ -423,6 +425,15 @@ export abstract class Invoice extends Transactional {
     if (this.loyaltyProgram) {
       await this.reduceUsedCountOfLoyaltyProgram();
     }
+  }
+
+  /**
+   * Runs after the invoice is posted and before any automatic payment, so
+   * that tax withheld (TDS, in the Indian model) settles part of the bill
+   * first. Nothing by default.
+   */
+  postWithholding(): Promise<void> {
+    return Promise.resolve();
   }
 
   async _removeLoyaltyPointEntry() {

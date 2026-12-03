@@ -1,0 +1,258 @@
+import { t } from 'fyo';
+import { FormulaMap, HiddenMap, ListsMap } from 'fyo/model/types';
+import { ValidationError } from 'fyo/utils/errors';
+import { DateTime } from 'luxon';
+import { PurchaseInvoice as BasePurchaseInvoice } from 'models/baseModels/PurchaseInvoice/PurchaseInvoice';
+import { Payment } from 'models/baseModels/Payment/Payment';
+import { ModelNameEnum } from 'models/types';
+import { Money } from 'pesa';
+import {
+  computeTds,
+  getFinancialYearStart,
+  getPanFromGstin,
+  getTdsSection,
+  getTdsSectionOptions,
+  TdsResult,
+} from 'regional/in/tds-rules';
+
+/** Payment method of the entries that settle the TDS part of a bill. */
+export const TDS_PAYMENT_METHOD = 'TDS';
+
+/**
+ * A purchase bill that deducts TDS when its supplier has a TDS section. The
+ * tax is deducted when the bill is booked (the credit comes before payment):
+ * on submit a TDS entry debits the supplier and credits the TDS payable
+ * account, settling that part of the bill, so the supplier is owed the rest.
+ */
+export class PurchaseInvoice extends BasePurchaseInvoice {
+  tdsSection?: string;
+  tdsBillValue?: Money;
+  tdsBase?: Money;
+  tdsRate?: number;
+  tdsAmount?: Money;
+
+  get dateString(): string {
+    const date = this.date as Date | string | undefined;
+    if (!date) {
+      return DateTime.local().toISODate();
+    }
+    return date instanceof Date
+      ? DateTime.fromJSDate(date).toISODate()
+      : String(date).slice(0, 10);
+  }
+
+  /** Value before GST, after discounts, in company currency. */
+  getTdsBillValue(): Money {
+    let value = this.fyo.pesa(0);
+    for (const item of this.items ?? []) {
+      value = value.add(this.getItemTaxableAmount(item));
+    }
+    if (!this.discountAfterTax) {
+      value = value.sub(this.getInvoiceDiscountAmount());
+    }
+    return value.mul(this.exchangeRate ?? 1);
+  }
+
+  async getPayeePan(): Promise<string> {
+    if (!this.party) {
+      return '';
+    }
+    const [row] = await this.fyo.db.getAllRaw(ModelNameEnum.Party, {
+      fields: ['pan', 'gstin'],
+      filters: { name: this.party },
+    });
+    const pan = String(row?.pan ?? '')
+      .trim()
+      .toUpperCase();
+    return pan || getPanFromGstin(String(row?.gstin ?? ''));
+  }
+
+  /** TDS for this bill from the section, the supplier's PAN and the year. */
+  async getTds(): Promise<TdsResult & { billValue: Money }> {
+    const billValue = this.getTdsBillValue();
+    const none = { rate: 0, taxedBase: 0, amount: 0, billValue };
+    const date = this.dateString;
+    const section = this.tdsSection
+      ? getTdsSection(this.tdsSection, date)
+      : undefined;
+    // Returns reverse nothing here, and tax on payments to non-residents
+    // (bills in another currency) is a different section, not supported.
+    if (!section || this.isReturn || (this.exchangeRate ?? 1) !== 1) {
+      return none;
+    }
+
+    const prior = await this.fyo.db.getAllRaw(ModelNameEnum.PurchaseInvoice, {
+      fields: ['name', 'tdsBillValue', 'tdsAmount', 'returnAgainst'],
+      filters: {
+        party: this.party!,
+        tdsSection: this.tdsSection!,
+        submitted: true,
+        cancelled: false,
+        // Dates are stored with a time, so bound by the next day.
+        date: [
+          '>=',
+          getFinancialYearStart(date),
+          '<',
+          DateTime.fromISO(date).plus({ days: 1 }).toISODate(),
+        ],
+      },
+    });
+    let priorBase = this.fyo.pesa(0);
+    let priorUntaxedBase = this.fyo.pesa(0);
+    for (const row of prior) {
+      if (row.name === this.name || row.returnAgainst) {
+        continue;
+      }
+      const value = this.fyo.pesa((row.tdsBillValue as string) || 0);
+      priorBase = priorBase.add(value);
+      if (this.fyo.pesa((row.tdsAmount as string) || 0).isZero()) {
+        priorUntaxedBase = priorUntaxedBase.add(value);
+      }
+    }
+
+    const result = computeTds({
+      section,
+      base: billValue.float,
+      pan: await this.getPayeePan(),
+      priorBase: priorBase.float,
+      priorUntaxedBase: priorUntaxedBase.float,
+    });
+    return { ...result, billValue };
+  }
+
+  async setTds() {
+    const { rate, taxedBase, amount, billValue } = await this.getTds();
+    const hasSection = !!this.tdsSection;
+    await this.setMultiple({
+      tdsBillValue: hasSection ? billValue : this.fyo.pesa(0),
+      tdsBase: this.fyo.pesa(taxedBase),
+      tdsRate: rate,
+      tdsAmount: this.fyo.pesa(amount),
+    });
+  }
+
+  async beforeSubmit(): Promise<void> {
+    await super.beforeSubmit();
+    await this.setTds();
+    const amount = this.tdsAmount ?? this.fyo.pesa(0);
+    if (
+      amount.isPositive() &&
+      amount.gt(this.baseGrandTotal ?? this.fyo.pesa(0))
+    ) {
+      throw new ValidationError(
+        t`TDS of ${this.fyo.format(
+          amount,
+          'Currency'
+        )} is more than the bill total.`
+      );
+    }
+    if (amount.isPositive()) {
+      await this.getTdsAccount();
+    }
+  }
+
+  async getTdsAccount(): Promise<string> {
+    const account =
+      (this.fyo.singles.AccountingSettings?.tdsAccount as string | undefined) ||
+      'TDS';
+    if (!(await this.fyo.db.exists(ModelNameEnum.Account, account))) {
+      throw new ValidationError(
+        t`TDS payable account ${account} does not exist. Set it in Settings.`
+      );
+    }
+    return account;
+  }
+
+  async postWithholding(): Promise<void> {
+    const amount = this.tdsAmount ?? this.fyo.pesa(0);
+    if (this.isReturn || !amount.isPositive()) {
+      return;
+    }
+
+    if (
+      !(await this.fyo.db.exists(
+        ModelNameEnum.PaymentMethod,
+        TDS_PAYMENT_METHOD
+      ))
+    ) {
+      await this.fyo.doc
+        .getNewDoc(ModelNameEnum.PaymentMethod, {
+          name: TDS_PAYMENT_METHOD,
+          type: 'Cash',
+        })
+        .sync();
+    }
+
+    const payment = this.fyo.doc.getNewDoc(ModelNameEnum.Payment, {
+      party: this.party,
+      date: this.date,
+      paymentType: 'Pay',
+      paymentMethod: TDS_PAYMENT_METHOD,
+      account: await this.getTdsAccount(),
+      paymentAccount: this.account,
+      amount,
+      referenceType: ModelNameEnum.PurchaseInvoice,
+      for: [
+        {
+          referenceType: ModelNameEnum.PurchaseInvoice,
+          referenceName: this.name,
+          amount,
+        },
+      ],
+    });
+    (payment as Payment).isWithholding = true;
+    await payment.sync();
+    await payment.submit();
+    await this.load();
+  }
+
+  formulas: FormulaMap = {
+    ...this.formulas,
+    tdsSection: {
+      formula: async () => {
+        if (!this.party) {
+          return '';
+        }
+        return (
+          ((await this.fyo.getValue(
+            ModelNameEnum.Party,
+            this.party,
+            'tdsSection'
+          )) as string | undefined) ?? ''
+        );
+      },
+      dependsOn: ['party'],
+    },
+    tdsAmount: {
+      formula: async () => {
+        if (this.submitted) {
+          return;
+        }
+        const { amount } = await this.getTds();
+        return this.fyo.pesa(amount);
+      },
+      dependsOn: [
+        'party',
+        'tdsSection',
+        'date',
+        'items',
+        'netTotal',
+        'discountAmount',
+        'discountPercent',
+      ],
+    },
+  };
+
+  hidden: HiddenMap = {
+    ...this.hidden,
+    tdsBillValue: () => true,
+    tdsBase: () => !this.tdsAmount?.isPositive(),
+    tdsRate: () => !this.tdsAmount?.isPositive(),
+    tdsAmount: () => !this.tdsSection,
+  };
+
+  static lists: ListsMap = {
+    ...BasePurchaseInvoice.lists,
+    tdsSection: () => getTdsSectionOptions(),
+  };
+}

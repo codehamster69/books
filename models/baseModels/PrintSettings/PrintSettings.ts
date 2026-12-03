@@ -17,7 +17,14 @@ export class PrintSettings extends Doc {
   termsAndConditions?: string;
   posPrintWidth?: number;
   amountInWords?: boolean;
+  printCopies?: string;
+  headerStyle?: string;
+  upiId?: string;
   override hidden: HiddenMap = {
     termsAndConditions: () => !this.displaytermsandconditions,
+    copyLabels: () => !this.printCopies || this.printCopies === '1',
+    letterheadImage: () => this.headerStyle !== 'Letterhead Image',
+    letterheadSpace: () => this.headerStyle !== 'Pre-printed',
+    showUpiQr: () => !this.upiId,
   };
 }
