@@ -48,12 +48,14 @@ input[type='number']::-webkit-inner-spin-button {
 }
 
 /*
- * Since Electron 44 app-region is inherited, so everything inside a
- * .window-drag area became a drag handle and swallowed real mouse clicks
- * (scripted clicks still worked). Keep anything interactive clickable.
+ * Since Electron 44 app-region is inherited: everything inside a
+ * .window-drag area became a drag handle and swallowed real mouse clicks,
+ * scrolling and outside-clicks on overlays (scripted clicks still worked).
+ * A .window-drag element now drags only through its own empty space; its
+ * children are never drag handles.
  */
-.window-drag
-  :is(button, a, input, select, textarea, label, [role='button'], [tabindex], .cursor-pointer) {
+.window-drag > *,
+.backdrop {
   -webkit-app-region: no-drag;
 }
 
