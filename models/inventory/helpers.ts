@@ -13,6 +13,7 @@ import { TransferItem } from './TransferItem';
 import type { SerialNumberStatus } from './types';
 import BatchSeries from 'fyo/models/BatchSeries';
 import SerialNumberSeries from 'fyo/models/SerialNumberSeries';
+import { validateBatchExpiry } from './batchExpiry';
 
 // Quotes and orders list items without moving stock, so batches and serial
 // numbers are chosen later, on the shipment, receipt or invoice.
@@ -60,6 +61,8 @@ export async function validateBatch(
   for (const row of doc.items ?? []) {
     await validateItemRowBatch(row);
   }
+
+  await validateBatchExpiry(doc);
 }
 
 async function validateItemRowBatch(

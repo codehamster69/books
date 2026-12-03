@@ -1,3 +1,4 @@
+import { BatchExpiry } from './BatchExpiry/BatchExpiry';
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
 import { BankReconciliation } from './BankReconciliation/BankReconciliation';
 import { DayBook } from './DayBook/DayBook';
@@ -34,6 +35,7 @@ export const reports = {
   StockLedger,
   StockBalance,
   StockSummary,
+  BatchExpiry,
   PendingSalesOrders,
   PendingPurchaseOrders,
 } as const;

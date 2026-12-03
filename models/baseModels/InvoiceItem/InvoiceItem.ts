@@ -20,6 +20,7 @@ import { Item } from '../Item/Item';
 import { StockTransfer } from 'models/inventory/StockTransfer';
 import { isPesa } from 'fyo/utils';
 import { PricingRule } from '../PricingRule/PricingRule';
+import { getFirstExpiringBatch } from 'models/inventory/batchExpiry';
 import { getItemRateFromPriceList, getPricingRule } from 'models/helpers';
 import { SalesInvoice } from '../SalesInvoice/SalesInvoice';
 import { getSuggestedBatchName } from 'models/inventory/helpers';
@@ -121,6 +122,10 @@ export abstract class InvoiceItem extends Doc {
   override async change(ch: ChangeArg): Promise<void> {
     await super.change(ch);
 
+    if (ch.changed === 'item' && this.isSales && this.item) {
+      await this.setFirstExpiringBatch();
+    }
+
     if (ch.changed === 'item') {
       if (!this.isSales && this.item) {
         const hasBatch = await this.fyo.getValue(
@@ -136,6 +141,31 @@ export abstract class InvoiceItem extends Doc {
           }
         }
       }
+    }
+  }
+
+  /** Sales pick the batch expiring soonest that is still in date. */
+  async setFirstExpiringBatch() {
+    if (
+      this.batch ||
+      this.isReturn ||
+      !this.fyo.singles.InventorySettings?.enableBatches ||
+      !(await this.fyo.getValue(ModelNameEnum.Item, this.item!, 'hasBatch'))
+    ) {
+      return;
+    }
+
+    const location =
+      (this.parentdoc?.autoStockTransferLocation as string | undefined) ??
+      undefined;
+    const batch = await getFirstExpiringBatch(
+      this.fyo,
+      this.item!,
+      location,
+      this.parentdoc?.date
+    );
+    if (batch) {
+      await this.set('batch', batch);
     }
   }
 
