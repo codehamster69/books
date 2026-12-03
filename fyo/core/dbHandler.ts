@@ -12,6 +12,7 @@ import { translateSchema } from 'fyo/utils/translation';
 import { Field, RawValue, SchemaMap } from 'schemas/types';
 import { getMapFromList } from 'utils';
 import {
+  AuditLogVerification,
   Cashflow,
   DatabaseBase,
   DatabaseDemuxBase,
@@ -23,6 +24,7 @@ import {
   TopExpenses,
   TotalCreditAndDebit,
   TotalOutstanding,
+  VoucherItemState,
 } from 'utils/db/types';
 import { schemaTranslateables } from 'utils/translationHelpers';
 import { LanguageMap } from 'utils/types';
@@ -375,6 +377,29 @@ export class DatabaseHandler extends DatabaseBase {
       'getGeneralLedgerPage',
       options
     )) as LedgerPage;
+  }
+
+  async verifyAuditLog(): Promise<AuditLogVerification | undefined> {
+    return (await this.#demux.callBespoke('verifyAuditLog')) as
+      | AuditLogVerification
+      | undefined;
+  }
+
+  async updateVoucherState(
+    schemaName: string,
+    name: string,
+    values: DocValueMap,
+    items?: VoucherItemState[]
+  ): Promise<void> {
+    const rawValues = this.converter.toRawValueMap(schemaName, values);
+    await this.#demux.callBespoke(
+      'updateVoucherState',
+      schemaName,
+      name,
+      rawValues,
+      items
+    );
+    this.observer.trigger(`update:${schemaName}`, { ...values, name });
   }
 
   async getDayBookPage(options: DayBookOptions): Promise<DayBookPage> {

@@ -95,6 +95,8 @@ export abstract class DatabaseDemuxBase {
 }
 
 // Return types of Bespoke Queries
+export type AuditLogVerification = { ok: boolean; brokenSeq: number | null };
+export type VoucherItemState = { name: string; stockNotTransferred: number };
 export type TopExpenses = { account: string; total: number }[];
 export type TotalOutstanding = { total: number; outstanding: number };
 export type Cashflow = { inflow: number; outflow: number; yearmonth: string }[];

@@ -43,6 +43,7 @@ export type MigrationConfig = {
 export interface Patch {
   name: string;
   version: string;
+  beforeAuditOnly?: boolean;
   patch: {
     execute: (dm: DatabaseManager) => Promise<void>;
     beforeMigrate?: boolean;

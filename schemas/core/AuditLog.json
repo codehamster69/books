@@ -1,0 +1,83 @@
+{
+  "name": "AuditLog",
+  "label": "Audit Log",
+  "naming": "manual",
+  "create": false,
+  "fields": [
+    {
+      "fieldname": "name",
+      "fieldtype": "Data",
+      "label": "Name",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "seq",
+      "fieldtype": "Int",
+      "label": "Sequence",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "timestamp",
+      "fieldtype": "Datetime",
+      "label": "Timestamp",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "user",
+      "fieldtype": "Data",
+      "label": "User",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "schemaName",
+      "fieldtype": "Data",
+      "label": "Schema Name",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "docName",
+      "fieldtype": "Data",
+      "label": "Document Name",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "action",
+      "fieldtype": "Data",
+      "label": "Action",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "before",
+      "fieldtype": "Text",
+      "label": "Before",
+      "readOnly": true
+    },
+    {
+      "fieldname": "after",
+      "fieldtype": "Text",
+      "label": "After",
+      "readOnly": true
+    },
+    {
+      "fieldname": "prevHash",
+      "fieldtype": "Data",
+      "label": "Previous Hash",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "hash",
+      "fieldtype": "Data",
+      "label": "Hash",
+      "required": true,
+      "readOnly": true
+    }
+  ]
+}

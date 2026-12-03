@@ -2,6 +2,7 @@ import { DEFAULT_USER } from 'fyo/utils/consts';
 import { ValidationError } from 'fyo/utils/errors';
 import { ModelNameEnum } from 'models/types';
 import { DEFAULT_MONEY_SCALE, sqlExactSum } from 'utils/exactMoney';
+import { appendAuditLog } from './auditLog';
 import type DatabaseCore from './core';
 import type { FieldValueMap } from './types';
 
@@ -64,8 +65,21 @@ export async function postLedgerEntries(
         }))
       : entries;
 
+    // Ledger rows are written here, outside the ORM, so record them in the
+    // audit trail in the same transaction.
+    const audited = await trx.schema.hasTable('AuditLog');
+
     if (originals.length) {
       await activeOriginals().update({ reverted: true, ...modified });
+      if (audited) {
+        for (const original of originals) {
+          await appendAuditLog(trx, ledger, original.name, 'update', original, {
+            ...original,
+            reverted: 1,
+            ...modified,
+          });
+        }
+      }
     }
 
     // Names are numeric strings, including in existing books. Allocate the
@@ -76,7 +90,7 @@ export async function postLedgerEntries(
     const inserted: string[] = [];
     for (const line of lines) {
       const name = String(last + inserted.length + 1).padStart(9, '0');
-      await trx(ledger).insert({
+      const row = {
         created: now,
         createdBy: user,
         ...modified,
@@ -85,7 +99,14 @@ export async function postLedgerEntries(
         name,
         reverts: reverse ? line.reverts : null,
         reverted: reverse,
-      });
+      };
+      await trx(ledger).insert(row);
+      if (audited) {
+        const stored = (await trx(ledger).where({ name }).first()) as
+          | StoredEntry
+          | undefined;
+        await appendAuditLog(trx, ledger, name, 'insert', null, stored);
+      }
       inserted.push(name);
     }
 

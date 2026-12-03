@@ -4,6 +4,7 @@ import { DummyAuthDemux } from 'fyo/tests/helpers';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
 import { ModelNameEnum } from 'models/types';
+import type { Money } from 'pesa';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -207,13 +208,15 @@ test('payables show supplier invoices and advances independently of receivables'
   t.notOk(rowAmounts(report, customer), 'customer balances are excluded');
 });
 
-test('receivables include outstanding credit notes and split payment advances', async (t) => {
+test('a credit note settles the invoice first; only the paid part is refundable', async (t) => {
   const sale = await invoice(
     ModelNameEnum.SalesInvoice,
     otherCustomer,
     '2024-04-01',
     '1.00'
   );
+  await payment(otherCustomer, 'Receive', '2024-04-05', '0.40', sale);
+
   const creditNote = await sale.getReturnDoc();
   if (!creditNote) {
     t.fail('sales invoice has no return document');
@@ -223,6 +226,15 @@ test('receivables include outstanding credit notes and split payment advances', 
   await creditNote.sync();
   await creditNote.submit();
   await creditNote.load();
+  await sale.load();
+
+  t.equal(sale.outstandingAmount!.float, 0, 'the unpaid 0.60 is settled');
+  t.equal(creditNote.settledAmount!.float, 0.6, 'settlement kept on the note');
+  t.equal(
+    creditNote.outstandingAmount!.float,
+    0.4,
+    'only what was paid is due back'
+  );
 
   const refund = await payment(
     otherCustomer,
@@ -233,7 +245,8 @@ test('receivables include outstanding credit notes and split payment advances', 
   );
   await refund.cancel();
 
-  await payment(otherCustomer, 'Receive', '2024-05-02', '0.30', sale, '0.20');
+  // Unallocated advance
+  await payment(otherCustomer, 'Receive', '2024-05-02', '0.10');
 
   const report = new OutstandingReceivables(fyo);
   report.asOfDate = '2024-06-01';
@@ -241,8 +254,8 @@ test('receivables include outstanding credit notes and split payment advances', 
   await report.initialize();
   t.deepEqual(
     rowAmounts(report, otherCustomer),
-    amounts('0', '-0.90', '1.80', '0', '-0.10', '0.80'),
-    'historical refund reduces the credit note and only the unallocated amount is an advance'
+    amounts('0', '-0.30', '1.00', '0', '-0.10', '0.60'),
+    'refund due less the refund made by then, the March invoice and the advance'
   );
 
   const payables = new OutstandingPayables(fyo);
@@ -254,11 +267,33 @@ test('receivables include outstanding credit notes and split payment advances', 
     'a refund allocated to a credit note does not create a supplier advance'
   );
 
+  await report.set('asOfDate', '2024-04-10');
+  t.deepEqual(
+    rowAmounts(report, otherCustomer),
+    amounts('1.60', '0', '0', '0', '0', '1.60'),
+    'before the credit note the invoice balance is still open'
+  );
+
   await report.set('asOfDate', '2099-01-01');
   t.deepEqual(
     rowAmounts(report, otherCustomer),
-    amounts('0', '0', '0', '0.80', '-0.10', '0.70'),
-    'after cancelling the partial refund the full credit note is open'
+    amounts('0', '0', '0', '0.60', '-0.10', '0.50'),
+    'after cancelling the refund the whole refund is due again'
+  );
+
+  const party = await fyo.doc.getDoc(ModelNameEnum.Party, otherCustomer);
+  t.equal(
+    (party.outstandingAmount as Money).float,
+    0.6,
+    'party balance nets the refund due against the March invoice'
+  );
+
+  await creditNote.cancel();
+  await sale.load();
+  t.equal(
+    sale.outstandingAmount!.float,
+    0.6,
+    'cancelling the credit note gives the settlement back'
   );
 });
 
