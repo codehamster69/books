@@ -105,7 +105,7 @@ export class Party extends Doc {
     schemaName: 'SalesInvoice' | 'PurchaseInvoice'
   ) {
     const outstandingAmounts = await this.fyo.db.getAllRaw(schemaName, {
-      fields: ['outstandingAmount'],
+      fields: ['outstandingAmount', 'returnAgainst'],
       filters: {
         submitted: true,
         cancelled: false,
@@ -113,10 +113,15 @@ export class Party extends Doc {
       },
     });
 
+    // A return's outstanding is a refund due to the party, so it counts
+    // against what the party owes.
     return outstandingAmounts
-      .map(({ outstandingAmount }) =>
-        this.fyo.pesa(outstandingAmount as number)
-      )
+      .map(({ outstandingAmount, returnAgainst }) => {
+        const amount = this.fyo.pesa(
+          (outstandingAmount as string | number | null) ?? 0
+        );
+        return returnAgainst ? amount.abs().neg() : amount;
+      })
       .reduce((a, b) => a.add(b), this.fyo.pesa(0));
   }
 

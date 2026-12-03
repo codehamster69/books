@@ -92,6 +92,8 @@ export abstract class Invoice extends Transactional {
   grandTotal?: Money;
   baseGrandTotal?: Money;
   outstandingAmount?: Money;
+  /** On a return: the part that settled the original invoice's balance */
+  settledAmount?: Money;
   exchangeRate?: number;
   setDiscountAmount?: boolean;
   discountAmount?: Money;
@@ -275,6 +277,56 @@ export abstract class Invoice extends Transactional {
     if (this.loyaltyProgram) {
       await validateLoyaltyProgram(this, this.loyaltyProgram);
     }
+
+    await this._setReturnSettlement();
+  }
+
+  /**
+   * A credit or debit note first settles what is still due on the invoice it
+   * returns against (like Tally's Agst Ref). Only the rest, the part the
+   * party has already paid, stays open on the note as a refund due. The
+   * settled amount is stored on the note when it is posted, so cancelling
+   * the note can give it back to the invoice.
+   */
+  async _setReturnSettlement() {
+    if (!this.isReturn || !this.returnAgainst || this.isQuote) {
+      return;
+    }
+
+    const returned = this.baseGrandTotal!.abs();
+    const original = (await this.fyo.doc.getDoc(
+      this.schemaName,
+      this.returnAgainst
+    )) as Invoice;
+    const due = original.outstandingAmount ?? this.fyo.pesa(0);
+    const settled = due.isPositive()
+      ? due.lte(returned)
+        ? due
+        : returned
+      : this.fyo.pesa(0);
+
+    this.settledAmount = settled;
+    this.outstandingAmount = returned.sub(settled);
+  }
+
+  async _applyReturnSettlement(direction: 1 | -1) {
+    if (!this.isReturn || !this.returnAgainst || this.isQuote) {
+      return;
+    }
+
+    const settled = this.settledAmount ?? this.fyo.pesa(0);
+    if (settled.isZero()) {
+      return;
+    }
+
+    const original = (await this.fyo.doc.getDoc(
+      this.schemaName,
+      this.returnAgainst
+    )) as Invoice;
+    const outstandingAmount = (
+      original.outstandingAmount ?? this.fyo.pesa(0)
+    ).add(direction === 1 ? settled.neg() : settled);
+    await original.updateVoucherState({ outstandingAmount });
   }
 
   async afterSubmit() {
@@ -289,8 +341,9 @@ export abstract class Invoice extends Transactional {
       return;
     }
 
-    // A return's refundable balance is calculated from payments on the
-    // original invoice before submission.
+    // A return's refund due and what it settles on the original invoice are
+    // worked out before it is posted (see _setReturnSettlement).
+    await this._applyReturnSettlement(1);
     if (!this.isReturn) {
       const outstandingAmount = this.redeemLoyaltyPoints
         ? (await this.getLPAddedBaseGrandTotal()) ?? this.baseGrandTotal!
@@ -337,6 +390,7 @@ export abstract class Invoice extends Transactional {
   async afterCancel() {
     await super.afterCancel();
     await this._cancelPayments();
+    await this._applyReturnSettlement(-1);
     await this._updatePartyOutStanding();
     await this._updateIsItemsReturned();
     await this._removeLoyaltyPointEntry();
@@ -1191,19 +1245,15 @@ export abstract class Invoice extends Transactional {
             this.schemaName,
             this.returnAgainst
           )) as Invoice;
-          if (sinvreturnedDoc.outstandingAmount?.isZero()) {
-            return this.grandTotal?.abs();
-          } else {
-            const totalPaid = sinvreturnedDoc
-              .grandTotal!.abs()
-              .sub(sinvreturnedDoc.outstandingAmount!);
-
-            const outstandingAmount = this.grandTotal!.abs();
-
-            return outstandingAmount.lte(totalPaid)
-              ? outstandingAmount
-              : totalPaid;
-          }
+          // Preview of the refund due: what the return leaves after settling
+          // the original's balance. Fixed again when the return is posted.
+          const returned = (this.baseGrandTotal ?? this.fyo.pesa(0)).abs();
+          const due = sinvreturnedDoc.outstandingAmount ?? this.fyo.pesa(0);
+          return due.gte(returned)
+            ? this.fyo.pesa(0)
+            : due.isPositive()
+            ? returned.sub(due)
+            : returned;
         }
 
         return this.baseGrandTotal;

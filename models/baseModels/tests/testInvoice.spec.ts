@@ -598,6 +598,11 @@ test('a return refunds only the amount paid on its invoice', async (t) => {
     await returned.sync();
     await returned.submit();
     t.equal(returned.outstandingAmount?.float, 40);
+    await invoice.load();
+    t.ok(
+      invoice.outstandingAmount?.isZero(),
+      'the unpaid part of the invoice is settled by the return'
+    );
 
     const refund = returned.getPayment()!;
     t.equal(refund.for?.[0].amount?.float, 40);
@@ -607,6 +612,46 @@ test('a return refunds only the amount paid on its invoice', async (t) => {
   } finally {
     settings.enablePartialPayment = previousPartialPayment;
   }
+});
+
+test('a partial return of an unpaid invoice reduces what is due', async (t) => {
+  const invoice = fyo.doc.getNewDoc(ModelNameEnum.SalesInvoice, {
+    account: 'Debtors',
+    party: partyData.name,
+    items: [
+      {
+        item: itemData.name,
+        batch: batchMap.batchOne.name,
+        rate: itemData.rate,
+        quantity: 2,
+      },
+    ],
+  }) as SalesInvoice;
+  await invoice.sync();
+  await invoice.submit();
+  const total = invoice.baseGrandTotal!;
+
+  const returned = (await invoice.getReturnDoc())!;
+  await returned.items![0].set('quantity', -1);
+  await returned.sync();
+  await returned.submit();
+  await invoice.load();
+
+  const half = returned.baseGrandTotal!.abs();
+  t.ok(returned.settledAmount?.eq(half), 'the whole return settles the bill');
+  t.ok(returned.outstandingAmount?.isZero(), 'nothing is due back');
+  t.ok(
+    invoice.outstandingAmount?.eq(total.sub(half)),
+    'the invoice is left with the unreturned part'
+  );
+  t.equal(returned.getPayment(), null, 'no refund is suggested');
+
+  await returned.cancel();
+  await invoice.load();
+  t.ok(
+    invoice.outstandingAmount?.eq(total),
+    'cancelling the return reopens the full amount'
+  );
 });
 
 closeTestFyo(fyo, __filename);
