@@ -79,4 +79,14 @@ export class DatabaseDemux extends DatabaseDemuxBase {
       return await ipc.db.bespoke(method, ...args);
     });
   }
+
+  async callAuth(method: string, ...args: unknown[]): Promise<unknown> {
+    if (!this.#isElectron) {
+      throw new NotImplemented();
+    }
+
+    return await this.#handleDBCall(async () => {
+      return await ipc.db.auth(method, ...args);
+    });
+  }
 }

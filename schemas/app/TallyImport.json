@@ -1,0 +1,20 @@
+{
+  "name": "TallyImport",
+  "label": "Tally Import",
+  "isSingle": true,
+  "isChild": false,
+  "fields": [
+    {
+      "fieldname": "masterMapping",
+      "label": "Master Mapping",
+      "fieldtype": "Text",
+      "hidden": true
+    },
+    {
+      "fieldname": "voucherMap",
+      "label": "Voucher Map",
+      "fieldtype": "Text",
+      "hidden": true
+    }
+  ]
+}

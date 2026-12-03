@@ -1,4 +1,5 @@
 import {
+  AuditLogVerification,
   Cashflow,
   IncomeExpense,
   LedgerRangeTotal,
@@ -6,6 +7,7 @@ import {
   TopExpenses,
   TotalCreditAndDebit,
   TotalOutstanding,
+  VoucherItemState,
 } from 'utils/db/types';
 import {
   DEFAULT_MONEY_SCALE,
@@ -15,10 +17,11 @@ import {
 } from 'utils/exactMoney';
 import { ModelNameEnum } from '../../models/types';
 import DatabaseCore from './core';
-import { BespokeFunction } from './types';
+import { BespokeFunction, FieldValueMap } from './types';
 import { DocItem, ReturnDocItem } from 'models/inventory/types';
 import { safeParseFloat } from 'utils/index';
 
+import { verifyAuditLog } from './auditLog';
 import { getGeneralLedgerPage } from './generalLedger';
 import { getLedgerIntegrityIssues } from './ledgerIntegrity';
 import { postLedgerEntries } from './postLedgerEntries';
@@ -35,6 +38,20 @@ export class BespokeQueries {
   static getDayBookPage = getDayBookPage;
   static getOutstanding = getOutstanding;
   static getStockSummary = getStockSummary;
+
+  static verifyAuditLog(db: DatabaseCore): Promise<AuditLogVerification> {
+    return verifyAuditLog(db.knex!);
+  }
+
+  static updateVoucherState(
+    db: DatabaseCore,
+    schemaName: string,
+    name: string,
+    values: FieldValueMap,
+    items?: VoucherItemState[]
+  ): Promise<void> {
+    return db.updateVoucherState(schemaName, name, values, items);
+  }
 
   static async getLastInserted(
     db: DatabaseCore,
@@ -96,7 +113,8 @@ export class BespokeQueries {
     fromDate: string,
     toDate: string
   ) {
-    const row = (await db.knex!(schemaName)
+    const row = (await db
+      .readTable(schemaName)
       .select(
         db.knex!.raw(
           [

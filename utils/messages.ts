@@ -44,6 +44,7 @@ export enum IPC_ACTIONS {
   OPEN_BACKUP_FOLDER = 'open-backup-folder',
   DB_CALL = 'db-call',
   DB_BESPOKE = 'db-bespoke',
+  DB_AUTH = 'db-auth',
   DB_SCHEMA = 'db-schema',
 }
 
