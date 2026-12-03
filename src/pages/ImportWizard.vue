@@ -26,6 +26,14 @@
         <feather-icon name="download" class="w-4 h-4" />
       </Button>
       <Button
+        v-if="hasImporter && hasExcelTemplate"
+        :title="t`Download Excel Template`"
+        :icon="true"
+        @click="saveExcelTemplate"
+      >
+        <feather-icon name="grid" class="w-4 h-4" />
+      </Button>
+      <Button
         v-if="canImportData"
         :title="t`Import Data`"
         type="primary"
@@ -431,7 +439,11 @@ import { fyo } from 'src/initFyo';
 import { showDialog } from 'src/utils/interactive';
 import { docsPathMap } from 'src/utils/misc';
 import { docsPathRef } from 'src/utils/refs';
-import { getSavePath, selectTextFile } from 'src/utils/ui';
+import {
+  getImportTemplateSpec,
+  generateImportTemplateXLSX,
+} from 'src/importTemplates';
+import { getSavePath, selectBinaryFile } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import Loading from '../components/Loading.vue';
 
@@ -603,6 +615,9 @@ export default defineComponent({
       }
 
       return this.nullOrImporter as Importer;
+    },
+    hasExcelTemplate(): boolean {
+      return !!getImportTemplateSpec(this.importType);
     },
     importableSchemaNames(): ModelNameEnum[] {
       const importables = [
@@ -837,6 +852,21 @@ export default defineComponent({
 
       await ipc.saveData(template, filePath);
     },
+    async saveExcelTemplate(): Promise<void> {
+      const template = await generateImportTemplateXLSX(this.importer);
+      if (!template) {
+        return;
+      }
+
+      const templateName = this.importType + ' ' + this.t`Template`;
+      const { canceled, filePath } = await getSavePath(templateName, 'xlsx');
+
+      if (canceled || !filePath) {
+        return;
+      }
+
+      await ipc.saveData(template, filePath);
+    },
     async preImportValidations(): Promise<boolean> {
       const title = this.t`Cannot Import`;
       if (this.errorMessage.length) {
@@ -976,15 +1006,19 @@ export default defineComponent({
         : '';
     },
     async selectFile(): Promise<void> {
-      const { text, name, filePath } = await selectTextFile([
-        { name: 'CSV', extensions: ['csv'] },
+      const { data, name, filePath } = await selectBinaryFile([
+        { name: 'CSV or Excel', extensions: ['csv', 'xlsx'] },
       ]);
 
-      if (!text) {
+      if (!data || !name || !filePath) {
         return;
       }
 
-      const isValid = this.importer.selectFile(text);
+      const isExcel = name.toLowerCase().endsWith('.xlsx');
+      const text = isExcel ? '' : new TextDecoder().decode(data);
+      const isValid = isExcel
+        ? await this.importer.selectXLSX(data)
+        : this.importer.selectFile(text);
       if (!isValid) {
         await showDialog({
           title: this.t`Cannot read file`,
