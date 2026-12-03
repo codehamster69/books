@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-# globstar is needed for ** to match recursively
-shopt -s globstar
-
 TEST_PATH=("$@")
 
 if [ $# -eq 0 ]; then
-  TEST_PATH=(./**/tests/**/*.spec.ts)
+  TEST_PATH=()
+  while IFS= read -r -d '' test_file; do
+    TEST_PATH+=("$test_file")
+  done < <(find . -type d -name node_modules -prune -o -type f -path '*/tests/*' -name '*.spec.ts' -print0)
 fi
 
 export IS_TEST=true

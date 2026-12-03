@@ -3,13 +3,16 @@ import { Fyo, t } from 'fyo';
 type Conn = {
   countryCode: string;
   error?: Error;
-  actionSymbol?: typeof dbErrorActionSymbols[keyof typeof dbErrorActionSymbols];
+  actionSymbol?: DbErrorAction;
 };
 
 export const dbErrorActionSymbols = {
   SelectFile: Symbol('select-file'),
   CancelSelection: Symbol('cancel-selection'),
 } as const;
+
+type DbErrorAction =
+  typeof dbErrorActionSymbols[keyof typeof dbErrorActionSymbols];
 
 const dbErrors = {
   DirectoryDoesNotExist: 'directory does not exist',
@@ -70,7 +73,7 @@ async function handleDirectoryDoesNotExist(dbPath: string) {
 
 async function showDbErrorDialog(detail: string) {
   const { showDialog } = await import('src/utils/interactive');
-  return showDialog({
+  return (await showDialog({
     type: 'error',
     title: t`Cannot Open File`,
     detail,
@@ -90,5 +93,5 @@ async function showDbErrorDialog(detail: string) {
         isEscape: true,
       },
     ],
-  });
+  })) as DbErrorAction;
 }

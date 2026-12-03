@@ -86,7 +86,7 @@ export function updateConfigFiles(fyo: Fyo): ConfigFile {
   const openCount = fyo.singles.Misc!.openCount as number;
 
   const fileIndex = configFiles.findIndex((f) => f.id === id);
-  let newFile = { id, companyName, dbPath, openCount } as ConfigFile;
+  let newFile: ConfigFile = { id, companyName, dbPath, openCount };
 
   if (fileIndex === -1) {
     configFiles.push(newFile);
@@ -140,7 +140,7 @@ export const docsPathMap: Record<string, string | undefined> = {
 };
 
 export async function getDataURL(type: string, data: Uint8Array) {
-  const blob = new Blob([data], { type });
+  const blob = new Blob([new Uint8Array(data)], { type });
 
   return new Promise<string>((resolve) => {
     const fr = new FileReader();

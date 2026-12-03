@@ -1,10 +1,10 @@
-# #! /bin/zsh
+#!/usr/bin/env bash
 
 set -e
 
 # Check node and yarn versions
 YARN_VERSION=$(yarn --version)
-if [ "$YARN_VERSION" != "1.22.18" ]; then
+if [ "$YARN_VERSION" != "1.22.22" ]; then
   echo "Incorrect yarn version: $YARN_VERSION"
   exit 1
 fi
