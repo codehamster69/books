@@ -70,7 +70,7 @@
           :show-title="true"
           :title="sectionLabels[name] ?? name"
           :fields="fields"
-          :doc="printSettings"
+          :doc="(printSettings as Doc)"
           :errors="errors"
           @value-change="onValueChange"
         />
@@ -82,14 +82,14 @@
           {{ message }}
         </p>
         <PrintContainer
-          v-if="templateDoc && values"
+          v-if="preview && values"
           :key="previewKey"
           :print-schema-name="schemaName"
-          :template="templateDoc.template ?? ''"
+          :template="preview.template"
           :values="values"
           :scale="scale"
-          :width="templateDoc.width ?? 21"
-          :height="templateDoc.height ?? 29.7"
+          :width="preview.width"
+          :height="preview.height"
           :copies="copies"
         />
       </div>
@@ -206,6 +206,18 @@ export default defineComponent({
         settings?.printCopies as string | undefined,
         settings?.copyLabels as string | undefined
       );
+    },
+    preview(): { template: string; width: number; height: number } | null {
+      const doc = this.templateDoc;
+      if (!doc) {
+        return null;
+      }
+
+      return {
+        template: (doc.template as string | undefined) ?? '',
+        width: (doc.width as number | undefined) || 21,
+        height: (doc.height as number | undefined) || 29.7,
+      };
     },
     isDefaultLayout(): boolean {
       return this.defaultTemplate === GST_INVOICE_TEMPLATE;
