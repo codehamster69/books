@@ -12,6 +12,15 @@ import {
   TdsChallan,
 } from 'models/regionalModels/in/TdsChallan';
 import test from 'tape';
+import formatData from '../form140Format.json';
+import {
+  buildForm140,
+  getForm140FileName,
+  getForm140Problems,
+  getQuarterDates,
+  splitAddress,
+} from '../form140';
+import { loadForm140 } from '../form140Data';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
 import {
   computeTds,
@@ -414,6 +423,176 @@ test('TDS challan pays pending deductions', async (t) => {
     2,
     'cancelling the challan makes them pending again'
   );
+});
+
+test('Form 140 helpers', (t) => {
+  t.deepEqual(getQuarterDates(2026, 1), {
+    from: '2026-04-01',
+    to: '2026-06-30',
+  });
+  t.deepEqual(getQuarterDates(2026, 3), {
+    from: '2026-10-01',
+    to: '2026-12-31',
+  });
+  t.deepEqual(getQuarterDates(2026, 4), {
+    from: '2027-01-01',
+    to: '2027-03-31',
+  });
+  t.deepEqual(
+    splitAddress([
+      'No. 12, 3rd Cross, Very Long Industrial Area Road',
+      'Peenya 2nd Stage',
+    ]),
+    [
+      'No. 12, 3rd Cross, Very',
+      'Long Industrial Area Road',
+      'Peenya 2nd Stage',
+      '',
+    ],
+    'address split into 25-character slots at spaces'
+  );
+  t.end();
+});
+
+test('Form 140 file from the books', async (t) => {
+  const challan = fyo.doc.getNewDoc(ModelNameEnum.TdsChallan, {
+    date: '2026-07-07',
+    depositAccount: 'Cash',
+    bsrCode: '0510001',
+    challanNumber: '00043',
+  }) as TdsChallan;
+  await challan.set('deductedUpTo', '2026-06-30');
+  await challan.sync();
+  await challan.submit();
+
+  const before = await loadForm140(fyo, {
+    taxYear: 2026,
+    quarter: 1,
+    created: '2026-07-20',
+  });
+  const messages = getForm140Problems(before.statement).map((p) => p.message);
+  t.ok(
+    messages.some((m) => m.startsWith('TAN')),
+    'TAN is asked for'
+  );
+  t.ok(
+    messages.some((m) => m.includes('deductor type')),
+    'deductor type is asked for'
+  );
+
+  const address = fyo.doc.getNewDoc(ModelNameEnum.Address, {
+    name: 'Head office',
+    addressLine1: '12, 3rd Cross, Peenya Industrial Area',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560058',
+    country: 'India',
+  });
+  await address.sync();
+  const print = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
+  await print.setAndSync({
+    companyName: 'Acme Works',
+    address: address.name,
+    email: 'accounts@acme.example',
+    phone: '+91 98450 12345',
+  });
+  const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
+  await settings.setAndSync({
+    gstin: '29AAACA1234A1Z5',
+    tan: 'blra12345b',
+    deductorType: 'K',
+    responsiblePerson: 'Asha Rao',
+    responsibleDesignation: 'Director',
+    responsiblePan: 'ABCPR1234K',
+  });
+
+  const { statement, problems } = await loadForm140(fyo, {
+    taxYear: 2026,
+    quarter: 1,
+    created: '2026-07-20',
+  });
+  t.deepEqual(problems, [], 'every deduction is in a challan');
+  t.deepEqual(getForm140Problems(statement), [], 'nothing for FVU to reject');
+  t.equal(statement.deductor.pan, 'AAACA1234A', 'company PAN from the GSTIN');
+  t.equal(statement.challans.length, 1);
+  t.equal(statement.challans[0].tax, 12700);
+
+  const file = buildForm140(statement);
+  t.ok(file.endsWith('\r\n'), 'last line ends with CRLF');
+  const rows = file
+    .trimEnd()
+    .split('\r\n')
+    .map((line) => line.split('^'));
+  t.deepEqual(
+    rows.map((row) => row[1]),
+    ['FH', 'BH', 'CD', 'DD', 'DD'],
+    'one batch, one challan, two deductees'
+  );
+  t.deepEqual(
+    rows.map((row) => row[0]),
+    ['1', '2', '3', '4', '5'],
+    'line numbers run through the file'
+  );
+  for (const row of rows) {
+    const type = row[1] as keyof typeof formatData.fieldCounts;
+    t.equal(
+      row.length,
+      formatData.fieldCounts[type],
+      `${type} has every field`
+    );
+  }
+  const [fh, bh, cd, dd1, dd2] = rows;
+  t.deepEqual(fh.slice(2, 10), [
+    'NS1',
+    'R',
+    '20072026',
+    '1',
+    'D',
+    'BLRA12345B',
+    '1',
+    'Ledra',
+  ]);
+  t.equal(bh[4], '140', 'form number');
+  t.equal(bh[15], '202728', 'assessment year');
+  t.equal(bh[16], '202627', 'tax year');
+  t.equal(bh[17], 'Q1');
+  t.equal(bh[25], '15', 'Karnataka is 15 in the TDS state list');
+  t.equal(bh[29], '9845012345', 'phone without +91');
+  t.equal(bh[31], 'K');
+  t.equal(bh[46], '12700.00', 'batch deposit total');
+  t.equal(bh[51], 'N', 'no earlier statement');
+  t.equal(bh[58], 'ABCPR1234K');
+  t.deepEqual(
+    [cd[5], cd[7], cd[11], cd[12], cd[14], cd[16], cd[18], cd[20], cd[22]],
+    [
+      'N',
+      '12700.00',
+      '12700.00',
+      'C',
+      '0510001',
+      '43',
+      '07072026',
+      '12700.00',
+      '200',
+    ],
+    'challan record'
+  );
+  const kumar = [dd1, dd2].find((row) => row[8] === 'Kumar Contractor')!;
+  const noPan = [dd1, dd2].find((row) => row[8] === 'No PAN Consultant')!;
+  t.equal(kumar[7], 'ABCPK1234F');
+  t.equal(kumar[14], '1023', 'contractor, individual');
+  t.equal(kumar[27], '1.0000', 'rate with 4 decimals');
+  t.equal(noPan[7], 'PANNOTAVBL');
+  t.equal(noPan[14], '1027', 'professional fees');
+  t.equal(noPan[31], 'C', 'higher rate for no PAN is flagged');
+  t.equal(getForm140FileName(statement), 'BLRA12345B_140_Q1_2026-27.txt');
+
+  const filed = getForm140Problems({ ...statement, previousToken: '123' });
+  t.ok(
+    filed.some((p) => p.message.includes('15 digits')),
+    'token checked'
+  );
+  await challan.cancel();
 });
 
 async function rejects(

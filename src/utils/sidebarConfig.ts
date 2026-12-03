@@ -56,6 +56,11 @@ function getTdsSidebar(): SidebarRoot[] {
           route: '/list/TdsChallan',
           schemaName: 'TdsChallan',
         },
+        {
+          label: t`TDS Return (Form 140)`,
+          name: 'tds-return',
+          route: '/tds-return',
+        },
       ],
     },
   ];
