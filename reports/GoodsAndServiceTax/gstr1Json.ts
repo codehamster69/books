@@ -336,7 +336,7 @@ function toGstr1Invoice(
   };
 }
 
-async function loadItems(fyo: Fyo, names: string[]) {
+export async function loadItems(fyo: Fyo, names: string[]) {
   const map = new Map<string, { hsn?: string; unit?: string }>();
   const unique = [...new Set(names.filter(Boolean))];
   for (let i = 0; i < unique.length; i += 500) {

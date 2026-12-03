@@ -165,6 +165,11 @@ async function invoiceCandidate(
       account,
       items,
       returnAgainst,
+      // Tally's "Supplier Invoice No." is the voucher reference; GSTR-2B
+      // matching needs it.
+      ...(type === 'PurchaseInvoice' && voucher.reference
+        ? { billNo: voucher.reference }
+        : {}),
       // Native return postings reverse signed quantities in after-tax mode.
       discountAfterTax: isReturn,
       makeAutoPayment: false,

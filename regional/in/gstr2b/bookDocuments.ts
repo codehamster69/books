@@ -1,0 +1,130 @@
+import type { Fyo } from 'fyo';
+import { DateTime } from 'luxon';
+import { ModelNameEnum } from 'models/types';
+import {
+  DEFAULT_MONEY_SCALE,
+  unitsFromDecimal,
+  unitsToDecimal,
+} from 'utils/exactMoney';
+import type { BookPurchaseDocument } from './matchGstr2b';
+
+const scale = DEFAULT_MONEY_SCALE;
+
+function isoDate(value: unknown): string {
+  if (value instanceof Date) {
+    const offset = value.getTimezoneOffset() * 60_000;
+    return new Date(value.getTime() - offset).toISOString().slice(0, 10);
+  }
+  if (typeof value !== 'string' || !value) {
+    return '';
+  }
+  // Date fields are plain dates; Datetime fields are UTC instants.
+  return value.length === 10 ? value : isoDate(new Date(value));
+}
+
+function decimal(value: unknown) {
+  return unitsToDecimal(
+    unitsFromDecimal(
+      value === null || value === undefined ? '0' : String(value),
+      scale
+    ),
+    scale
+  );
+}
+
+/**
+ * Posted purchase invoices and returns from GST-registered suppliers, posted
+ * between the two dates (inclusive), as GSTR-2B comparable documents.
+ */
+export async function getBookPurchaseDocuments(
+  fyo: Fyo,
+  fromDate: string,
+  toDate: string
+): Promise<BookPurchaseDocument[]> {
+  const parties = await fyo.db.getAllRaw(ModelNameEnum.Party, {
+    fields: ['name', 'gstin'],
+  });
+  const gstins = new Map(
+    parties
+      .filter(({ gstin }) => gstin)
+      .map(({ name, gstin }) => [String(name), String(gstin).toUpperCase()])
+  );
+  if (!gstins.size) {
+    return [];
+  }
+
+  const invoices = await fyo.db.getAllRaw(ModelNameEnum.PurchaseInvoice, {
+    fields: [
+      'name',
+      'party',
+      'date',
+      'billNo',
+      'billDate',
+      'netTotal',
+      'returnAgainst',
+    ],
+    filters: {
+      submitted: true,
+      cancelled: false,
+      // Datetimes are stored in UTC; compare against local day bounds.
+      date: [
+        '>=',
+        DateTime.fromISO(fromDate).startOf('day').toUTC().toISO()!,
+        '<',
+        DateTime.fromISO(toDate)
+          .plus({ days: 1 })
+          .startOf('day')
+          .toUTC()
+          .toISO()!,
+      ],
+      party: ['in', [...gstins.keys()]],
+    },
+    orderBy: 'date',
+    order: 'asc',
+  });
+  if (!invoices.length) {
+    return [];
+  }
+
+  const taxes = await fyo.db.getAllRaw(ModelNameEnum.TaxSummary, {
+    fields: ['parent', 'account', 'amount'],
+    filters: {
+      parent: ['in', invoices.map(({ name }) => String(name))],
+      parentSchemaName: ModelNameEnum.PurchaseInvoice,
+    },
+  });
+  const heads = new Map<string, Record<'igst' | 'cgst' | 'sgst', bigint>>();
+  for (const { parent, account, amount } of taxes) {
+    const head = { IGST: 'igst', CGST: 'cgst', SGST: 'sgst' }[
+      String(account)
+    ] as 'igst' | 'cgst' | 'sgst' | undefined;
+    if (!head) {
+      continue;
+    }
+    const totals = heads.get(String(parent)) ?? {
+      igst: 0n,
+      cgst: 0n,
+      sgst: 0n,
+    };
+    totals[head] += unitsFromDecimal(String(amount ?? '0'), scale);
+    heads.set(String(parent), totals);
+  }
+
+  return invoices.map((invoice) => {
+    const name = String(invoice.name);
+    const totals = heads.get(name) ?? { igst: 0n, cgst: 0n, sgst: 0n };
+    return {
+      name,
+      party: String(invoice.party),
+      gstin: gstins.get(String(invoice.party))!,
+      docType: invoice.returnAgainst ? 'Credit Note' : 'Invoice',
+      number: String(invoice.billNo || name),
+      date: isoDate(invoice.billDate) || isoDate(invoice.date),
+      taxable: decimal(invoice.netTotal),
+      igst: unitsToDecimal(totals.igst, scale),
+      cgst: unitsToDecimal(totals.cgst, scale),
+      sgst: unitsToDecimal(totals.sgst, scale),
+      cess: unitsToDecimal(0n, scale),
+    };
+  });
+}

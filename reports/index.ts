@@ -1,4 +1,5 @@
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
+import { BankReconciliation } from './BankReconciliation/BankReconciliation';
 import { DayBook } from './DayBook/DayBook';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
@@ -26,6 +27,7 @@ export const reports = {
   TrialBalance,
   OutstandingReceivables,
   OutstandingPayables,
+  BankReconciliation,
   GSTR1,
   GSTR2,
   GSTR3B,
