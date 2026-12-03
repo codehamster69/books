@@ -171,7 +171,9 @@ export default defineComponent({
     actionOptions(): { value: string; label: string }[] {
       return [
         { value: 'SalesQuote', label: 'Sales Quote' },
+        { value: 'SalesOrder', label: 'Sales Order' },
         { value: 'SalesInvoice', label: 'Sales Invoice' },
+        { value: 'PurchaseOrder', label: 'Purchase Order' },
         { value: 'PurchaseInvoice', label: 'Purchase Invoice' },
       ];
     },
@@ -241,6 +243,8 @@ export default defineComponent({
     async createInvoice(value: string) {
       if (
         value === ModelNameEnum.SalesQuote ||
+        value === ModelNameEnum.SalesOrder ||
+        value === ModelNameEnum.PurchaseOrder ||
         value === ModelNameEnum.SalesInvoice ||
         value === ModelNameEnum.PurchaseInvoice
       ) {

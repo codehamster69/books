@@ -702,7 +702,9 @@ test('Create Shipment return of batched item', async (t) => {
   const shipmentDoc = fyo.doc.getNewDoc(ModelNameEnum.Shipment) as Shipment;
   await shipmentDoc.set({
     party,
-    date: new Date(),
+    // Shipped on the batches' expiry day, after receipt; expired batches
+    // cannot ship.
+    date: new Date('2023-07-27T20:00:00.000Z'),
     items: [
       { item: item.name, quantity: 4, rate: item.rate, batch: batches[0].name },
       { item: item.name, quantity: 8, rate: item.rate, batch: batches[1].name },

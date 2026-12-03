@@ -238,10 +238,7 @@ export class Payment extends Transactional {
       return;
     }
 
-    if (!this.clearanceDate) {
-      throw new ValidationError(t`Clearance Date not set.`);
-    }
-
+    // Clearance is optional: matching a bank statement line clears it too.
     if (!this.referenceId) {
       throw new ValidationError(t`Reference Id not set.`);
     }

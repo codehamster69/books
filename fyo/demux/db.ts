@@ -1,4 +1,8 @@
-import { DatabaseError, NotImplemented } from 'fyo/utils/errors';
+import {
+  DatabaseError,
+  ForbiddenError,
+  NotImplemented,
+} from 'fyo/utils/errors';
 import { SchemaMap } from 'schemas/types';
 import { DatabaseDemuxBase, DatabaseMethod } from 'utils/db/types';
 import { BackendResponse } from 'utils/ipc/types';
@@ -15,6 +19,15 @@ export class DatabaseDemux extends DatabaseDemuxBase {
 
     if (response.error?.name) {
       const { name, message, stack } = response.error;
+      // A refused write (read-only licence, user role) is an expected
+      // answer, not a database fault: keep its message and don't offer
+      // to report it as a bug.
+      if (name === 'ForbiddenError') {
+        const forbidden = new ForbiddenError(message, false);
+        forbidden.stack = stack;
+        throw forbidden;
+      }
+
       const dberror = new DatabaseError(`${name}\n${message}`);
       dberror.stack = stack;
 

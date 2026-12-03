@@ -332,6 +332,12 @@ export class GSTR3B extends Report {
             });
             return;
           }
+          const { confirmGstErrors } = await import('./gstExporter');
+          if (
+            !(await confirmGstErrors(this.fyo, this.fromDate!, this.toDate!))
+          ) {
+            return;
+          }
           const { filePath, canceled } = await getSavePath(
             GSTR3B.reportName,
             'json'
