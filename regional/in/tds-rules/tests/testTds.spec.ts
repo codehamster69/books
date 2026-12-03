@@ -7,6 +7,10 @@ import {
   getTdsDeductions,
   TdsDeductions,
 } from 'reports/TdsDeductions/TdsDeductions';
+import {
+  getPendingTdsDeductions,
+  TdsChallan,
+} from 'models/regionalModels/in/TdsChallan';
 import test from 'tape';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
 import {
@@ -322,5 +326,108 @@ test('TDS Deductions lists what the quarterly statement needs', async (t) => {
     'rows open the bill'
   );
 });
+
+test('TDS challan pays pending deductions', async (t) => {
+  const pending = await getPendingTdsDeductions(fyo, '2026-06-30');
+  t.deepEqual(
+    pending.map((row) => [row.party, row.tds.float]),
+    [
+      ['Kumar Contractor', 700],
+      ['No PAN Consultant', 12000],
+    ],
+    'live bills with TDS are pending'
+  );
+
+  const challan = fyo.doc.getNewDoc(ModelNameEnum.TdsChallan, {
+    date: '2026-07-05',
+    depositAccount: 'Cash',
+    bsrCode: '0510001',
+    challanNumber: '00042',
+  }) as TdsChallan;
+  await challan.set('deductedUpTo', '2026-06-30');
+  t.equal(challan.deductions?.length, 2, 'deductions filled up to the date');
+  t.equal(challan.tdsAmount?.float, 12700, 'TDS total');
+
+  await challan.set('interest', fyo.pesa(150));
+  await rejects(
+    t,
+    challan.sync(),
+    /interest and fee/,
+    'interest needs an account'
+  );
+  await challan.set('interestAccount', 'Miscellaneous Expenses');
+  t.equal(challan.total?.float, 12850, 'total with interest');
+  await challan.sync();
+  await challan.submit();
+
+  const entries = await fyo.db.getAllRaw(ModelNameEnum.AccountingLedgerEntry, {
+    fields: ['account', 'debit', 'credit'],
+    filters: { referenceName: challan.name!, reverted: false },
+  });
+  const net = (account: string) =>
+    entries
+      .filter((row) => row.account === account)
+      .reduce(
+        (sum, row) => sum.add(row.debit as string).sub(row.credit as string),
+        fyo.pesa(0)
+      ).float;
+  t.equal(net('TDS'), 12700, 'TDS payable cleared');
+  t.equal(net('Miscellaneous Expenses'), 150, 'interest expensed');
+  t.equal(net('Cash'), -12850, 'paid from cash');
+
+  t.deepEqual(
+    await getPendingTdsDeductions(fyo, '2026-06-30'),
+    [],
+    'nothing pending once paid'
+  );
+  const rows = await getTdsDeductions(fyo, '2026-04-01', '2026-06-30');
+  t.ok(
+    rows.every(
+      (row) =>
+        row.challan?.bsrCode === '0510001' &&
+        row.challan.challanNumber === '00042' &&
+        row.challan.date === '2026-07-05'
+    ),
+    'deductions show their challan'
+  );
+
+  const again = fyo.doc.getNewDoc(ModelNameEnum.TdsChallan, {
+    date: '2026-07-06',
+    deductedUpTo: '2026-06-30',
+    depositAccount: 'Cash',
+    deductions: [
+      { bill: rows[0].bill, party: rows[0].party, tds: rows[0].tds },
+    ],
+  });
+  await rejects(t, again.sync(), /already paid/, 'a bill is paid only once');
+
+  await rejects(
+    t,
+    fyo.doc.getNewDoc(ModelNameEnum.TdsChallan).set('bsrCode', '123'),
+    /7 digits/,
+    'BSR code is checked'
+  );
+
+  await challan.cancel();
+  t.equal(
+    (await getPendingTdsDeductions(fyo, '2026-06-30')).length,
+    2,
+    'cancelling the challan makes them pending again'
+  );
+});
+
+async function rejects(
+  t: test.Test,
+  promise: Promise<unknown>,
+  pattern: RegExp,
+  message: string
+) {
+  try {
+    await promise;
+    t.fail(message);
+  } catch (error) {
+    t.match(String((error as Error).message), pattern, message);
+  }
+}
 
 closeTestFyo(fyo, __filename);
