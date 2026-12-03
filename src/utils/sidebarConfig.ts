@@ -203,6 +203,11 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
         label: t`Pending Sales Orders`,
         name: 'pending-sales-orders',
         route: '/report/PendingSalesOrders',

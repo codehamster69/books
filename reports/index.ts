@@ -15,6 +15,7 @@ import {
   PendingPurchaseOrders,
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
+import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -30,6 +31,7 @@ export const reports = {
   OutstandingReceivables,
   OutstandingPayables,
   BankReconciliation,
+  PostDatedCheques,
   GSTR1,
   GSTR2,
   GSTR3B,

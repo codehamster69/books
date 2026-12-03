@@ -151,6 +151,29 @@
       "label": "Terms and Conditions",
       "fieldtype": "Text",
       "section": "Customizations"
+    },
+    {
+      "fieldname": "chequeAcPayee",
+      "label": "Print \"A/C Payee\" Crossing",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Cheque Printing"
+    },
+    {
+      "fieldname": "chequeOffsetX",
+      "label": "Cheque: Move Right (mm)",
+      "fieldtype": "Float",
+      "default": 0,
+      "description": "Nudge the printout to line up with your bank's cheque leaf. Use a negative number to move left.",
+      "section": "Cheque Printing"
+    },
+    {
+      "fieldname": "chequeOffsetY",
+      "label": "Cheque: Move Down (mm)",
+      "fieldtype": "Float",
+      "default": 0,
+      "description": "Use a negative number to move up.",
+      "section": "Cheque Printing"
     }
   ]
 }
