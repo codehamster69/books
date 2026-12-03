@@ -1,0 +1,85 @@
+name: Compliance review date
+
+# When a compliance-watch issue is closed as completed, the maintainer has
+# reviewed everything the watcher found up to that issue's date. This keeps one
+# pull request open that moves meta.json's lastReviewed to that date, so the
+# in-app "GST rules may be out of date" warning stays honest.
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: compliance-review-date
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: >-
+      github.event.issue.state_reason == 'completed' &&
+      contains(github.event.issue.labels.*.name, 'compliance-watch')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: compliance-watch/review-date
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CHECKED_ON: ${{ github.event.issue.created_at }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Start from the open review-date pull request, if any
+        run: |
+          if git fetch --quiet origin "$BRANCH" &&
+             [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            git checkout --quiet -B "$BRANCH" FETCH_HEAD
+          else
+            git checkout --quiet -B "$BRANCH"
+          fi
+
+      - name: Move lastReviewed forward
+        id: bump
+        run: |
+          date="${CHECKED_ON:0:10}"
+          node -e '
+            const fs = require("fs");
+            const path = "regional/in/gst-rules/meta.json";
+            const meta = JSON.parse(fs.readFileSync(path, "utf8"));
+            const date = process.argv[1];
+            if (date > meta.lastReviewed) {
+              meta.lastReviewed = date;
+              fs.writeFileSync(path, JSON.stringify(meta, null, 2) + "\n");
+            }
+          ' "$date"
+          if git diff --quiet; then
+            echo "lastReviewed is already $date or later."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "date=$date" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update the pull request
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          date="${{ steps.bump.outputs.date }}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --quiet -am "Record compliance review up to $date (#$ISSUE)"
+          git push --quiet --force origin "$BRANCH"
+          title="Record compliance review up to $date"
+          body="Closing #$ISSUE as completed means the GST updates found up to $date were reviewed. This moves \`lastReviewed\` in \`regional/in/gst-rules/meta.json\` to $date, which resets the in-app stale-rules warning in the next release. Merge it with or before the next release; later reviews update this same pull request."
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body "$body"
+          else
+            gh label create compliance-watch --color 0e8a16 --description 'Opened by the compliance watcher' --force
+            gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "$title" --body "$body" --label compliance-watch
+          fi

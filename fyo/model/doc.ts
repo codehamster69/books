@@ -883,14 +883,25 @@ export class Doc extends Observable<DocValue | Doc[]> {
 
   async _update() {
     await this._validateDbNotModified();
+    // If the write is refused (read-only licence, role, constraint), keep
+    // the loaded timestamp so a retry isn't rejected as "modified after
+    // loading".
+    const { modified, modifiedBy } = this;
     this._updateModifiedMetaValues();
-    await this._preSync();
 
-    const data = this.getValidDict(false, true);
+    let data: DocValueMap;
     try {
-      await this.fyo.db.update(this.schemaName, data);
+      await this._preSync();
+      data = this.getValidDict(false, true);
+      try {
+        await this.fyo.db.update(this.schemaName, data);
+      } catch (err) {
+        throw await getDbSyncError(err as Error, this, this.fyo);
+      }
     } catch (err) {
-      throw await getDbSyncError(err as Error, this, this.fyo);
+      this.modified = modified;
+      this.modifiedBy = modifiedBy;
+      throw err;
     }
     await this._syncValues(data);
 

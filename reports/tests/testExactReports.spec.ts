@@ -198,13 +198,66 @@ test('balance sheet builds with exact totals', async (t) => {
   );
   t.ok(assetRow, 'total asset row exists');
 
-  // cash moves inside the period: 30 x 0.10 - 33.663333 + 1234567.89
+  // cash balance as at the date, opening included:
+  // 1000.10 + 30 x 0.10 - 33.663333 + 1234567.89
   const expected = unitsToNumber(
-    unitsFromDecimal('3') -
+    unitsFromDecimal('1000.10') +
+      unitsFromDecimal('3') -
       unitsFromDecimal('33.663333') +
       unitsFromDecimal('1234567.89')
   );
   t.equal(assetRow?.cells[1]?.rawValue, expected, 'total asset');
+
+  // capital 1000.10 plus unclosed profit balances the assets
+  const equityRow = bs.reportData.find(
+    (row) => row.cells[0]?.value === 'Total Equity (Credit)'
+  );
+  const liabilityRow = bs.reportData.find(
+    (row) => row.cells[0]?.value === 'Total Liability (Credit)'
+  );
+  const liabilities = (liabilityRow?.cells[1]?.rawValue as number) ?? 0;
+  t.equal(
+    (equityRow?.cells[1]?.rawValue as number) + liabilities,
+    expected,
+    'assets equal liabilities plus equity'
+  );
+});
+
+test('account report cells follow the column dates', async (t) => {
+  for (const Report of [BalanceSheet, ProfitAndLoss]) {
+    const report = new Report(fyo);
+    report.basedOn = 'Until Date';
+    report.toDate = '2024-08-31';
+    report.count = 4;
+    report.periodicity = 'Monthly';
+    await report.initialize();
+
+    // columns run newest first: Aug, Jul, Jun, May 2024
+    const labels = report.columns.slice(1).map((c) => c.label);
+    t.equal(labels.length, 4, `${Report.name}: four date columns`);
+
+    const row =
+      Report === BalanceSheet
+        ? report.reportData.find(
+            (r) => r.cells[0]?.value === 'Total Asset (Debit)'
+          )
+        : report.reportData.find((r) => r.cells[0]?.value === 'Total Profit');
+    const leaf = report.reportData.find(
+      (r) => r.cells[0]?.value === accounts.income
+    );
+    const values = row!.cells.slice(1).map((c) => c.rawValue as number);
+
+    if (Report === BalanceSheet) {
+      // cumulative: never shrinks going back except for June's expense
+      t.ok(values[0] > values[2], 'August balance above June');
+      t.ok(values[0] - values[1] < 0.01, 'nothing posted in August');
+    } else {
+      const income = leaf!.cells.slice(1).map((c) => c.rawValue as number);
+      t.equal(income[0], 0, 'no income in August');
+      t.equal(income[1], 1234567.89, 'July income in the July column');
+      t.equal(values[1], 1234567.89, 'July profit in the July column');
+    }
+  }
 });
 
 test('general ledger running balance is exact', async (t) => {

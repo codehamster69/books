@@ -58,6 +58,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GSTR3B',
         },
         {
+          label: t`GST Check`,
+          name: 'gst-check',
+          route: '/report/GstCheck',
+        },
+        {
           label: t`E-invoice & E-way Bill`,
           name: 'e-documents',
           route: '/e-documents',
