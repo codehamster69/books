@@ -6,6 +6,7 @@ import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
 import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
+import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -32,6 +33,7 @@ export const reports = {
   GSTR1,
   GSTR2,
   GSTR3B,
+  GstCheck,
   StockLedger,
   StockBalance,
   StockSummary,

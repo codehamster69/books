@@ -1,3 +1,4 @@
+import type { Fyo } from 'fyo';
 import { Action } from 'fyo/model/types';
 import { Verb } from 'fyo/telemetry/types';
 import { DateTime } from 'luxon';
@@ -116,6 +117,10 @@ async function exportFullGstr1(report: BaseGSTR) {
     return;
   }
 
+  if (!(await confirmGstErrors(report.fyo, report.fromDate!, report.toDate!))) {
+    return;
+  }
+
   const { getFullGstr1Json } = await import('./gstr1Json');
   const { json, warnings } = await getFullGstr1Json(
     report.fyo,
@@ -173,6 +178,55 @@ async function exportReport(extention: ExportExtention, report: BaseGSTR) {
 
   await saveExportData(data, filePath);
   report.fyo.telemetry.log(Verb.Exported, report.reportName, { extention });
+}
+
+/**
+ * Before a return is exported: when the GST Check finds errors in the period,
+ * let the user open it to fix them, export anyway, or cancel. Returns true
+ * to go on with the export.
+ */
+export async function confirmGstErrors(
+  fyo: Fyo,
+  fromDate: string,
+  toDate: string
+): Promise<boolean> {
+  const { getGstIssues } = await import('./gstIssues');
+  const errors = (await getGstIssues(fyo, fromDate, toDate)).filter(
+    (issue) => issue.level === 'Error'
+  );
+  if (!errors.length) {
+    return true;
+  }
+
+  const lines = errors
+    .slice(0, 10)
+    .map((issue) =>
+      issue.name ? `${issue.name}: ${issue.problem}` : issue.problem
+    );
+  if (errors.length > lines.length) {
+    lines.push(fyo.t`and ${errors.length - lines.length} more`);
+  }
+
+  const { showDialog } = await import('src/utils/interactive');
+  const { routeTo } = await import('src/utils/ui');
+  const proceed = await showDialog({
+    title: fyo.t`GST Check found ${errors.length} errors in this period`,
+    detail: lines.join('\n'),
+    type: 'warning',
+    buttons: [
+      {
+        label: fyo.t`Open GST Check`,
+        isPrimary: true,
+        action: async () => {
+          await routeTo('/report/GstCheck');
+          return false;
+        },
+      },
+      { label: fyo.t`Export Anyway`, action: () => true },
+      { label: fyo.t`Cancel`, action: () => false, isEscape: true },
+    ],
+  });
+  return proceed === true;
 }
 
 async function getCanExport(report: BaseGSTR) {
