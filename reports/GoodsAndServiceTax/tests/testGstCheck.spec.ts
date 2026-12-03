@@ -227,6 +227,51 @@ test('GST Check lists each problem against the voucher to fix', async (t) => {
   );
 });
 
+test('GST Check: e-invoice address checks are opt-in', async (t) => {
+  const plain = await getGstIssues(fyo, '2026-05-01', '2026-05-31');
+  t.ok(
+    plain.every((issue) => !issue.problem.startsWith('E-invoice')),
+    'off by default'
+  );
+
+  const issues = await getGstIssues(fyo, '2026-05-01', '2026-05-31', {
+    eInvoice: true,
+  });
+  const eInvoice = issues.filter((issue) =>
+    issue.problem.startsWith('E-invoice')
+  );
+  const seller = eInvoice.filter((issue) => !issue.name);
+  t.ok(seller.length > 0, 'the company address problems are reported');
+  t.equal(
+    new Set(seller.map((issue) => issue.problem)).size,
+    seller.length,
+    'each company address problem only once'
+  );
+  t.ok(
+    seller.every((issue) => issue.problem.endsWith('in Print Settings.')),
+    'saying where to fix them'
+  );
+
+  const buyer = eInvoice.filter((issue) => issue.name);
+  t.ok(
+    buyer.some(
+      (issue) =>
+        issue.party === 'Good buyer' &&
+        issue.problem === 'E-invoice: Buyer address line 1 is missing' &&
+        issue.schemaName === ModelNameEnum.SalesInvoice
+    ),
+    'a registered buyer with no address is reported on its invoice'
+  );
+  t.ok(
+    buyer.every((issue) => !/GSTIN|Document number/.test(issue.problem)),
+    'GSTIN and number problems are not repeated'
+  );
+  t.ok(
+    buyer.every((issue) => issue.party !== 'Local consumer'),
+    'unregistered buyers need no e-invoice'
+  );
+});
+
 test('GST Check: wrong company GSTIN and a clean period', async (t) => {
   const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
   await settings.set('gstin', '29AAAAA0000A1Z5');

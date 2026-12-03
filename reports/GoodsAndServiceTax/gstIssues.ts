@@ -88,10 +88,20 @@ function getStatedPlace(report: BaseGSTR, doc: Invoice): string {
   return resolveStateName(values?.pos) || resolveStateName(values?.state);
 }
 
+export interface GstCheckOptions {
+  /**
+   * Also check what e-invoices need (seller and buyer address, city and PIN)
+   * on invoices to registered buyers. Only businesses above the e-invoice
+   * turnover limit need this, so it is off by default.
+   */
+  eInvoice?: boolean;
+}
+
 export async function getGstIssues(
   fyo: Fyo,
   fromDate: string,
-  toDate: string
+  toDate: string,
+  { eInvoice = false }: GstCheckOptions = {}
 ): Promise<GstIssue[]> {
   const issues: GstIssue[] = [];
   const gstin = (
@@ -236,6 +246,10 @@ export async function getGstIssues(
     }
   }
 
+  if (eInvoice) {
+    issues.push(...(await getEInvoiceIssues(fyo, fromDate, toDate)));
+  }
+
   const rank = (issue: GstIssue) => (issue.level === 'Error' ? 0 : 1);
   return issues.sort(
     (a, b) =>
@@ -243,4 +257,46 @@ export async function getGstIssues(
       (a.date ?? '').localeCompare(b.date ?? '') ||
       (a.name ?? '').localeCompare(b.name ?? '')
   );
+}
+
+/**
+ * Address problems that would make the e-invoice portal reject an invoice.
+ * GSTIN and document number problems are left out: the checks above already
+ * report them.
+ */
+async function getEInvoiceIssues(
+  fyo: Fyo,
+  fromDate: string,
+  toDate: string
+): Promise<GstIssue[]> {
+  const { getEDocuments } = await import('regional/in/edocs/eDocuments');
+  const issues: GstIssue[] = [];
+  const sellerProblems = new Set<string>();
+  for (const document of await getEDocuments(fyo, fromDate, toDate)) {
+    for (const problem of document.problems) {
+      if (!/address|city|PIN/.test(problem)) {
+        continue;
+      }
+      // The seller is the company: report its address once, not per invoice.
+      if (problem.startsWith('Seller')) {
+        sellerProblems.add(problem);
+        continue;
+      }
+      issues.push({
+        level: 'Error',
+        schemaName: ModelNameEnum.SalesInvoice,
+        name: document.name,
+        date: document.date,
+        party: document.buyer.legalName,
+        problem: t`E-invoice: ${problem}`,
+      });
+    }
+  }
+  for (const problem of sellerProblems) {
+    issues.push({
+      level: 'Error',
+      problem: t`E-invoice: ${problem}. Set your address in Print Settings.`,
+    });
+  }
+  return issues;
 }

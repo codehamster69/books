@@ -16,6 +16,7 @@ export class GstCheck extends Report {
 
   fromDate?: string;
   toDate?: string;
+  eInvoice?: boolean;
   loading = false;
   issues: GstIssue[] = [];
 
@@ -42,7 +43,9 @@ export class GstCheck extends Report {
 
   async setReportData(): Promise<void> {
     this.loading = true;
-    this.issues = await getGstIssues(this.fyo, this.fromDate!, this.toDate!);
+    this.issues = await getGstIssues(this.fyo, this.fromDate!, this.toDate!, {
+      eInvoice: !!this.eInvoice,
+    });
     this.reportData = this.getRows(this.issues);
     this.loading = false;
   }
@@ -105,6 +108,11 @@ export class GstCheck extends Report {
         label: t`To Date`,
         placeholder: t`To Date`,
         fieldname: 'toDate',
+      },
+      {
+        fieldtype: 'Check',
+        label: t`E-invoice checks`,
+        fieldname: 'eInvoice',
       },
     ];
   }
