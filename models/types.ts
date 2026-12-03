@@ -27,6 +27,7 @@ export enum ModelNameEnum {
   UOMConversionItem = 'UOMConversionItem',
   JournalEntry = 'JournalEntry',
   JournalEntryAccount = 'JournalEntryAccount',
+  EInvoiceRecord = 'EInvoiceRecord',
   Misc = 'Misc',
   TallyImport = 'TallyImport',
   NumberSeries = 'NumberSeries',
