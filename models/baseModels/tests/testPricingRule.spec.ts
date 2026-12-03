@@ -9,6 +9,10 @@ import { MovementTypeEnum } from 'models/inventory/types';
 const fyo = getTestFyo();
 setupTestFyo(fyo, __filename);
 
+test('enable retail features', async () => {
+  await fyo.singles.AccountingSettings?.set('showRetailFeatures', true);
+});
+
 const itemMap = {
   Jacket: {
     name: 'Jacket',

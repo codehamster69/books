@@ -84,6 +84,35 @@ export async function routeTo(route: RouteLocationRaw) {
   return await router.push(route);
 }
 
+export async function confirmFormDiscard(doc: Doc | null, form: HTMLElement) {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && form.contains(focused)) {
+    focused.blur();
+  }
+
+  if (!doc?.dirty) {
+    return true;
+  }
+
+  const discard = await showDialog({
+    title: t`Discard unsaved changes?`,
+    type: 'warning',
+    buttons: [
+      {
+        label: t`Keep Editing`,
+        action: () => false,
+        isPrimary: true,
+        isEscape: true,
+      },
+      { label: t`Discard`, action: () => true },
+    ],
+  });
+  if (!discard && focused instanceof HTMLElement && form.contains(focused)) {
+    focused.focus();
+  }
+  return discard === true;
+}
+
 export async function deleteDocWithPrompt(doc: Doc) {
   const schemaLabel = fyo.schemaMap[doc.schemaName]!.label;
   let detail = t`This action is permanent.`;
@@ -510,6 +539,23 @@ export async function selectTextFile(filters?: SelectFileOptions['filters']) {
   }
 
   return { text, filePath, name };
+}
+
+export async function selectBinaryFile(filters?: SelectFileOptions['filters']) {
+  const { success, canceled, filePath, data, name } = await ipc.selectFile({
+    title: t`Select File`,
+    filters,
+  });
+
+  if (canceled || !success || !data?.length) {
+    showToast({
+      type: 'error',
+      message: t`File selection failed`,
+    });
+    return {};
+  }
+
+  return { data, filePath, name };
 }
 
 export enum ShortcutKey {

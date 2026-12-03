@@ -11,7 +11,11 @@ import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportData, ReportRow } from 'reports/types';
 import { Field, RawValue } from 'schemas/types';
 import { isNumeric } from 'src/utils';
-import { getRawStockLedgerEntries, getStockLedgerEntries } from './helpers';
+import {
+  getDateBounds,
+  getRawStockLedgerEntries,
+  getStockLedgerEntries,
+} from './helpers';
 import { ComputedStockLedgerEntry, ReferenceType } from './types';
 
 export class StockLedger extends Report {
@@ -54,7 +58,7 @@ export class StockLedger extends Report {
 
   setDefaultFilters() {
     if (!this.toDate) {
-      this.toDate = DateTime.now().plus({ days: 1 }).toISODate();
+      this.toDate = DateTime.now().toISODate();
       this.fromDate = DateTime.now().minus({ years: 1 }).toISODate();
     }
   }
@@ -102,8 +106,10 @@ export class StockLedger extends Report {
       return [];
     }
 
-    const fromDate = this.fromDate ? Date.parse(this.fromDate) : null;
-    const toDate = this.toDate ? Date.parse(this.toDate) : null;
+    const { from: fromDate, toExclusive } = getDateBounds(
+      this.fromDate,
+      this.toDate
+    );
 
     if (!this.ascending) {
       rawData.reverse();
@@ -125,7 +131,7 @@ export class StockLedger extends Report {
       }
 
       const date = row.date.valueOf();
-      if (toDate && date > toDate) {
+      if (toExclusive && date >= toExclusive) {
         continue;
       }
 

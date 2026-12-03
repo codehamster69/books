@@ -44,7 +44,7 @@
           @keydown.up="up"
           @keydown.down="down"
           @keydown.enter="() => select()"
-          @keydown.esc="close"
+          @keydown.esc.stop.prevent="close"
         />
       </div>
       <hr v-if="suggestions.length" class="dark:border-gray-800" />
@@ -245,6 +245,7 @@
 </template>
 
 <script lang="ts">
+import { isRetailSchema, showRetailFeatures } from 'src/utils/retailFeatures';
 import { fyo } from 'src/initFyo';
 import { getBgTextColorClass } from 'src/utils/colors';
 import { searcherKey, shortcutsKey } from 'src/utils/injectionKeys';
@@ -290,7 +291,9 @@ export default defineComponent({
     schemaFilters(): SchemaFilters {
       const searchables = this.searcher?.searchables ?? {};
 
-      const schemaNames = Object.keys(searchables);
+      const schemaNames = Object.keys(searchables).filter(
+        (schemaName) => showRetailFeatures(fyo) || !isRetailSchema(schemaName)
+      );
       const filters = schemaNames
         .map((value) => {
           const schema = fyo.schemaMap[value];

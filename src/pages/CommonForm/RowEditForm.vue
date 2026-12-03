@@ -52,9 +52,11 @@
     <TwoColumnForm
       ref="form"
       class="w-full"
+      data-form-keyboard
       :doc="row"
       :fields="fields"
       :column-ratio="[1.1, 2]"
+      @keydown="onFormKeydown"
     />
   </div>
 </template>
@@ -64,7 +66,9 @@ import { ValueError } from 'fyo/utils/errors';
 import Button from 'src/components/Button.vue';
 import FormHeader from 'src/components/FormHeader.vue';
 import TwoColumnForm from 'src/components/TwoColumnForm.vue';
+import { onFormKeydown } from 'src/utils/formKeyboard';
 import { shortcutsKey } from 'src/utils/injectionKeys';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { computed } from 'vue';
 import { inject } from 'vue';
 import { defineComponent } from 'vue';
@@ -125,10 +129,13 @@ export default defineComponent({
     },
   },
   mounted() {
-    this.shortcuts?.set(COMPONENT_NAME, ['Escape'], () => this.$emit('close'));
+    this.shortcuts?.set(COMPONENT_NAME, [formShortcuts.escape.code], () =>
+      this.$emit('close')
+    );
   },
   unmounted() {
     this.shortcuts?.delete(COMPONENT_NAME);
   },
+  methods: { onFormKeydown },
 });
 </script>

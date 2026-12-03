@@ -28,6 +28,7 @@ export enum ModelNameEnum {
   JournalEntry = 'JournalEntry',
   JournalEntryAccount = 'JournalEntryAccount',
   Misc = 'Misc',
+  TallyImport = 'TallyImport',
   NumberSeries = 'NumberSeries',
   SerialNumberSeries = 'SerialNumberSeries',
   Lead = 'Lead',
@@ -36,7 +37,6 @@ export enum ModelNameEnum {
   LoyaltyPointEntry = 'LoyaltyPointEntry',
   CollectionRulesItems = 'CollectionRulesItems',
   CouponCode = 'CouponCode',
-  IntegrationErrorLog = 'IntegrationErrorLog',
   AppliedCouponCodes = 'AppliedCouponCodes',
   Payment = 'Payment',
   PaymentMethod = 'PaymentMethod',
@@ -77,10 +77,6 @@ export enum ModelNameEnum {
   POSProfile = 'POSProfile',
   POSOpeningShift = 'POSOpeningShift',
   POSClosingShift = 'POSClosingShift',
-
-  ERPNextSyncSettings = 'ERPNextSyncSettings',
-  ERPNextSyncQueue = 'ERPNextSyncQueue',
-  FetchFromERPNextQueue = 'FetchFromERPNextQueue',
 }
 
 export type ModelName = keyof typeof ModelNameEnum;

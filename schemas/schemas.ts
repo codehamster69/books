@@ -14,6 +14,7 @@ import Item from './app/Item.json';
 import JournalEntry from './app/JournalEntry.json';
 import JournalEntryAccount from './app/JournalEntryAccount.json';
 import Misc from './app/Misc.json';
+import TallyImport from './app/TallyImport.json';
 import NumberSeries from './app/NumberSeries.json';
 import SerialNumberSeries from './app/SerialNumberSeries.json';
 import Party from './app/Party.json';
@@ -78,10 +79,6 @@ import POSProfile from './app/POSProfile.json';
 import POSOpeningShift from './app/inventory/Point of Sale/POSOpeningShift.json';
 import POSClosingShift from './app/inventory/Point of Sale/POSClosingShift.json';
 import POSShiftAmounts from './app/inventory/Point of Sale/POSShiftAmounts.json';
-import ERPNextSyncSettings from './app/ERPNextSyncSettings.json';
-import ERPNextSyncQueue from './app/ERPNextSyncQueue.json';
-import FetchFromERPNextQueue from './app/FetchFromERPNextQueue.json';
-import IntegrationErrorLog from './app/IntegrationErrorLog.json';
 import ItemGroup from './app/ItemGroup.json';
 import { Schema, SchemaStub } from './types';
 import ItemEnquiry from './app/ItemEnquiry.json';
@@ -102,6 +99,7 @@ export const metaSchemas: SchemaStub[] = [
 
 export const appSchemas: Schema[] | SchemaStub[] = [
   Misc as Schema,
+  TallyImport as Schema,
   SetupWizard as Schema,
   GetStarted as Schema,
   PrintTemplate as Schema,
@@ -192,10 +190,4 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   POSOpeningShift as Schema,
   POSClosingShift as Schema,
   POSShiftAmounts as Schema,
-
-  ERPNextSyncSettings as Schema,
-  ERPNextSyncQueue as Schema,
-  FetchFromERPNextQueue as Schema,
-
-  IntegrationErrorLog as Schema,
 ];

@@ -101,8 +101,8 @@
       "section": "Features"
     },
     {
-      "fieldname": "enableERPNextSync",
-      "label": "Enable ERPNext Sync",
+      "fieldname": "showRetailFeatures",
+      "label": "Show Retail Features",
       "fieldtype": "Check",
       "default": false,
       "section": "Features"

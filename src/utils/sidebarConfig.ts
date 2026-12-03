@@ -2,6 +2,7 @@ import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
 import { can } from 'src/utils/session';
 import { fyo } from '../initFyo';
+import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
 import { SidebarConfig, SidebarItem, SidebarRoot } from './types';
 
 export function getSidebarConfig(): SidebarConfig {
@@ -50,6 +51,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr2',
           route: '/report/GSTR2',
         },
+        {
+          label: t`GSTR-3B`,
+          name: 'gstr3b',
+          route: '/report/GSTR3B',
+        },
       ],
     },
   ];
@@ -97,6 +103,11 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-balance',
           route: '/report/StockBalance',
         },
+        {
+          label: t`Stock Summary`,
+          name: 'stock-summary',
+          route: '/report/StockSummary',
+        },
       ],
     },
   ];
@@ -108,7 +119,7 @@ function getPOSSidebar() {
     name: 'pos',
     route: '/pos',
     icon: 'pos',
-    hidden: () => !fyo.singles.InventorySettings?.enablePointOfSale,
+    hidden: () => !canOpenPointOfSale(fyo),
   };
 }
 
@@ -126,6 +137,11 @@ function getReportSidebar() {
         route: '/report/GeneralLedger',
       },
       {
+        label: t`Day Book`,
+        name: 'day-book',
+        route: '/report/DayBook',
+      },
+      {
         label: t`Profit And Loss`,
         name: 'profit-and-loss',
         route: '/report/ProfitAndLoss',
@@ -139,6 +155,16 @@ function getReportSidebar() {
         label: t`Trial Balance`,
         name: 'trial-balance',
         route: '/report/TrialBalance',
+      },
+      {
+        label: t`Outstanding Receivables`,
+        name: 'outstanding-receivables',
+        route: '/report/OutstandingReceivables',
+      },
+      {
+        label: t`Outstanding Payables`,
+        name: 'outstanding-payables',
+        route: '/report/OutstandingPayables',
       },
     ],
   };
@@ -205,28 +231,28 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'loyalty-program',
           route: '/list/LoyaltyProgram',
           schemaName: 'LoyaltyProgram',
-          hidden: () => !fyo.singles.AccountingSettings?.enableLoyaltyProgram,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Lead`,
           name: 'lead',
           route: '/list/Lead',
           schemaName: 'Lead',
-          hidden: () => !fyo.singles.AccountingSettings?.enableLead,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Pricing Rule`,
           name: 'pricing-rule',
           route: '/list/PricingRule',
           schemaName: 'PricingRule',
-          hidden: () => !fyo.singles.AccountingSettings?.enablePricingRule,
+          hidden: () => !showRetailFeatures(fyo),
         },
         {
           label: t`Coupon Code`,
           name: 'coupon-code',
           route: `/list/CouponCode`,
           schemaName: 'CouponCode',
-          hidden: () => !fyo.singles.AccountingSettings?.enableCouponCode,
+          hidden: () => !showRetailFeatures(fyo),
         },
       ] as SidebarItem[],
     },
@@ -327,6 +353,11 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'import-wizard',
           route: '/import-wizard',
           hidden: () => !can('import'),
+        },
+        {
+          label: t`Import from Tally`,
+          name: 'import-from-tally',
+          route: '/import-from-tally',
         },
         {
           label: t`Print Templates`,

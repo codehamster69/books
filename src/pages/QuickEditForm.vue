@@ -1,5 +1,6 @@
 <template>
   <div
+    data-form-keyboard
     class="
       border-s
       dark:border-gray-800
@@ -9,6 +10,7 @@
       bg-white
       dark:bg-gray-850
     "
+    @keydown="onFormKeydown"
   >
     <!-- Quick edit Tool bar -->
     <div
@@ -103,11 +105,14 @@ import AttachImage from 'src/components/Controls/AttachImage.vue';
 import FormControl from 'src/components/Controls/FormControl.vue';
 import TwoColumnForm from 'src/components/TwoColumnForm.vue';
 import { fyo } from 'src/initFyo';
+import { onFormKeydown } from 'src/utils/formKeyboard';
 import { shortcutsKey } from 'src/utils/injectionKeys';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { DocRef } from 'src/utils/types';
 import {
   commonDocSubmit,
   commonDocSync,
+  confirmFormDiscard,
   focusOrSelectFormControl,
 } from 'src/utils/ui';
 import { useDocShortcuts } from 'src/utils/vueUtils';
@@ -153,9 +158,11 @@ export default defineComponent({
     return {
       titleField: null,
       imageField: null,
+      leaving: false,
     } as {
       titleField: null | Field;
       imageField: null | Field;
+      leaving: boolean;
     };
   },
   computed: {
@@ -200,21 +207,25 @@ export default defineComponent({
   },
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   async mounted() {
+    this.setShortcuts();
     await this.initialize();
 
     if (fyo.store.isDevelopment) {
       // @ts-ignore
       window.qef = this;
     }
-
-    this.setShortcuts();
   },
   methods: {
     can,
+    onFormKeydown,
     setShortcuts() {
-      this.shortcuts?.set(this.context, ['Escape'], async () => {
-        await this.routeToPrevious();
-      });
+      this.shortcuts?.set(
+        this.context,
+        [formShortcuts.escape.code],
+        async () => {
+          await this.routeToPrevious();
+        }
+      );
     },
     async initialize() {
       if (!this.schema) {
@@ -259,15 +270,28 @@ export default defineComponent({
       await commonDocSubmit(this.doc);
     },
     async routeToPrevious() {
-      if (this.doc?.dirty && this.doc?.inserted) {
-        await this.doc.load();
+      if (this.leaving) {
+        return;
       }
 
-      if (this.doc && this.doc.notInserted) {
-        await this.doc.delete();
-      }
+      this.leaving = true;
+      try {
+        if (!(await confirmFormDiscard(this.doc, this.$el as HTMLElement))) {
+          return;
+        }
 
-      this.$router.back();
+        if (this.doc?.dirty && this.doc.inserted) {
+          await this.doc.load();
+        }
+
+        if (this.doc?.notInserted) {
+          await this.doc.delete();
+        }
+
+        this.$router.back();
+      } finally {
+        this.leaving = false;
+      }
     },
   },
 });

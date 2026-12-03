@@ -324,42 +324,49 @@ closeTestFyo(unbalancedFyo, __filename);
 const rollbackFyo = getTestFyo();
 setupTestFyo(rollbackFyo, __filename);
 
-test('Tally masters remove every inserted record when journal posting fails', async (t) => {
+test('Tally masters reverse a failed opening posting and remove unposted records', async (t) => {
   const fyo = rollbackFyo;
-  const doctypes = [
-    'Account',
-    'UOM',
-    'ItemGroup',
-    'Item',
-    'Address',
-    'Party',
-    'NumberSeries',
-    'JournalEntry',
-    'JournalEntryAccount',
-    'AccountingLedgerEntry',
-  ];
+  // Posted documents are immutable, so a journal whose posting fails midway is
+  // cancelled (reversing its ledger entries) rather than deleted. The accounts
+  // it references stay; every other inserted master is removed.
+  const removable = ['UOM', 'ItemGroup', 'Item', 'Address', 'Party'];
   const countDocs = () =>
-    Promise.all(doctypes.map((doctype) => fyo.db.count(doctype)));
+    Promise.all(removable.map((doctype) => fyo.db.count(doctype)));
   const before = await countDocs();
-  const insert = fyo.db.insert.bind(fyo.db);
-  let entries = 0;
-  fyo.db.insert = async (doctype, data) => {
-    if (doctype === 'AccountingLedgerEntry' && ++entries === 2) {
-      throw new Error('Injected posting failure');
-    }
-    return await insert(doctype, data);
-  };
+  const post = fyo.db.postLedgerEntries.bind(fyo.db);
+  fyo.db.postLedgerEntries = (type, name, rows, options) =>
+    post(
+      type,
+      name,
+      rows.map((row, index) =>
+        index === 1 ? { ...row, account: 'Nonexistent opening account' } : row
+      ),
+      options
+    );
   try {
     await importTallyMasters(fyo, readMasters());
     t.fail('expected posting failure');
   } catch (error) {
-    t.match(String(error), /Injected posting failure/);
+    t.match(String(error), /FOREIGN KEY constraint failed/);
   } finally {
-    fyo.db.insert = insert;
+    fyo.db.postLedgerEntries = post;
   }
   t.deepEqual(await countDocs(), before);
+  const journals = await fyo.db.getAll('JournalEntry', {
+    fields: ['name', 'submitted', 'cancelled'],
+  });
+  t.equal(journals.length, 1);
+  t.ok(journals[0].submitted && journals[0].cancelled);
+  t.equal(
+    await fyo.db.count('AccountingLedgerEntry', {
+      filters: { referenceName: journals[0].name as string, reverted: false },
+    }),
+    0
+  );
+
   const retry = await importTallyMasters(fyo, readMasters());
   t.ok(retry.openingJournalEntry);
+  t.notEqual(retry.openingJournalEntry, journals[0].name);
   t.deepEqual(
     retry.reconciliation.filter((entry) => entry.mismatch),
     []

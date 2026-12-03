@@ -144,9 +144,6 @@ export default defineComponent({
   },
   computed: {
     ratio() {
-      if (this.itemVisibility === 'ERP Sync Items') {
-        return [1, 1.5, 0.8];
-      }
       return [1, 1, 1, 0.7];
     },
     tableFields() {
@@ -175,15 +172,13 @@ export default defineComponent({
         },
       ] as Field[];
 
-      if (this.itemVisibility !== 'ERP Sync Items') {
-        fields.splice(2, 0, {
-          fieldname: 'availableQty',
-          label: t`Qty`,
-          placeholder: 'Available Qty',
-          fieldtype: 'Float',
-          readOnly: true,
-        });
-      }
+      fields.splice(2, 0, {
+        fieldname: 'availableQty',
+        label: t`Qty`,
+        placeholder: 'Available Qty',
+        fieldtype: 'Float',
+        readOnly: true,
+      });
 
       return fields;
     },

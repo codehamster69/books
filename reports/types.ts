@@ -18,6 +18,7 @@ export interface ReportCell {
 
 export interface ReportRow {
   cells: ReportCell[];
+  document?: { schemaName: string; name: string };
   level?: number;
   isGroup?: boolean;
   isEmpty?: boolean;

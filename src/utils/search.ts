@@ -10,6 +10,7 @@ import { safeParseFloat } from 'utils/index';
 import { RouteLocationRaw } from 'vue-router';
 import { fuzzyMatch } from '.';
 import { can } from './session';
+import { isRetailSchema, showRetailFeatures } from './retailFeatures';
 import { getFormRoute, routeTo } from './ui';
 import { searchGroups } from '../../utils/types';
 import type { SearchGroup, SearchItem } from '../../utils/types';
@@ -30,6 +31,7 @@ interface StoredRecentItem {
 interface DocSearchItem extends Omit<SearchItem, 'group'> {
   group: 'Docs';
   schemaLabel: string;
+  schemaName: string;
   more: string[];
 }
 
@@ -64,6 +66,7 @@ interface SearchFilters {
 interface SearchIntermediate {
   suggestions: SearchItems;
   previousInput?: string;
+  showRetail?: boolean;
 }
 
 export function getGroupLabelMap() {
@@ -79,6 +82,9 @@ export function getGroupLabelMap() {
 
 function getCreateAction(fyo: Fyo, schemaName: string, initData?: RawValueMap) {
   return async function action() {
+    if (!showRetailFeatures(fyo) && isRetailSchema(schemaName)) {
+      return;
+    }
     const doc = fyo.doc.getNewDoc(schemaName, initData);
     const route = getFormRoute(schemaName, doc.name!);
     await routeTo(route);
@@ -249,6 +255,7 @@ function getListViewList(fyo: Fyo): SearchItem[] {
         ({
           label: s!.label,
           route: `/list/${s!.name}`,
+          schemaName: s!.name,
           group: 'List',
         } as SearchItem)
     );
@@ -444,7 +451,7 @@ export class Search {
     if ('route' in item && item.route) {
       recentItem.route = item.route;
     } else if (item.group === 'Docs') {
-      recentItem.schemaName = item.schemaLabel;
+      recentItem.schemaName = item.schemaName;
     } else if (item.group === 'Create') {
       recentItem.schemaName = item.schemaName;
       recentItem.initData = item.initData;
@@ -462,10 +469,10 @@ export class Search {
     try {
       const recents = this._loadAndCleanRecentItems();
 
-      let filtered = recents;
+      let filtered = recents.filter((item) => this._isVisibleRecent(item));
       if (searchTerm) {
         const lower = searchTerm.toLowerCase();
-        filtered = recents.filter(
+        filtered = filtered.filter(
           (item) =>
             item.label.toLowerCase().includes(lower) ||
             item.group.toLowerCase().includes(lower)
@@ -485,7 +492,41 @@ export class Search {
     }
   }
 
+  private _isVisibleRecent(item: StoredRecentItem) {
+    if (showRetailFeatures(this.fyo)) {
+      return true;
+    }
+
+    if (item.schemaName) {
+      // Older document recents stored the label instead of the schema name.
+      if (isRetailSchema(item.schemaName)) {
+        return false;
+      }
+      if (
+        Object.values(this.fyo.schemaMap).some(
+          (schema) =>
+            schema &&
+            schema.label === item.schemaName &&
+            isRetailSchema(schema.name)
+        )
+      ) {
+        return false;
+      }
+    }
+
+    const path = item.route?.split(/[?#]/)[0];
+    const schemaName = path?.split('/')[2];
+    return !(
+      path?.toLowerCase().replace(/\/$/, '') === '/pos' ||
+      isRetailSchema(schemaName)
+    );
+  }
+
   private _executeRecentAction(item: StoredRecentItem) {
+    if (!this._isVisibleRecent(item)) {
+      return;
+    }
+
     if (item.route) {
       void routeTo(item.route);
     } else if (item.schemaName && item.group === 'Create') {
@@ -641,7 +682,10 @@ export class Search {
       return false;
     }
 
-    const { suggestions, previousInput } = this._intermediate;
+    const { suggestions, previousInput, showRetail } = this._intermediate;
+    if (showRetail !== showRetailFeatures(this.fyo)) {
+      return false;
+    }
     if (!suggestions?.length || !previousInput) {
       return false;
     }
@@ -657,6 +701,7 @@ export class Search {
     this.numSearches = suggestions.length;
     this._intermediate.suggestions = suggestions;
     this._intermediate.previousInput = previousInput;
+    this._intermediate.showRetail = showRetailFeatures(this.fyo);
   }
 
   search(input?: string): SearchItems {
@@ -723,7 +768,9 @@ export class Search {
 
   _pushNonDocSearchItems(array: SearchItems, input?: string) {
     const filtered = this._nonDocSearchList.filter(
-      (si) => this.filters.groupFilters[si.group]
+      (si) =>
+        this.filters.groupFilters[si.group] &&
+        (showRetailFeatures(this.fyo) || !isRetailSchema(si.schemaName))
     );
     const subArray = this._getSubSortedArray(filtered, input);
     array.push(...subArray);
@@ -842,6 +889,7 @@ export class Search {
     return {
       label: keyword.values[0],
       schemaLabel,
+      schemaName,
       more: keyword.values.slice(1),
       group: 'Docs',
       action: async () => {
@@ -866,7 +914,11 @@ export class Search {
      */
     const keywords: Keyword[] = [];
     const schemaNames = Object.keys(this.keywords);
+    const showRetail = showRetailFeatures(this.fyo);
     for (const sn of schemaNames) {
+      if (!showRetail && isRetailSchema(sn)) {
+        continue;
+      }
       const searchable = this.searchables[sn];
       if (!this.filters.schemaFilters[sn] || !this.filters.groupFilters.Docs) {
         continue;
@@ -879,7 +931,14 @@ export class Search {
       if (searchable.isSubmittable && this.filters.skipTransactions) {
         continue;
       }
-      keywords.push(...this.keywords[sn]);
+      const schemaKeywords = this.keywords[sn];
+      keywords.push(
+        ...(showRetail || !searchable.isChild
+          ? schemaKeywords
+          : schemaKeywords.filter(
+              ({ meta }) => !isRetailSchema(meta.parentSchemaName)
+            ))
+      );
     }
 
     return groupBy(keywords.flat(), 'priority');

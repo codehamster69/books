@@ -11,7 +11,6 @@ const stateTypes = {
   stockNotTransferred: 'float',
   isReturned: 'boolean',
   isFullyReturned: 'boolean',
-  isSyncedWithErp: 'boolean',
 } as const;
 
 type StateField = keyof typeof stateTypes;
@@ -22,7 +21,7 @@ const invoiceFields: StateField[] = [
   'isReturned',
 ];
 const fieldsBySchema = new Map<string, StateField[]>([
-  ['SalesInvoice', [...invoiceFields, 'isFullyReturned', 'isSyncedWithErp']],
+  ['SalesInvoice', [...invoiceFields, 'isFullyReturned']],
   ['PurchaseInvoice', invoiceFields],
   ['Shipment', ['isReturned']],
   ['PurchaseReceipt', ['isReturned']],

@@ -1,6 +1,21 @@
 <script setup lang="ts">
-import { showSidebar } from 'src/utils/refs';
+import { shortcutsKey } from 'src/utils/injectionKeys';
+import { historyState, showSidebar } from 'src/utils/refs';
+import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { toggleSidebar } from 'src/utils/ui';
+import { inject, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
+
+const shortcuts = inject(shortcutsKey);
+const router = useRouter();
+const context = Symbol('Desk');
+
+shortcuts?.set(context, [formShortcuts.escape.code], () => {
+  if (historyState.back) {
+    router.back();
+  }
+});
+onBeforeUnmount(() => shortcuts?.delete(context));
 </script>
 <template>
   <div class="flex overflow-hidden">

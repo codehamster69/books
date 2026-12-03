@@ -10,7 +10,9 @@ import type {
 import { unitsFromParts, unitsToDecimal } from 'utils/exactMoney';
 import type { TallyGroup, TallyMasters } from './masters';
 
-const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
+import { withImportQueue, saveVoucherMapping } from './voucherContext';
+
+export const TALLY_OPENING_REFERENCE = 'Tally Masters Opening';
 
 type Doctype =
   | 'Account'
@@ -41,6 +43,7 @@ export interface TallyImportResult {
   groupMapping: Record<string, string>;
   ledgerMapping: Record<string, string>;
   warnings: string[];
+  voucherTypes?: TallyGroup[];
   openingDate: string;
   openingJournalEntry?: string;
   /** Credit minus debit before the offsetting Temporary Opening row. */
@@ -91,7 +94,6 @@ const reservedGroups = new Map<string, [string, AccountType?]>([
 const suspense = 'Suspense A/c';
 const profitAndLoss = 'Profit & Loss A/c';
 const temporaryOpening = 'Temporary Opening';
-const importQueue = new Map<string | Fyo, Promise<TallyImportResult>>();
 
 function getOpeningDate(masters: TallyMasters, openingDate?: string | Date) {
   const today = DateTime.now().setZone('Asia/Kolkata');
@@ -140,22 +142,9 @@ export async function importTallyMasters(
   masters: TallyMasters,
   options: { openingDate?: string | Date } = {}
 ): Promise<TallyImportResult> {
-  // Serialize imports sharing an open company so the existence checks and writes
-  // stay ordered, including when a previous import needs to clean up.
-  const path = fyo.db.dbPath;
-  const key = path && path !== ':memory:' ? path : fyo;
-  const previous = importQueue.get(key);
-  const run = Promise.resolve(previous)
-    .catch(() => undefined)
-    .then(() => runImport(fyo, masters, options.openingDate));
-  importQueue.set(key, run);
-  try {
-    return await run;
-  } finally {
-    if (importQueue.get(key) === run) {
-      importQueue.delete(key);
-    }
-  }
+  return withImportQueue(fyo, () =>
+    runImport(fyo, masters, options.openingDate)
+  );
 }
 
 async function runImport(
@@ -566,9 +555,12 @@ async function runImport(
     const [existing] = rows.length
       ? await fyo.db.getAll('JournalEntry', {
           fields: ['name', 'date', 'submitted', 'cancelled'],
+          // A cancelled opening journal is void (for example one whose
+          // posting failed and was reversed); a re-import posts afresh.
           filters: {
             entryType: 'Opening Entry',
             referenceNumber: TALLY_OPENING_REFERENCE,
+            cancelled: false,
           },
         })
       : [];
@@ -576,7 +568,7 @@ async function runImport(
     if (existing) {
       counts.JournalEntry.skippedExisting++;
       openingJournalEntry = existing.name as string;
-      if (!existing.submitted || existing.cancelled) {
+      if (!existing.submitted) {
         warnings.push(
           `Existing Tally opening journal "${openingJournalEntry}" is inactive`
         );
@@ -609,7 +601,9 @@ async function runImport(
     }
     if (!difference.isZero()) {
       warnings.push(
-        `Tally openings differ by ${difference.store} (credit minus debit); balancing account is "${temporaryOpening}"`
+        `Tally openings differ by ${difference.round(
+          2
+        )} (credit minus debit); balancing account is "${temporaryOpening}"`
       );
     }
 
@@ -673,14 +667,21 @@ async function runImport(
       };
     });
 
+    const ledgerMapping = Object.fromEntries(
+      [...ledgers].map(([name, account]) => [name, account.name])
+    );
+    await saveVoucherMapping(fyo, {
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
+    });
+
     return {
       counts,
       groupMapping: Object.fromEntries(
         [...groups].map(([name, group]) => [name, group.account.name])
       ),
-      ledgerMapping: Object.fromEntries(
-        [...ledgers].map(([name, account]) => [name, account.name])
-      ),
+      ledgerMapping,
+      voucherTypes: masters.voucherTypes,
       warnings,
       openingDate: date.toISODate(),
       openingJournalEntry,
@@ -696,22 +697,45 @@ async function runImport(
     };
   } catch (error) {
     // Fyo has no transaction spanning document calls through its database demux.
-    // Remove only records from this run, in reverse dependency order.
+    // The opening journal is submitted last, so a failure before it leaves only
+    // drafts and masters, which are removed in reverse dependency order. Posted
+    // documents are immutable: a journal that reached submission (even with a
+    // partial posting) is cancelled, which reverses whatever ledger entries it
+    // wrote, and the accounts it references stay in the books.
     const rollbackErrors: unknown[] = [];
+    let posted = false;
+    for (const doc of created.filter((d) => d.schemaName === 'JournalEntry')) {
+      if (!doc.name) {
+        continue;
+      }
+      try {
+        const [row] = await fyo.db.getAll('JournalEntry', {
+          fields: ['submitted', 'cancelled'],
+          filters: { name: doc.name },
+        });
+        if (!row?.submitted) {
+          continue;
+        }
+        posted = true;
+        if (!row.cancelled) {
+          fyo.doc.removeFromCache('JournalEntry', doc.name);
+          await (await fyo.doc.getDoc('JournalEntry', doc.name)).cancel();
+        }
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+    }
     for (const doc of created.reverse()) {
       const { name, schemaName } = doc;
-      if (!name) {
+      if (
+        !name ||
+        (posted && (schemaName === 'Account' || schemaName === 'JournalEntry'))
+      ) {
         continue;
       }
       try {
         if (!(await fyo.db.exists(schemaName, name))) {
           continue;
-        }
-        if (schemaName === 'JournalEntry') {
-          await fyo.db.deleteAll('AccountingLedgerEntry', {
-            referenceType: schemaName,
-            referenceName: name,
-          });
         }
         await fyo.db.delete(schemaName, name);
         fyo.doc.removeFromCache(schemaName, name);
