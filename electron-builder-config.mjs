@@ -2,12 +2,6 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-/**
- * electron-builder doesn't look for the APPLE_TEAM_ID environment variable for some reason.
- * This workaround allows an environment variable to be added to the electron-builder.yml config
- * collection. See: https://github.com/electron-userland/electron-builder/issues/7812
- */
-
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 // const root = path.join(dirname, '..', '..');
 const root = dirname; // redundant, but is meant to keep with the previous line
@@ -18,6 +12,7 @@ const appBuilderConfig = {
   productName: 'Ledra',
   appId: 'io.github.codehamster69.ledra',
   artifactName: '${productName}-v${version}-${os}-${arch}.${ext}',
+  npmRebuild: false, // better-sqlite3 ships Node-API binaries for each target.
   asarUnpack: '**/*.node',
   extraResources: [
     { from: 'translations', to: '../translations' },
@@ -34,9 +29,6 @@ const appBuilderConfig = {
     artifactName: '${productName}-v${version}-mac-${arch}.${ext}',
     category: 'public.app-category.finance',
     icon: 'build/icon.icns',
-    notarize: {
-      teamId: process.env.APPLE_TEAM_ID || '',
-    },
     hardenedRuntime: true,
     gatekeeperAssess: false,
     darkModeSupport: false,
@@ -46,17 +38,17 @@ const appBuilderConfig = {
   },
   win: {
     artifactName: '${productName}-v${version}-windows-${arch}.${ext}',
-    signDlls: true,
+    signExts: ['.dll'],
     icon: 'build/icon.ico',
     publish: ['github'],
     target: [
       {
         target: 'nsis',
-        arch: ['x64', 'ia32'],
+        arch: ['x64'],
       },
       {
         target: 'portable',
-        arch: ['x64', 'ia32'],
+        arch: ['x64'],
       },
     ],
   },
