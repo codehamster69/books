@@ -203,6 +203,21 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`Party Statement`,
+        name: 'party-statement',
+        route: '/report/PartyStatement',
+      },
+      {
+        label: t`Sales Register`,
+        name: 'sales-register',
+        route: '/report/SalesRegister',
+      },
+      {
+        label: t`Purchase Register`,
+        name: 'purchase-register',
+        route: '/report/PurchaseRegister',
+      },
+      {
         label: t`Pending Sales Orders`,
         name: 'pending-sales-orders',
         route: '/report/PendingSalesOrders',
