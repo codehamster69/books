@@ -90,10 +90,13 @@ export async function postLedgerEntries(
     const inserted: string[] = [];
     for (const line of lines) {
       const name = String(last + inserted.length + 1).padStart(9, '0');
-      const row = {
+      const defaults: FieldValueMap = {
         created: now,
         createdBy: user,
         ...modified,
+      };
+      const row = {
+        ...defaults,
         ...line,
         ...reference,
         name,
