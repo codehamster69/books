@@ -23,12 +23,19 @@
       class="flex-1"
       :dark-mode="darkMode"
       @change-db-file="showDbSelector"
+      @sign-out="signOut"
     />
     <DatabaseSelector
       v-if="activeScreen === 'DatabaseSelector'"
       ref="databaseSelector"
       @new-database="newDatabase"
       @file-selected="fileSelected"
+    />
+    <Login
+      v-if="activeScreen === 'Login'"
+      :db-path="loginPath"
+      @login="loginComplete"
+      @back="showDbSelector"
     />
     <SetupWizard
       v-if="activeScreen === 'SetupWizard'"
@@ -105,6 +112,7 @@ import { handleErrorWithDialog } from './errorHandling';
 import { fyo } from './initFyo';
 import DatabaseSelector from './pages/DatabaseSelector.vue';
 import Desk from './pages/Desk.vue';
+import Login from './pages/Login.vue';
 import SetupWizard from './pages/SetupWizard/SetupWizard.vue';
 import setupInstance from './setup/setupInstance';
 import { SetupWizardOptions } from './setup/types';
@@ -112,6 +120,7 @@ import './styles/index.css';
 import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
+import { clearSession, setSession } from './utils/session';
 import { showDialog, showToast } from './utils/interactive';
 import { setLanguageMap } from './utils/language';
 import { updateConfigFiles } from './utils/misc';
@@ -126,6 +135,7 @@ enum Screen {
   Desk = 'Desk',
   DatabaseSelector = 'DatabaseSelector',
   SetupWizard = 'SetupWizard',
+  Login = 'Login',
 }
 
 export default defineComponent({
@@ -135,6 +145,7 @@ export default defineComponent({
     Desk,
     SetupWizard,
     DatabaseSelector,
+    Login,
     FeatherIcon,
     WindowsTitleBar,
   },
@@ -170,6 +181,8 @@ export default defineComponent({
       companyName: '',
       darkMode: false,
       auditCheckId: 0,
+      loginPath: '',
+      pendingLogin: null,
       ledgerIntegrityDetails: [],
     } as {
       activeScreen: null | Screen;
@@ -177,6 +190,8 @@ export default defineComponent({
       companyName: string;
       darkMode: boolean | undefined;
       auditCheckId: number;
+      loginPath: string;
+      pendingLogin: null | { countryCode: string; auditCheckId: number };
       ledgerIntegrityDetails: string[];
     };
   },
@@ -280,14 +295,31 @@ export default defineComponent({
       const companyName = setupWizardOptions.companyName;
       const filePath = await ipc.getDbDefaultPath(companyName);
       await setupInstance(filePath, setupWizardOptions, fyo);
+      await this.addFirstAdmin(setupWizardOptions);
       fyo.config.set('lastSelectedFilePath', filePath);
       void this.checkAuditLog(filePath, auditCheckId);
       await this.setDesk(filePath);
+    },
+    async addFirstAdmin(options: SetupWizardOptions): Promise<void> {
+      const username = options.adminUsername?.trim();
+      if (!username || !options.adminPassword) {
+        return;
+      }
+
+      // Signs the new Admin in, so the company stays open.
+      await fyo.db.addUser({
+        username,
+        displayName: options.fullname,
+        password: options.adminPassword,
+        role: 'Admin',
+      });
+      setSession(await fyo.db.authStatus());
     },
     async showSetupWizardOrDesk(
       filePath: string,
       auditCheckId: number
     ): Promise<void> {
+      clearSession();
       const { countryCode, error, actionSymbol } = await connectToDatabase(
         this.fyo,
         filePath
@@ -297,6 +329,47 @@ export default defineComponent({
         return await this.handleConnectionFailed(error, actionSymbol);
       }
 
+      // Nothing else may read the company before this check.
+      const status = await fyo.db.authStatus();
+      setSession(status);
+      if (status.hasUsers && !status.user) {
+        this.pendingLogin = { countryCode, auditCheckId };
+        this.loginPath = filePath;
+        this.activeScreen = Screen.Login;
+        return;
+      }
+
+      await this.openCompany(filePath, countryCode, auditCheckId);
+    },
+    async loginComplete(): Promise<void> {
+      const pending = this.pendingLogin;
+      if (!pending) {
+        return;
+      }
+
+      this.pendingLogin = null;
+      const { countryCode, auditCheckId } = pending;
+      try {
+        await this.openCompany(this.loginPath, countryCode, auditCheckId);
+      } catch (error) {
+        await handleErrorWithDialog(error, undefined, true, true);
+        await this.showDbSelector();
+      }
+    },
+    async signOut(): Promise<void> {
+      const filePath = this.dbPath;
+      await fyo.db.logout();
+      clearSession();
+      await fyo.purgeCache();
+      this.searcher = null;
+      this.activeScreen = null;
+      await this.fileSelected(filePath);
+    },
+    async openCompany(
+      filePath: string,
+      countryCode: string,
+      auditCheckId: number
+    ): Promise<void> {
       const auditDamaged = this.checkAuditLog(filePath, auditCheckId);
       const setupComplete = await fyo.getValue(
         ModelNameEnum.AccountingSettings,
@@ -392,6 +465,8 @@ export default defineComponent({
       this.auditCheckId += 1;
       localStorage.clear();
       fyo.config.set('lastSelectedFilePath', null);
+      clearSession();
+      this.pendingLogin = null;
       fyo.telemetry.stop();
       await fyo.purgeCache();
       this.activeScreen = Screen.DatabaseSelector;

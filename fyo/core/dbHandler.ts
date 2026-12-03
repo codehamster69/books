@@ -4,6 +4,7 @@ import { DEFAULT_USER } from 'fyo/utils/consts';
 import { ModelNameEnum } from 'models/types';
 import { DEFAULT_MONEY_SCALE } from 'utils/exactMoney';
 import { SingleValue } from 'backend/database/types';
+import type { Role, UserInfo, UserSession } from 'backend/database/users';
 import { Fyo } from 'fyo';
 import { DatabaseDemux } from 'fyo/demux/db';
 import { ValueError } from 'fyo/utils/errors';
@@ -377,6 +378,59 @@ export class DatabaseHandler extends DatabaseBase {
       'getGeneralLedgerPage',
       options
     )) as LedgerPage;
+  }
+
+  // Users and roles (backend/database/users.ts)
+
+  async authStatus(): Promise<{ hasUsers: boolean; user: UserSession | null }> {
+    return (await this.#demux.callAuth('status')) as {
+      hasUsers: boolean;
+      user: UserSession | null;
+    };
+  }
+
+  async login(username: string, password: string): Promise<UserSession> {
+    return (await this.#demux.callAuth(
+      'login',
+      username,
+      password
+    )) as UserSession;
+  }
+
+  async logout(): Promise<void> {
+    await this.#demux.callAuth('logout');
+  }
+
+  async changePassword(current: string, next: string): Promise<void> {
+    await this.#demux.callAuth('changePassword', current, next);
+  }
+
+  async listUsers(): Promise<UserInfo[]> {
+    return (await this.#demux.callAuth('listUsers')) as UserInfo[];
+  }
+
+  async addUser(values: {
+    username: string;
+    displayName?: string;
+    password: string;
+    role: Role;
+  }): Promise<UserInfo> {
+    return (await this.#demux.callAuth('addUser', values)) as UserInfo;
+  }
+
+  async updateUser(
+    username: string,
+    changes: { displayName?: string; role?: Role; active?: boolean }
+  ): Promise<UserInfo> {
+    return (await this.#demux.callAuth(
+      'updateUser',
+      username,
+      changes
+    )) as UserInfo;
+  }
+
+  async resetPassword(username: string, password: string): Promise<void> {
+    await this.#demux.callAuth('resetPassword', username, password);
   }
 
   async verifyAuditLog(): Promise<AuditLogVerification | undefined> {

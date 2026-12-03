@@ -39,7 +39,13 @@ const tableName = 'AuditLog';
 const genesisHash = '0'.repeat(64);
 const anchorName = 'audit started';
 const batchSize = 1000;
-const auditUser = getAuditUser();
+const osUser = getAuditUser();
+let auditUser = osUser;
+
+/** The signed-in Ledra user, or the OS user when the company has no users. */
+export function setAuditUser(username?: string): void {
+  auditUser = username || osUser;
+}
 const actions = new Set<AuditAction>([
   'insert',
   'update',

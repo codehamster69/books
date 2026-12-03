@@ -9,6 +9,7 @@ import { GetAllOptions } from 'utils/db/types';
 import { safeParseFloat } from 'utils/index';
 import { RouteLocationRaw } from 'vue-router';
 import { fuzzyMatch } from '.';
+import { can } from './session';
 import { isRetailSchema, showRetailFeatures } from './retailFeatures';
 import { getFormRoute, routeTo } from './ui';
 import { searchGroups } from '../../utils/types';
@@ -91,6 +92,10 @@ function getCreateAction(fyo: Fyo, schemaName: string, initData?: RawValueMap) {
 }
 
 function getCreateList(fyo: Fyo): SearchItem[] {
+  if (!can('create')) {
+    return [];
+  }
+
   const hasInventory = fyo.doc.singles.AccountingSettings?.enableInventory;
   const formEditCreateList = [
     ModelNameEnum.SalesInvoice,
@@ -164,10 +169,16 @@ function getCreateList(fyo: Fyo): SearchItem[] {
     } as SearchItem;
   });
 
-  return [formEditCreateList, filteredCreateList].flat();
+  return [formEditCreateList, filteredCreateList]
+    .flat()
+    .filter((item) => can('create', item.schemaName));
 }
 
 function getReportList(fyo: Fyo): SearchItem[] {
+  if (!can('reports')) {
+    return [];
+  }
+
   const hasGstin = !!fyo.singles?.AccountingSettings?.gstin;
   const hasInventory = !!fyo.singles?.AccountingSettings?.enableInventory;
   const reportNames = Object.keys(reports) as (keyof typeof reports)[];
@@ -301,28 +312,28 @@ function getListViewList(fyo: Fyo): SearchItem[] {
 }
 
 function getSetupList(): SearchItem[] {
-  return [
-    {
-      label: t`Dashboard`,
-      route: '/',
-      group: 'Page',
-    },
+  const items: SearchItem[] = [
+    { label: t`Dashboard`, route: '/', group: 'Page' },
     {
       label: t`Chart of Accounts`,
       route: '/chart-of-accounts',
       group: 'Page',
     },
-    {
+  ];
+
+  if (can('import')) {
+    items.push({
       label: t`Import Wizard`,
       route: '/import-wizard',
       group: 'Page',
-    },
-    {
-      label: t`Settings`,
-      route: '/settings',
-      group: 'Page',
-    },
-  ];
+    });
+  }
+
+  if (can('settings')) {
+    items.push({ label: t`Settings`, route: '/settings', group: 'Page' });
+  }
+
+  return items;
 }
 
 function getNonDocSearchList(fyo: Fyo) {

@@ -24,6 +24,7 @@ import {
 import { DatabaseBase, GetAllOptions, QueryFilter } from '../../utils/db/types';
 import { getDefaultMetaFieldValueMap, sqliteTypeMap, SYSTEM } from '../helpers';
 import { getIndexName, tableIndexes } from './indexes';
+import type { WriteContext } from './users';
 import {
   AlterConfig,
   ColumnDiff,
@@ -103,6 +104,9 @@ export default class DatabaseCore extends DatabaseBase {
     await db.close();
     return countryCode;
   }
+
+  /** Called before every document write; throws to refuse it. */
+  writeGuard?: (context: WriteContext) => void;
 
   setSchemaMap(schemaMap: SchemaMap) {
     this.schemaMap = schemaMap;
@@ -209,6 +213,7 @@ export default class DatabaseCore extends DatabaseBase {
       const db = new DatabaseCore(this.dbPath);
       db.schemaMap = this.schemaMap;
       db.knex = trx;
+      db.writeGuard = this.writeGuard;
       return work(db, trx);
     });
   }
@@ -546,6 +551,7 @@ export default class DatabaseCore extends DatabaseBase {
     if (!before && operation !== 'insert') {
       return;
     }
+    this.writeGuard?.({ schema, owner, operation, values, before });
     let action: AuditAction = schema.isChild ? 'update' : operation;
     let inserted: FieldValueMap | undefined;
     if (owner.isSubmittable && (before?.submitted || before?.cancelled)) {

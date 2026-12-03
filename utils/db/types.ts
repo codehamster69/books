@@ -92,6 +92,9 @@ export abstract class DatabaseDemuxBase {
   abstract call(method: DatabaseMethod, ...args: unknown[]): Promise<unknown>;
 
   abstract callBespoke(method: string, ...args: unknown[]): Promise<unknown>;
+
+  /** Sign-in and user management (see backend/database/users.ts). */
+  abstract callAuth(method: string, ...args: unknown[]): Promise<unknown>;
 }
 
 // Return types of Bespoke Queries
