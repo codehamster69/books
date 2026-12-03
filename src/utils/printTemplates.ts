@@ -15,6 +15,7 @@ import {
 import { Money } from 'pesa';
 import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
+import { getEInvoicePrintValues } from '../../regional/in/edocs/irpResponse';
 
 export type PrintTemplateHint = {
   [key: string]: string | PrintTemplateHint | PrintTemplateHint[];
@@ -118,6 +119,12 @@ export async function getPrintTemplatePropValues(
       formattedTotalDiscount(doc);
   }
   (values.doc as PrintTemplateData).showHSN = showHSN(doc);
+  if (doc.schemaName === ModelNameEnum.SalesInvoice && doc.name) {
+    (values.doc as PrintTemplateData).eInvoice = await getEInvoicePrintValues(
+      fyo,
+      doc.name
+    );
+  }
 
   (values.doc as PrintTemplateData).grandTotalInWords = getGrandTotalInWords(
     ((doc.grandTotal as Money) ?? (doc.amount as Money)).float
