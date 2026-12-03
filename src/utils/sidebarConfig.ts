@@ -424,6 +424,12 @@ function getCompleteSidebar(): SidebarConfig {
           route: '/bank-reconciliation',
         },
         {
+          label: t`Bill Designer`,
+          name: 'bill-designer',
+          route: '/bill-designer',
+          hidden: () => !can('settings'),
+        },
+        {
           label: t`Print Templates`,
           name: 'print-template',
           route: `/list/PrintTemplate/${t`Print Templates`}`,

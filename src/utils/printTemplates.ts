@@ -15,6 +15,17 @@ import {
 import { Money } from 'pesa';
 import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
+import { getStateCode, resolveStateName } from 'regional/in/gst-rules';
+import qrcode from 'qrcode-generator';
+import {
+  getCopyLabels,
+  getGstLine,
+  getHsnSummary,
+  getHsnSummaryTotal,
+  getUpiUri,
+  GstLine,
+} from 'utils/billLayout';
+import { getPlainTextBill } from 'utils/plainTextBill';
 
 export type PrintTemplateHint = {
   [key: string]: string | PrintTemplateHint | PrintTemplateHint[];
@@ -40,6 +51,30 @@ const printSettingsFields = [
   'amountInWords',
   'displaytermsandconditions',
   'termsAndConditions',
+  'invoiceTitle',
+  'showColSerial',
+  'showColHsn',
+  'showColUnit',
+  'showColDiscount',
+  'showColTaxable',
+  'showColGstRate',
+  'showHsnSummary',
+  'showPlaceOfSupply',
+  'headerStyle',
+  'letterheadImage',
+  'letterheadSpace',
+  'bankAccountName',
+  'bankName',
+  'bankAccountNumber',
+  'bankIfsc',
+  'bankBranch',
+  'upiId',
+  'showUpiQr',
+  'signatureImage',
+  'signatoryLabel',
+  'declaration',
+  'plainTextWidth',
+  'plainTextTopLines',
 ];
 const accountingSettingsFields = ['gstin', 'taxId'];
 
@@ -133,7 +168,193 @@ export async function getPrintTemplatePropValues(
     (values.doc as PrintTemplateData).description = showDescription(doc);
   }
 
+  await setGstBillValues(doc, printSettings, values);
+  (values.doc as PrintTemplateData).plainText = getPlainTextBill(values, {
+    width: Number(printSettings.plainTextWidth) || 80,
+    topMargin: Number(printSettings.plainTextTopLines) || 0,
+  });
   return values;
+}
+
+/**
+ * Values used by the GST Invoice layout: per-line GST split, HSN summary,
+ * place of supply, bank details and the UPI QR code. Other templates can use
+ * them too; they are ignored when absent.
+ */
+async function setGstBillValues(
+  doc: Doc,
+  printSettings: Doc,
+  values: PrintValues
+) {
+  const fyo = doc.fyo;
+  const docValues = values.doc as PrintTemplateData;
+  const printValues = values.print as PrintTemplateData;
+  const fmt = (n: number) => fyo.format(fyo.pesa(n), ModelNameEnum.Currency);
+  const fmtLine = (line: GstLine) => ({
+    hsnCode: line.hsnCode,
+    gstRate: line.gstRate ? `${line.gstRate}%` : '',
+    taxable: fmt(line.taxable),
+    cgst: line.cgst ? fmt(line.cgst) : '',
+    sgst: line.sgst ? fmt(line.sgst) : '',
+    igst: line.igst ? fmt(line.igst) : '',
+    cess: line.cess ? fmt(line.cess) : '',
+    totalTax: fmt(line.totalTax),
+    cgstRate: line.cgst && line.gstRate ? `${line.gstRate / 2}%` : '',
+    sgstRate: line.sgst && line.gstRate ? `${line.gstRate / 2}%` : '',
+    igstRate: line.igst && line.gstRate ? `${line.gstRate}%` : '',
+  });
+
+  if (doc instanceof Invoice) {
+    const invoice = doc as Invoice;
+    const lines: GstLine[] = [];
+    const discounts: string[] = [];
+    for (const item of invoice.items ?? []) {
+      const percent = (item.itemDiscountPercent as number | undefined) ?? 0;
+      const amount = item.itemDiscountAmount as Money | undefined;
+      if (item.setItemDiscountAmount && amount && !amount.isZero()) {
+        discounts.push(fyo.format(amount, ModelNameEnum.Currency));
+      } else if (!item.setItemDiscountAmount && percent) {
+        discounts.push(`${percent}%`);
+      } else {
+        discounts.push('');
+      }
+
+      const taxes: { account: string; rate: number }[] = [];
+      if (item.tax) {
+        const tax = await invoice.getTax(item.tax);
+        for (const detail of (tax.details ?? []) as Doc[]) {
+          taxes.push({
+            account: detail.account as string,
+            rate: (detail.rate as number) ?? 0,
+          });
+        }
+      }
+
+      const taxable =
+        typeof invoice.getItemTaxableAmount === 'function'
+          ? invoice.getItemTaxableAmount(item).float
+          : item.amount?.float ?? 0;
+      lines.push(
+        getGstLine({ hsnCode: String(item.hsnCode ?? ''), taxable, taxes })
+      );
+    }
+
+    const summary = getHsnSummary(lines);
+    const total = getHsnSummaryTotal(summary);
+    docValues.gstLines = lines.map(fmtLine);
+    docValues.lineDiscounts = discounts;
+    docValues.hasLineDiscount = discounts.some(Boolean);
+    docValues.hsnSummary = summary.map(fmtLine);
+    docValues.hsnTotal = fmtLine(total);
+    docValues.hasIgst = lines.some((l) => l.igst);
+    docValues.hasCgst = lines.some((l) => l.cgst || l.sgst);
+    docValues.hasCess = lines.some((l) => l.cess);
+    docValues.taxableTotal = fmt(total.taxable);
+    docValues.totalTax = fmt(total.totalTax);
+  }
+
+  docValues.placeOfSupply = await getPlaceOfSupply(doc);
+
+  const companyGstin = fyo.singles.AccountingSettings?.gstin as
+    | string
+    | undefined;
+  const companyState = resolveStateName(companyGstin?.slice(0, 2));
+  printValues.companyState = companyState;
+  printValues.companyStateCode = getStateCode(companyState) ?? '';
+
+  const bankLines = [
+    ['A/c Name', printSettings.bankAccountName],
+    ['Bank', printSettings.bankName],
+    ['A/c No.', printSettings.bankAccountNumber],
+    ['IFSC', printSettings.bankIfsc],
+    ['Branch', printSettings.bankBranch],
+  ]
+    .filter(([, value]) => !!value)
+    .map(([label, value]) => ({ label: label as string, value: value as string }));
+  printValues.bankLines = bankLines;
+
+  printValues.upiQr = '';
+  const isSale = doc.schemaName === ModelNameEnum.SalesInvoice;
+  if (isSale && printSettings.showUpiQr && printSettings.upiId) {
+    const outstanding = (doc.outstandingAmount as Money | undefined)?.float;
+    const grandTotal = (doc.grandTotal as Money | undefined)?.float ?? 0;
+    const amount =
+      doc.submitted && outstanding !== undefined ? outstanding : grandTotal;
+    const uri = getUpiUri({
+      upiId: printSettings.upiId as string,
+      payeeName:
+        (printSettings.bankAccountName as string) ||
+        (printSettings.companyName as string),
+      amount,
+      note: doc.name,
+    });
+    if (uri && amount > 0) {
+      printValues.upiQr = getQrDataUrl(uri);
+      printValues.upiAmount = fmt(amount);
+    }
+  }
+}
+
+function getQrDataUrl(text: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createDataURL(4, 2);
+}
+
+async function getPlaceOfSupply(doc: Doc): Promise<string> {
+  const partyName = doc.party as string | undefined;
+  if (!partyName || !doc.fyo.schemaMap[ModelNameEnum.Party]) {
+    return '';
+  }
+
+  const party = (await doc.fyo.db.get(ModelNameEnum.Party, partyName, [
+    'address',
+    'gstin',
+  ] as never)) as { address?: string; gstin?: string };
+
+  let place = '';
+  if (party.address) {
+    const fields = ['state'];
+    if (doc.fyo.getField(ModelNameEnum.Address, 'pos')) {
+      fields.unshift('pos');
+    }
+    const address = (await doc.fyo.db.get(
+      ModelNameEnum.Address,
+      party.address,
+      fields as never
+    )) as { pos?: string; state?: string };
+    place = resolveStateName(address.pos) || resolveStateName(address.state);
+  }
+
+  place ||= resolveStateName(party.gstin?.slice(0, 2));
+  if (!place) {
+    return '';
+  }
+
+  const code = getStateCode(place);
+  return code ? `${place} (${code})` : place;
+}
+
+export function getPrintCopyLabels(doc: Doc | null): string[] {
+  if (!doc) {
+    return [''];
+  }
+
+  const copiesFor = [
+    ModelNameEnum.SalesInvoice,
+    ModelNameEnum.PurchaseInvoice,
+    ModelNameEnum.Shipment,
+  ] as string[];
+  if (!copiesFor.includes(doc.schemaName) || doc.isPOS) {
+    return [''];
+  }
+
+  const settings = doc.fyo.singles.PrintSettings;
+  return getCopyLabels(
+    settings?.printCopies as string | undefined,
+    settings?.copyLabels as string | undefined
+  );
 }
 async function getPaymentDetails(doc: Doc, paymentId: string[]) {
   const paymentIds = paymentId.sort();
@@ -666,3 +887,14 @@ export const baseTemplate = `<main class="h-full w-full bg-white">
 
 </main>
 `;
+
+/** Saves the plain-text (dot-matrix) version of a bill as a .txt file. */
+export async function savePlainTextBill(name: string, text: string) {
+  const { filePath } = await getSavePath(name, 'txt');
+  if (!filePath) {
+    return;
+  }
+
+  await ipc.saveData(text.replace(/\n/g, '\r\n'), filePath);
+  showExportInFolder(t`Saved as text file`, filePath);
+}
