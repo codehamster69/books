@@ -151,7 +151,7 @@ export function getMoneyScale(fyo: Fyo): number {
 
 /** "To Date" is inclusive; ledger ranges are half-open, so add a day. */
 export function dayAfter(isoDate: string): string {
-  return DateTime.fromISO(isoDate).plus({ days: 1 }).toISODate()!;
+  return DateTime.fromISO(isoDate).plus({ days: 1 }).toISODate();
 }
 
 /**

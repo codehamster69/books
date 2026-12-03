@@ -58,7 +58,7 @@ export async function getCashFlow(
       'referenceName',
       'date',
     ],
-    filters: { reverted: false, date: ['>=', options.fromDate] } as never,
+    filters: { reverted: false, date: ['>=', options.fromDate] },
   })) as {
     account: string;
     debit: string | number;
@@ -111,7 +111,7 @@ export async function getCashFlow(
     if (Math.abs(amount) < 0.005) {
       continue;
     }
-    sections[getCashFlowSection(meta.get(account) as AccountMeta)].push({
+    sections[getCashFlowSection(meta.get(account))].push({
       account,
       amount: round(amount),
     });
