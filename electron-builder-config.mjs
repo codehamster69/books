@@ -34,6 +34,10 @@ const appBuilderConfig = {
     darkModeSupport: false,
     entitlements: 'build/entitlements.mac.plist',
     entitlementsInherit: 'build/entitlements.mac.plist',
+    extendInfo: {
+      NSMicrophoneUsageDescription:
+        'Ledra uses the microphone for Voice Entry. Speech is recognised on this Mac and never uploaded.',
+    },
     publish: ['github'],
   },
   win: {

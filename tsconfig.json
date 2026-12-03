@@ -50,7 +50,8 @@
     "tests/**/*.ts",
     "dummy/**/*.ts",
     "jobs/**/*.ts",
-    "importers/**/*.ts"
+    "importers/**/*.ts",
+    "assist/**/*.ts"
   ],
   "exclude": ["node_modules"]
 }

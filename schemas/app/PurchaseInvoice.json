@@ -25,10 +25,31 @@
       "section": "Default"
     },
     {
+      "fieldname": "billNo",
+      "label": "Supplier Invoice No",
+      "placeholder": "As printed on the supplier's bill",
+      "fieldtype": "Data",
+      "section": "Default"
+    },
+    {
+      "fieldname": "billDate",
+      "label": "Supplier Invoice Date",
+      "fieldtype": "Date",
+      "section": "Default"
+    },
+    {
       "fieldname": "backReference",
       "label": "Back Reference",
       "fieldtype": "Link",
       "target": "PurchaseReceipt",
+      "section": "References"
+    },
+    {
+      "fieldname": "order",
+      "label": "Order Reference",
+      "fieldtype": "Link",
+      "target": "PurchaseOrder",
+      "readOnly": true,
       "section": "References"
     },
     {
@@ -63,5 +84,5 @@
       "section": "References"
     }
   ],
-  "keywordFields": ["name", "party"]
+  "keywordFields": ["name", "party", "billNo"]
 }

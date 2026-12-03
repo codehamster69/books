@@ -27,4 +27,5 @@ yarn-error.log*
 
 #Electron-builder output
 /dist_electron
-log_creds.txt
+log_creds.txtwatch-state/
+watch-out/

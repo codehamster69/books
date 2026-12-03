@@ -15,6 +15,8 @@ export class Defaults extends Doc {
 
   // Number Series
   salesQuoteNumberSeries?: string;
+  salesOrderNumberSeries?: string;
+  purchaseOrderNumberSeries?: string;
   salesInvoiceNumberSeries?: string;
   purchaseInvoiceNumberSeries?: string;
   journalEntryNumberSeries?: string;
@@ -31,6 +33,8 @@ export class Defaults extends Doc {
 
   // Print Templates
   salesQuotePrintTemplate?: string;
+  salesOrderPrintTemplate?: string;
+  purchaseOrderPrintTemplate?: string;
   salesInvoicePrintTemplate?: string;
   posPrintTemplate?: string;
   purchaseInvoicePrintTemplate?: string;
@@ -61,6 +65,12 @@ export class Defaults extends Doc {
     salesQuoteNumberSeries: () => ({
       referenceType: ModelNameEnum.SalesQuote,
     }),
+    salesOrderNumberSeries: () => ({
+      referenceType: ModelNameEnum.SalesOrder,
+    }),
+    purchaseOrderNumberSeries: () => ({
+      referenceType: ModelNameEnum.PurchaseOrder,
+    }),
     salesInvoiceNumberSeries: () => ({
       referenceType: ModelNameEnum.SalesInvoice,
     }),
@@ -84,6 +94,10 @@ export class Defaults extends Doc {
     }),
     // Print Templates
     salesQuotePrintTemplate: () => ({ type: ModelNameEnum.SalesQuote }),
+    salesOrderPrintTemplate: () => ({ type: ModelNameEnum.SalesOrder }),
+    purchaseOrderPrintTemplate: () => ({
+      type: ModelNameEnum.PurchaseOrder,
+    }),
     salesInvoicePrintTemplate: () => ({ type: ModelNameEnum.SalesInvoice }),
     posPrintTemplate: () => ({ type: ModelNameEnum.SalesInvoice }),
     purchaseInvoicePrintTemplate: () => ({
@@ -145,4 +159,6 @@ export const numberSeriesDefaultsMap: Record<
   [ModelNameEnum.Shipment]: 'shipmentNumberSeries',
   [ModelNameEnum.PurchaseReceipt]: 'purchaseReceiptNumberSeries',
   [ModelNameEnum.SalesQuote]: 'salesQuoteNumberSeries',
+  [ModelNameEnum.SalesOrder]: 'salesOrderNumberSeries',
+  [ModelNameEnum.PurchaseOrder]: 'purchaseOrderNumberSeries',
 };

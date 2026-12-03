@@ -2,6 +2,7 @@ import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
 import { can } from 'src/utils/session';
 import { fyo } from '../initFyo';
+import { isAssistEnabled } from './assist';
 import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
 import { SidebarConfig, SidebarItem, SidebarRoot } from './types';
 
@@ -56,6 +57,21 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr3b',
           route: '/report/GSTR3B',
         },
+        {
+          label: t`GST Check`,
+          name: 'gst-check',
+          route: '/report/GstCheck',
+        },
+        {
+          label: t`E-invoice & E-way Bill`,
+          name: 'e-documents',
+          route: '/e-documents',
+        },
+        {
+          label: t`GSTR-2B Reconciliation`,
+          name: 'gstr2b-reconciliation',
+          route: '/gstr-2b-reconciliation',
+        },
       ],
     },
   ];
@@ -108,6 +124,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-summary',
           route: '/report/StockSummary',
         },
+        {
+          label: t`Batch Expiry`,
+          name: 'batch-expiry',
+          route: '/report/BatchExpiry',
+          hidden: () => !fyo.singles.InventorySettings?.enableBatches,
+        },
       ],
     },
   ];
@@ -120,6 +142,20 @@ function getPOSSidebar() {
     route: '/pos',
     icon: 'pos',
     hidden: () => !canOpenPointOfSale(fyo),
+  };
+}
+
+function getQuickEntrySidebar(): SidebarRoot {
+  return {
+    label: t`Quick Entry`,
+    name: 'quick-entry',
+    icon: 'common-entries',
+    route: '/voice-entry',
+    hidden: () => !isAssistEnabled() || !can('create', 'SalesInvoice'),
+    items: [
+      { label: t`Voice Entry`, name: 'voice-entry', route: '/voice-entry' },
+      { label: t`Scan Bill`, name: 'scan-bill', route: '/scan-bill' },
+    ],
   };
 }
 
@@ -166,6 +202,16 @@ function getReportSidebar() {
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
       },
+      {
+        label: t`Pending Sales Orders`,
+        name: 'pending-sales-orders',
+        route: '/report/PendingSalesOrders',
+      },
+      {
+        label: t`Pending Purchase Orders`,
+        name: 'pending-purchase-orders',
+        route: '/report/PendingPurchaseOrders',
+      },
     ],
   };
 }
@@ -198,6 +244,12 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'sales-quotes',
           route: '/list/SalesQuote',
           schemaName: 'SalesQuote',
+        },
+        {
+          label: t`Sales Orders`,
+          name: 'sales-orders',
+          route: '/list/SalesOrder',
+          schemaName: 'SalesOrder',
         },
         {
           label: t`Sales Invoices`,
@@ -263,6 +315,12 @@ function getCompleteSidebar(): SidebarConfig {
       route: '/list/PurchaseInvoice',
       items: [
         {
+          label: t`Purchase Orders`,
+          name: 'purchase-orders',
+          route: '/list/PurchaseOrder',
+          schemaName: 'PurchaseOrder',
+        },
+        {
           label: t`Purchase Invoices`,
           name: 'purchase-invoices',
           route: '/list/PurchaseInvoice',
@@ -327,6 +385,7 @@ function getCompleteSidebar(): SidebarConfig {
       ] as SidebarItem[],
     },
     getReportSidebar(),
+    getQuickEntrySidebar(),
     getInventorySidebar(),
     getPOSSidebar(),
     getRegionalSidebar(),
@@ -358,6 +417,11 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import from Tally`,
           name: 'import-from-tally',
           route: '/import-from-tally',
+        },
+        {
+          label: t`Bank Reconciliation`,
+          name: 'bank-reconciliation',
+          route: '/bank-reconciliation',
         },
         {
           label: t`Print Templates`,

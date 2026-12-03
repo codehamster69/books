@@ -306,7 +306,7 @@ function getErrorLabel(error: Error) {
   }
 
   if (name === 'ForbiddenError') {
-    return t`Forbidden Error`;
+    return t`Not Allowed`;
   }
 
   if (name === 'DuplicateEntryError') {

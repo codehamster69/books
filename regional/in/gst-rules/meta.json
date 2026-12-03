@@ -1,0 +1,5 @@
+{
+  "lastReviewed": "2026-12-03",
+  "staleAfterDays": 60,
+  "note": "lastReviewed is the latest date the maintainer confirmed these GST rules against official sources. The compliance watcher updates it; see docs/COMPLIANCE_WATCH.md."
+}

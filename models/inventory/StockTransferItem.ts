@@ -12,6 +12,7 @@ import { Money } from 'pesa';
 import { safeParseFloat } from 'utils/index';
 import { StockTransfer } from './StockTransfer';
 import { TransferItem } from './TransferItem';
+import { getFirstExpiringBatch } from './batchExpiry';
 import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { PurchaseInvoice } from 'models/baseModels/PurchaseInvoice/PurchaseInvoice';
 import {
@@ -28,6 +29,7 @@ export class StockTransferItem extends TransferItem {
   quantity?: number;
   transferQuantity?: number;
   unitConversionFactor?: number;
+  orderItem?: string;
 
   itemDiscountAmount?: Money;
   itemDiscountPercent?: number;
@@ -246,6 +248,31 @@ export class StockTransferItem extends TransferItem {
           return defaultLocation;
         }
       },
+    },
+    batch: {
+      // Shipments pick the batch expiring soonest that is still in date.
+      formula: async () => {
+        if (
+          this.batch ||
+          !this.item ||
+          !this.isSales ||
+          this.isReturn ||
+          !this.fyo.singles.InventorySettings?.enableBatches ||
+          !(await this.fyo.getValue(ModelNameEnum.Item, this.item, 'hasBatch'))
+        ) {
+          return this.batch;
+        }
+
+        return (
+          (await getFirstExpiringBatch(
+            this.fyo,
+            this.item,
+            this.location,
+            this.parentdoc?.date
+          )) ?? this.batch
+        );
+      },
+      dependsOn: ['item', 'location'],
     },
     serialNumber: {
       formula: async () => {

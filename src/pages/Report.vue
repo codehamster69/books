@@ -21,6 +21,12 @@
       </Button>
     </PageHeader>
 
+    <ComplianceNotice
+      v-if="isGstReport"
+      :always-show="true"
+      class="mx-4 mt-4"
+    />
+
     <!-- Filters -->
     <div
       v-if="report && report.filters.length"
@@ -50,6 +56,7 @@ import { DocValue } from 'fyo/core/types';
 import { reports } from 'reports';
 import { Report } from 'reports/Report';
 import Button from 'src/components/Button.vue';
+import ComplianceNotice from 'src/components/ComplianceNotice.vue';
 import FormControl from 'src/components/Controls/FormControl.vue';
 import DropdownWithActions from 'src/components/DropdownWithActions.vue';
 import PageHeader from 'src/components/PageHeader.vue';
@@ -69,6 +76,7 @@ export default defineComponent({
     ListReport,
     DropdownWithActions,
     Button,
+    ComplianceNotice,
   },
   provide() {
     return {
@@ -95,6 +103,9 @@ export default defineComponent({
     };
   },
   computed: {
+    isGstReport(): boolean {
+      return /^(GSTR|Gst)/.test(this.reportClassName);
+    },
     title() {
       return reports[this.reportClassName]?.title ?? t`Report`;
     },

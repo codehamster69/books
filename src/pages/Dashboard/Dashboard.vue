@@ -28,6 +28,7 @@
       style="height: calc(100vh - var(--h-row-largest) - 1px)"
     >
       <div style="min-width: var(--w-desk-fixed)" class="overflow-auto">
+        <ComplianceNotice class="m-4 mb-0" />
         <Cashflow
           class="p-4"
           :common-period="period"
@@ -72,6 +73,7 @@
 </template>
 
 <script>
+import ComplianceNotice from 'src/components/ComplianceNotice.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 import UnpaidInvoices from './UnpaidInvoices.vue';
 import Cashflow from './Cashflow.vue';
@@ -84,6 +86,7 @@ export default {
   name: 'Dashboard',
   components: {
     PageHeader,
+    ComplianceNotice,
     Cashflow,
     ProfitAndLoss,
     Expenses,
