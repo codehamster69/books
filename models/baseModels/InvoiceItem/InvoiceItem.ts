@@ -60,11 +60,13 @@ export abstract class InvoiceItem extends Doc {
   itemTaxedTotal?: Money;
 
   isFreeItem?: boolean;
+  orderItem?: string;
 
   get isSales() {
     return (
       this.schemaName === 'SalesInvoiceItem' ||
-      this.schemaName === 'SalesQuoteItem'
+      this.schemaName === 'SalesQuoteItem' ||
+      this.schemaName === 'SalesOrderItem'
     );
   }
 
@@ -203,6 +205,12 @@ export abstract class InvoiceItem extends Doc {
         // A credit note reverses the original invoice at the original
         // price, even when its date or party is changed afterwards.
         if (this.isReturn && this.rate?.float) {
+          return this.rate;
+        }
+
+        // A line made from an order keeps the price agreed on the order,
+        // even when its quantity is changed for a part delivery.
+        if (this.orderItem && this.rate?.float) {
           return this.rate;
         }
 

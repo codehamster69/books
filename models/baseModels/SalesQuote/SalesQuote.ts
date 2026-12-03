@@ -57,6 +57,41 @@ export class SalesQuote extends Invoice {
     return invoice;
   }
 
+  /** A sales order for the whole quote. */
+  async getOrder(): Promise<Invoice | null> {
+    if (!this.isSubmitted || this.referenceType === ModelNameEnum.Lead) {
+      return null;
+    }
+
+    const order = this.fyo.doc.getNewDoc(ModelNameEnum.SalesOrder, {
+      party: this.party,
+      quote: this.name,
+      date: new Date().toISOString(),
+      priceList: this.priceList,
+      currency: this.currency,
+      exchangeRate: this.exchangeRate,
+      setDiscountAmount: this.setDiscountAmount,
+      discountAmount: this.discountAmount,
+      discountPercent: this.discountPercent,
+      discountAfterTax: this.discountAfterTax,
+    }) as Invoice;
+    for (const row of this.items ?? []) {
+      await order.append('items', {
+        item: row.item,
+        description: row.description,
+        quantity: row.quantity,
+        rate: row.rate,
+        tax: row.tax,
+        hsnCode: row.hsnCode,
+        setItemDiscountAmount: row.setItemDiscountAmount,
+        itemDiscountAmount: row.itemDiscountAmount,
+        itemDiscountPercent: row.itemDiscountPercent,
+      });
+    }
+
+    return order.items?.length ? order : null;
+  }
+
   static filters: FiltersMap = {
     numberSeries: (doc: Doc) => ({ referenceType: doc.schemaName }),
   };

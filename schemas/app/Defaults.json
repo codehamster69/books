@@ -101,6 +101,22 @@
       "section": "Number Series"
     },
     {
+      "fieldname": "salesOrderNumberSeries",
+      "label": "Sales Order Number Series",
+      "fieldtype": "Link",
+      "target": "NumberSeries",
+      "create": true,
+      "section": "Number Series"
+    },
+    {
+      "fieldname": "purchaseOrderNumberSeries",
+      "label": "Purchase Order Number Series",
+      "fieldtype": "Link",
+      "target": "NumberSeries",
+      "create": true,
+      "section": "Number Series"
+    },
+    {
       "fieldname": "salesInvoiceTerms",
       "label": "Sales Invoice Terms",
       "fieldtype": "Text",
@@ -130,6 +146,22 @@
       "fieldtype": "Link",
       "target": "PrintTemplate",
       "default": "Business - Quote",
+      "section": "Print Templates"
+    },
+    {
+      "fieldname": "salesOrderPrintTemplate",
+      "label": "Sales Order Print Template",
+      "fieldtype": "Link",
+      "target": "PrintTemplate",
+      "default": "Business - Sales Order",
+      "section": "Print Templates"
+    },
+    {
+      "fieldname": "purchaseOrderPrintTemplate",
+      "label": "Purchase Order Print Template",
+      "fieldtype": "Link",
+      "target": "PrintTemplate",
+      "default": "Business - Purchase Order",
       "section": "Print Templates"
     },
     {

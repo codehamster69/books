@@ -1,5 +1,6 @@
 import { BatchExpiry } from './BatchExpiry/BatchExpiry';
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
+import { BankReconciliation } from './BankReconciliation/BankReconciliation';
 import { DayBook } from './DayBook/DayBook';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
@@ -9,6 +10,10 @@ import {
   OutstandingPayables,
   OutstandingReceivables,
 } from './Outstanding/Outstanding';
+import {
+  PendingPurchaseOrders,
+  PendingSalesOrders,
+} from './PendingOrders/PendingOrders';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -23,6 +28,7 @@ export const reports = {
   TrialBalance,
   OutstandingReceivables,
   OutstandingPayables,
+  BankReconciliation,
   GSTR1,
   GSTR2,
   GSTR3B,
@@ -30,4 +36,6 @@ export const reports = {
   StockBalance,
   StockSummary,
   BatchExpiry,
+  PendingSalesOrders,
+  PendingPurchaseOrders,
 } as const;

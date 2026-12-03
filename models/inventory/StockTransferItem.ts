@@ -29,6 +29,7 @@ export class StockTransferItem extends TransferItem {
   quantity?: number;
   transferQuantity?: number;
   unitConversionFactor?: number;
+  orderItem?: string;
 
   itemDiscountAmount?: Money;
   itemDiscountPercent?: number;

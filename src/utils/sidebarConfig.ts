@@ -56,6 +56,16 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr3b',
           route: '/report/GSTR3B',
         },
+        {
+          label: t`E-invoice & E-way Bill`,
+          name: 'e-documents',
+          route: '/e-documents',
+        },
+        {
+          label: t`GSTR-2B Reconciliation`,
+          name: 'gstr2b-reconciliation',
+          route: '/gstr-2b-reconciliation',
+        },
       ],
     },
   ];
@@ -172,6 +182,16 @@ function getReportSidebar() {
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
       },
+      {
+        label: t`Pending Sales Orders`,
+        name: 'pending-sales-orders',
+        route: '/report/PendingSalesOrders',
+      },
+      {
+        label: t`Pending Purchase Orders`,
+        name: 'pending-purchase-orders',
+        route: '/report/PendingPurchaseOrders',
+      },
     ],
   };
 }
@@ -204,6 +224,12 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'sales-quotes',
           route: '/list/SalesQuote',
           schemaName: 'SalesQuote',
+        },
+        {
+          label: t`Sales Orders`,
+          name: 'sales-orders',
+          route: '/list/SalesOrder',
+          schemaName: 'SalesOrder',
         },
         {
           label: t`Sales Invoices`,
@@ -268,6 +294,12 @@ function getCompleteSidebar(): SidebarConfig {
       icon: 'purchase',
       route: '/list/PurchaseInvoice',
       items: [
+        {
+          label: t`Purchase Orders`,
+          name: 'purchase-orders',
+          route: '/list/PurchaseOrder',
+          schemaName: 'PurchaseOrder',
+        },
         {
           label: t`Purchase Invoices`,
           name: 'purchase-invoices',
@@ -364,6 +396,11 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import from Tally`,
           name: 'import-from-tally',
           route: '/import-from-tally',
+        },
+        {
+          label: t`Bank Reconciliation`,
+          name: 'bank-reconciliation',
+          route: '/bank-reconciliation',
         },
         {
           label: t`Print Templates`,
