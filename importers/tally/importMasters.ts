@@ -555,9 +555,12 @@ async function runImport(
     const [existing] = rows.length
       ? await fyo.db.getAll('JournalEntry', {
           fields: ['name', 'date', 'submitted', 'cancelled'],
+          // A cancelled opening journal is void (for example one whose
+          // posting failed and was reversed); a re-import posts afresh.
           filters: {
             entryType: 'Opening Entry',
             referenceNumber: TALLY_OPENING_REFERENCE,
+            cancelled: false,
           },
         })
       : [];
@@ -565,7 +568,7 @@ async function runImport(
     if (existing) {
       counts.JournalEntry.skippedExisting++;
       openingJournalEntry = existing.name as string;
-      if (!existing.submitted || existing.cancelled) {
+      if (!existing.submitted) {
         warnings.push(
           `Existing Tally opening journal "${openingJournalEntry}" is inactive`
         );
@@ -694,22 +697,45 @@ async function runImport(
     };
   } catch (error) {
     // Fyo has no transaction spanning document calls through its database demux.
-    // Remove only records from this run, in reverse dependency order.
+    // The opening journal is submitted last, so a failure before it leaves only
+    // drafts and masters, which are removed in reverse dependency order. Posted
+    // documents are immutable: a journal that reached submission (even with a
+    // partial posting) is cancelled, which reverses whatever ledger entries it
+    // wrote, and the accounts it references stay in the books.
     const rollbackErrors: unknown[] = [];
+    let posted = false;
+    for (const doc of created.filter((d) => d.schemaName === 'JournalEntry')) {
+      if (!doc.name) {
+        continue;
+      }
+      try {
+        const [row] = await fyo.db.getAll('JournalEntry', {
+          fields: ['submitted', 'cancelled'],
+          filters: { name: doc.name },
+        });
+        if (!row?.submitted) {
+          continue;
+        }
+        posted = true;
+        if (!row.cancelled) {
+          fyo.doc.removeFromCache('JournalEntry', doc.name);
+          await (await fyo.doc.getDoc('JournalEntry', doc.name)).cancel();
+        }
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+    }
     for (const doc of created.reverse()) {
       const { name, schemaName } = doc;
-      if (!name) {
+      if (
+        !name ||
+        (posted && (schemaName === 'Account' || schemaName === 'JournalEntry'))
+      ) {
         continue;
       }
       try {
         if (!(await fyo.db.exists(schemaName, name))) {
           continue;
-        }
-        if (schemaName === 'JournalEntry') {
-          await fyo.db.deleteAll('AccountingLedgerEntry', {
-            referenceType: schemaName,
-            referenceName: name,
-          });
         }
         await fyo.db.delete(schemaName, name);
         fyo.doc.removeFromCache(schemaName, name);

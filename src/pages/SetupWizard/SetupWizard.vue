@@ -221,9 +221,41 @@ export default defineComponent({
         });
       }
 
+      const signInError = this.getSignInError();
+      if (signInError) {
+        return await showDialog({
+          title: this.t`Admin Sign-in`,
+          detail: signInError,
+          type: 'error',
+        });
+      }
+
       this.loading = true;
       this.fyo.telemetry.log(Verb.Completed, ModelNameEnum.SetupWizard);
       this.$emit('setup-complete', this.doc.getValidDict());
+    },
+    getSignInError(): string {
+      const username = String(this.doc.adminUsername ?? '').trim();
+      const password = String(this.doc.adminPassword ?? '');
+      if (!username && !password) {
+        return '';
+      }
+
+      if (!username || !password) {
+        return this
+          .t`Enter both an admin username and a password, or leave both blank.`;
+      }
+
+      if (!/^[\w.@-]{1,64}$/.test(username)) {
+        return this
+          .t`Username may use letters, digits, dot, dash, underscore and @.`;
+      }
+
+      if (password.length < 6) {
+        return this.t`Password must have at least 6 characters.`;
+      }
+
+      return '';
     },
     cancel() {
       this.fyo.telemetry.log(Verb.Cancelled, ModelNameEnum.SetupWizard);

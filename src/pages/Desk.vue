@@ -32,6 +32,7 @@ onBeforeUnmount(() => shortcuts?.delete(context));
         "
         :dark-mode="darkMode"
         @change-db-file="$emit('change-db-file')"
+        @sign-out="$emit('sign-out')"
       />
     </Transition>
 
@@ -103,7 +104,7 @@ export default defineComponent({
   props: {
     darkMode: { type: Boolean, default: false },
   },
-  emits: ['change-db-file'],
+  emits: ['change-db-file', 'sign-out'],
 });
 </script>
 

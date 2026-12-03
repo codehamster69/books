@@ -82,6 +82,21 @@
       "required": true
     },
     {
+      "fieldname": "adminUsername",
+      "label": "Admin Username",
+      "placeholder": "Optional, to require sign-in",
+      "description": "Leave blank to let anyone who opens this file use it. Add users later in Settings.",
+      "fieldtype": "Data",
+      "section": "Sign-in"
+    },
+    {
+      "fieldname": "adminPassword",
+      "label": "Admin Password",
+      "placeholder": "At least 6 characters",
+      "fieldtype": "Secret",
+      "section": "Sign-in"
+    },
+    {
       "fieldname": "completed",
       "label": "Completed",
       "fieldtype": "Check",
