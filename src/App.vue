@@ -17,6 +17,19 @@
       :db-path="dbPath"
       :company-name="companyName"
     />
+    <button
+      v-if="activeScreen === 'Desk' && licenceBanner"
+      class="w-full px-4 py-1 text-sm text-start border-b dark:border-gray-800"
+      :class="
+        licenceReadOnly
+          ? 'text-red-700 dark:text-red-400'
+          : 'text-gray-700 dark:text-gray-300'
+      "
+      data-testid="licence-banner"
+      @click="openLicenceSettings"
+    >
+      {{ licenceBanner }}
+    </button>
     <!-- Main Contents -->
     <Desk
       v-if="activeScreen === 'Desk'"
@@ -121,6 +134,7 @@ import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
 import { clearSession, setSession } from './utils/session';
+import { licence, licenceSummary, refreshLicence } from './utils/licence';
 import { showDialog, showToast } from './utils/interactive';
 import { setLanguageMap } from './utils/language';
 import { updateConfigFiles } from './utils/misc';
@@ -196,6 +210,23 @@ export default defineComponent({
     };
   },
   computed: {
+    /** Shown only when the user needs to act soon or is read-only. */
+    licenceBanner(): string {
+      const status = licence.status;
+      if (!status) {
+        return '';
+      }
+      const soon =
+        (status.state === 'trial' || status.state === 'active') &&
+        status.daysLeft !== undefined &&
+        status.daysLeft <= 7;
+      return soon || status.state === 'grace' || !status.writable
+        ? licenceSummary(status)
+        : '';
+    },
+    licenceReadOnly(): boolean {
+      return licence.status ? !licence.status.writable : false;
+    },
     language(): string {
       return systemLanguageRef.value;
     },
@@ -229,8 +260,12 @@ export default defineComponent({
       this.searcher = new Search(fyo);
       await this.searcher.initializeKeywords();
     },
+    async openLicenceSettings(): Promise<void> {
+      await routeTo({ path: '/settings', query: { tab: 'Licence' } });
+    },
     async setDesk(filePath: string): Promise<void> {
       await setLanguageMap();
+      await refreshLicence();
       this.activeScreen = Screen.Desk;
       await this.setDeskRoute();
       await fyo.telemetry.start(true);

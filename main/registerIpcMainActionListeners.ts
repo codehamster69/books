@@ -32,8 +32,79 @@ import {
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
 import { initScheduler } from './initSheduler';
+import { LicenceManager } from './licence';
+import {
+  LICENCE_PUBLIC_KEY,
+  LICENCE_SERVER_URL,
+  REVOKED_LICENCE_IDS,
+} from '../utils/licence/keys';
+import { getMachineId, systemTrialStores } from './trialStores';
+
+async function fetchTrialToken(machineId: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`${LICENCE_SERVER_URL}/trial`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ machine: machineId }),
+      signal: controller.signal,
+    });
+    return response.ok
+      ? ((await response.json()) as { token?: string }).token
+      : undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export default function registerIpcMainActionListeners(main: Main) {
+  // Licensing is off in development and tests unless explicitly turned on.
+  const enforceLicence =
+    (!main.isDevelopment && !main.isTest) ||
+    process.env.LEDRA_ENFORCE_LICENCE === '1';
+  const licenceReady = (async () => {
+    const machineId = enforceLicence ? await getMachineId() : undefined;
+    const manager = new LicenceManager({
+      folder: app.getPath('userData'),
+      publicKey: enforceLicence ? LICENCE_PUBLIC_KEY : '',
+      revokedIds: REVOKED_LICENCE_IDS,
+      trialStores: enforceLicence ? systemTrialStores(machineId) : [],
+      machineId,
+      fetchTrialToken: LICENCE_SERVER_URL ? fetchTrialToken : undefined,
+    });
+    await manager.load();
+    // In the background: never delays opening the app.
+    void manager.syncTrialOnline().catch(() => undefined);
+    return manager;
+  })().catch((error) => {
+    emitMainProcessError(error);
+    return undefined;
+  });
+  let licence: LicenceManager | undefined;
+  void licenceReady.then((manager) => (licence = manager));
+  databaseManager.licenceWriteDenial = () => licence?.writeDenial() ?? null;
+
+  const unenforced = { state: 'unenforced', writable: true } as const;
+  ipcMain.handle(IPC_ACTIONS.GET_LICENCE_STATUS, async () => {
+    return (await licenceReady)?.status() ?? unenforced;
+  });
+  ipcMain.handle(IPC_ACTIONS.ACTIVATE_LICENCE, async (_, key: string) => {
+    const manager = await licenceReady;
+    // Returned, not thrown: Electron prefixes thrown messages with IPC noise.
+    try {
+      if (!manager) {
+        throw new Error('Licensing could not start; restart Ledra.');
+      }
+      return { status: await manager.activate(key) };
+    } catch (error) {
+      return { error: (error as Error).message };
+    }
+  });
+  ipcMain.handle(IPC_ACTIONS.REMOVE_LICENCE, async () => {
+    return (await (await licenceReady)?.remove()) ?? unenforced;
+  });
+
   databaseManager.canBackUpAutomatically = async (dbPath) => {
     const folder = path.resolve(path.dirname(dbPath));
     if (folder !== path.resolve(await getDefaultDatabaseFolder(main))) {

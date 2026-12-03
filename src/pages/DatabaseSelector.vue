@@ -230,6 +230,21 @@
       >
         <LanguageSelector v-show="!creatingDemo" class="text-sm w-28" />
         <button
+          v-if="licenceText"
+          class="
+            text-sm text-gray-600
+            dark:text-gray-400
+            hover:underline
+            truncate
+            mx-2
+          "
+          :class="licenceWritable ? '' : 'text-red-600 dark:text-red-400'"
+          data-testid="licence-status"
+          @click="openLicence = true"
+        >
+          {{ licenceText }}
+        </button>
+        <button
           v-if="files?.length"
           class="
             text-sm
@@ -261,6 +276,15 @@
       :percent="creationPercent"
       :message="creationMessage"
     />
+
+    <Modal :open-modal="openLicence" @closemodal="openLicence = false">
+      <div class="w-form">
+        <h2 class="text-xl font-semibold px-4 pt-4 dark:text-gray-100">
+          {{ t`Licence` }}
+        </h2>
+        <LicencePanel />
+      </div>
+    </Modal>
 
     <!-- Base Count Selection when Dev -->
     <Modal :open-modal="openModal" @closemodal="openModal = false">
@@ -318,6 +342,8 @@ import LanguageSelector from 'src/components/Controls/LanguageSelector.vue';
 import FeatherIcon from 'src/components/FeatherIcon.vue';
 import Loading from 'src/components/Loading.vue';
 import Modal from 'src/components/Modal.vue';
+import LicencePanel from 'src/components/LicencePanel.vue';
+import { licence, licenceSummary, refreshLicence } from 'src/utils/licence';
 import { fyo } from 'src/initFyo';
 import { showDialog } from 'src/utils/interactive';
 import { updateConfigFiles } from 'src/utils/misc';
@@ -333,12 +359,15 @@ export default defineComponent({
     FeatherIcon,
     Modal,
     Button,
+    LicencePanel,
   },
   emits: ['file-selected', 'new-database'],
   data() {
     return {
       PRODUCT_NAME,
       openModal: false,
+      openLicence: false,
+      licence,
       baseCount: 100,
       creationMessage: '',
       creationPercent: 0,
@@ -347,6 +376,8 @@ export default defineComponent({
       files: [],
     } as {
       openModal: boolean;
+      openLicence: boolean;
+      licence: typeof licence;
       baseCount: number;
       creationMessage: string;
       creationPercent: number;
@@ -355,8 +386,20 @@ export default defineComponent({
       files: ConfigFilesWithModified[];
     };
   },
+  computed: {
+    licenceText(): string {
+      const status = this.licence.status;
+      return status && status.state !== 'unenforced'
+        ? licenceSummary(status)
+        : '';
+    },
+    licenceWritable(): boolean {
+      return this.licence.status?.writable ?? true;
+    },
+  },
   async mounted() {
     await this.setFiles();
+    await refreshLicence();
 
     if (fyo.store.isDevelopment) {
       // @ts-ignore
@@ -441,6 +484,11 @@ export default defineComponent({
     },
     newDatabase() {
       if (this.creatingDemo) {
+        return;
+      }
+      // Setting up a company writes to it, which needs a trial or licence.
+      if (!this.licenceWritable) {
+        this.openLicence = true;
         return;
       }
 

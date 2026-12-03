@@ -359,7 +359,11 @@ function changedFields(values: FieldValueMap, before: FieldValueMap | null) {
   );
 }
 
-function isBookkeeping({ owner, values, before }: WriteContext): boolean {
+export function isBookkeeping({
+  owner,
+  values,
+  before,
+}: WriteContext): boolean {
   const allowed = bookkeepingFields[owner.name];
   if (!allowed) {
     return false;
