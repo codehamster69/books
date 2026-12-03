@@ -38,6 +38,22 @@ test('GSTIN checksum and OCR repair', (t) => {
     'finds GSTINs, including one split by OCR'
   );
   t.deepEqual(findGstins(`GSTIN${seller}`), [seller], 'label glued on');
+  // Real Tesseract output from the sample bills: the Z read twice
+  t.deepEqual(
+    findGstins('GSTIN: 320ZWP06297K1Z2Z'),
+    ['32OZWPO6297K1ZZ'],
+    'doubled Z with O read as 0'
+  );
+  t.deepEqual(
+    findGstins('GSTIN: 27AAKCS4321 M1zZ1'),
+    ['27AAKCS4321M1Z1'],
+    'doubled Z split by a space'
+  );
+  t.equal(
+    repairGstin('27AAPFU0939F1ZVV'),
+    null,
+    'other 16-char noise is not repaired'
+  );
   t.end();
 });
 

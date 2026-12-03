@@ -203,6 +203,7 @@ import { getFormRoute, routeTo } from 'src/utils/ui';
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import { parseBillQr, type EInvoiceQrData } from '../../../assist/billScan/einvoiceQr';
 import { extractBillFields } from '../../../assist/billScan/extractFields';
+import { nameSimilarity } from '../../../assist/common/fuzzy';
 import {
   billToInvoiceInput,
   GST_SLABS,
@@ -350,6 +351,21 @@ async function matchParty() {
   matchedParty.value = bill.value.sellerGstin
     ? await findPartyByGstin(fyo, bill.value.sellerGstin)
     : null;
+  // No GSTIN read: match the printed name ("JUST EPAULETTES") to an
+  // existing supplier rather than creating a duplicate.
+  if (!matchedParty.value && partyName.value) {
+    let best: { name: string; score: number } | null = null;
+    for (const party of parties.value) {
+      if (party.role === 'Customer') {
+        continue;
+      }
+      const score = nameSimilarity(partyName.value, party.name);
+      if (score >= 0.92 && (!best || score > best.score)) {
+        best = { name: party.name, score };
+      }
+    }
+    matchedParty.value = best?.name ?? null;
+  }
   if (matchedParty.value) {
     partyName.value = matchedParty.value;
   }

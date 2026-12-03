@@ -60,6 +60,9 @@ const SLOTS = 'ddaaaaaddddaxzx';
  */
 export function repairGstin(candidate: string): string | null {
   const raw = candidate.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  if (raw.length === 16) {
+    return repairStutter(raw);
+  }
   if (raw.length !== 15) {
     return null;
   }
@@ -83,6 +86,26 @@ export function repairGstin(candidate: string): string | null {
   return isValidGstin(fixed) ? fixed : null;
 }
 
+/**
+ * OCR sometimes reads the "Z" near the end twice ("1ZZ1", "Z2Z"). Drops one
+ * of two neighbouring Z/2 characters, and accepts the result only when
+ * exactly one such drop gives a GSTIN that passes the checksum.
+ */
+function repairStutter(raw: string): string | null {
+  const results = new Set<string>();
+  for (let i = 0; i < raw.length; i++) {
+    const isZ = (c?: string) => c === 'Z' || c === '2';
+    if (!isZ(raw[i]) || !(isZ(raw[i - 1]) || isZ(raw[i + 1]))) {
+      continue;
+    }
+    const fixed = repairGstin(raw.slice(0, i) + raw.slice(i + 1));
+    if (fixed) {
+      results.add(fixed);
+    }
+  }
+  return results.size === 1 ? [...results][0] : null;
+}
+
 /** Finds every valid GSTIN in free text, repairing OCR errors where safe. */
 export function findGstins(text: string): string[] {
   const found: string[] = [];
@@ -96,7 +119,7 @@ export function findGstins(text: string): string[] {
   };
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    if (token.length === 15 && add(token)) {
+    if ((token.length === 15 || token.length === 16) && add(token)) {
       continue;
     }
     // A label glued on, e.g. "GSTIN27AAPFU0939F1ZV"
@@ -105,10 +128,11 @@ export function findGstins(text: string): string[] {
     }
     // OCR sometimes splits the GSTIN into two or three pieces.
     let joined = token;
-    for (let j = i + 1; j < tokens.length && joined.length < 15; j++) {
+    for (let j = i + 1; j < tokens.length && joined.length < 16; j++) {
       joined += tokens[j];
-      if (joined.length === 15 && add(joined)) {
+      if ((joined.length === 15 || joined.length === 16) && add(joined)) {
         i = j;
+        break;
       }
     }
   }
