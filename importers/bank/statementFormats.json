@@ -1,0 +1,85 @@
+{
+  "$comment": "Header names used by Indian bank statement exports (CSV and Excel). Matching ignores case, spaces and punctuation. Add a bank's headers here; no code change is needed.",
+  "version": 1,
+  "columns": {
+    "date": [
+      "date",
+      "txn date",
+      "tran date",
+      "transaction date",
+      "trans date",
+      "posting date",
+      "value date",
+      "value dt"
+    ],
+    "description": [
+      "description",
+      "narration",
+      "particulars",
+      "remarks",
+      "details",
+      "transaction remarks",
+      "transaction details",
+      "transaction particulars"
+    ],
+    "reference": [
+      "ref no",
+      "reference",
+      "reference no",
+      "ref no cheque no",
+      "chq ref no",
+      "chq no",
+      "cheque no",
+      "cheque number",
+      "instrument no",
+      "utr",
+      "utr no",
+      "transaction id",
+      "tran id"
+    ],
+    "withdrawal": [
+      "withdrawal",
+      "withdrawals",
+      "withdrawal amt",
+      "withdrawal amount",
+      "withdrawal amount inr",
+      "debit",
+      "debits",
+      "debit amount",
+      "debit amt",
+      "dr amount",
+      "amount dr"
+    ],
+    "deposit": [
+      "deposit",
+      "deposits",
+      "deposit amt",
+      "deposit amount",
+      "deposit amount inr",
+      "credit",
+      "credits",
+      "credit amount",
+      "credit amt",
+      "cr amount",
+      "amount cr"
+    ],
+    "amount": ["amount", "transaction amount", "amount inr", "txn amount"],
+    "direction": [
+      "dr cr",
+      "cr dr",
+      "type",
+      "dr/cr",
+      "debit/credit",
+      "txn type"
+    ],
+    "balance": [
+      "balance",
+      "closing balance",
+      "running balance",
+      "balance inr",
+      "available balance"
+    ]
+  },
+  "debitMarkers": ["dr", "d", "debit", "withdrawal"],
+  "creditMarkers": ["cr", "c", "credit", "deposit"]
+}
