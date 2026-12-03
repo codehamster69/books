@@ -1,0 +1,33 @@
+{
+  "name": "TdsChallanItem",
+  "label": "TDS Challan Deduction",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "bill",
+      "label": "Bill",
+      "fieldtype": "Link",
+      "target": "PurchaseInvoice",
+      "required": true
+    },
+    {
+      "fieldname": "party",
+      "label": "Party",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "tdsSection",
+      "label": "Section",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "tds",
+      "label": "TDS",
+      "fieldtype": "Currency",
+      "readOnly": true
+    }
+  ],
+  "tableFields": ["bill", "party", "tdsSection", "tds"]
+}
