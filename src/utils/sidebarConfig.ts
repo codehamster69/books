@@ -457,6 +457,11 @@ function getCompleteSidebar(): SidebarConfig {
           route: '/import-from-tally',
         },
         {
+          label: t`Export to Tally`,
+          name: 'export-to-tally',
+          route: '/export-to-tally',
+        },
+        {
           label: t`Bank Reconciliation`,
           name: 'bank-reconciliation',
           route: '/bank-reconciliation',
