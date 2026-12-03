@@ -18,19 +18,20 @@ jobs:
   setup_and_test:
     runs-on: ubuntu-latest
     steps:
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.18.1'
-
-      - name: Set yarn version
-        run: yarn set version 1.22.18
-
       - name: Checkout Books
         uses: actions/checkout@v4
 
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: yarn
+
+      - name: Set Yarn Classic
+        run: corepack enable
+
       - name: Install Dependencies
-        run: yarn
+        run: yarn --frozen-lockfile
 
       - name: Run Tests
         run: yarn test
@@ -38,19 +39,20 @@ jobs:
   setup_and_uitest:
     runs-on: ubuntu-latest
     steps:
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20.18.1'
-
-      - name: Set yarn version
-        run: yarn set version 1.22.18
-
       - name: Checkout Books
         uses: actions/checkout@v4
 
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: yarn
+
+      - name: Set Yarn Classic
+        run: corepack enable
+
       - name: Install Dependencies
-        run: yarn
+        run: yarn --frozen-lockfile
 
       - name: Build Source Files
         run: yarn build --nosign --nopackage
