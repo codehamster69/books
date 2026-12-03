@@ -17,7 +17,14 @@
       "fieldtype": "Link",
       "target": "Address",
       "create": true
+    },
+    {
+      "fieldname": "jobWorker",
+      "label": "Job Worker",
+      "fieldtype": "Link",
+      "target": "Party",
+      "placeholder": "Set if this is a job worker's premises"
     }
   ],
-  "quickEditFields": ["item", "address"]
+  "quickEditFields": ["address", "jobWorker"]
 }

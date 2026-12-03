@@ -73,6 +73,8 @@ export enum ModelNameEnum {
   InventorySettings = 'InventorySettings',
   SystemSettings = 'SystemSettings',
   StockMovement = 'StockMovement',
+  BillOfMaterials = 'BillOfMaterials',
+  BillOfMaterialsItem = 'BillOfMaterialsItem',
   StockMovementItem = 'StockMovementItem',
   StockLedgerEntry = 'StockLedgerEntry',
   Shipment = 'Shipment',

@@ -59,6 +59,8 @@ import SerialNumber from './app/inventory/SerialNumber.json';
 import Shipment from './app/inventory/Shipment.json';
 import ShipmentItem from './app/inventory/ShipmentItem.json';
 import StockLedgerEntry from './app/inventory/StockLedgerEntry.json';
+import BillOfMaterials from './app/inventory/BillOfMaterials.json';
+import BillOfMaterialsItem from './app/inventory/BillOfMaterialsItem.json';
 import StockMovement from './app/inventory/StockMovement.json';
 import StockMovementItem from './app/inventory/StockMovementItem.json';
 import StockTransfer from './app/inventory/StockTransfer.json';
@@ -177,6 +179,8 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   StockLedgerEntry as Schema,
   StockMovement as Schema,
   StockMovementItem as Schema,
+  BillOfMaterials as Schema,
+  BillOfMaterialsItem as Schema,
 
   StockTransfer as Schema,
   StockTransferItem as Schema,

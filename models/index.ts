@@ -53,6 +53,7 @@ import { ShipmentItem } from './inventory/ShipmentItem';
 import { StockLedgerEntry } from './inventory/StockLedgerEntry';
 import { StockMovement } from './inventory/StockMovement';
 import { StockMovementItem } from './inventory/StockMovementItem';
+import { BillOfMaterials } from './inventory/BillOfMaterials';
 import { ClosingAmounts } from './inventory/Point of Sale/ClosingAmounts';
 import { ClosingCash } from './inventory/Point of Sale/ClosingCash';
 import { OpeningAmounts } from './inventory/Point of Sale/OpeningAmounts';
@@ -111,6 +112,7 @@ export const models = {
   // Inventory Models
   InventorySettings,
   StockMovement,
+  BillOfMaterials,
   StockMovementItem,
   StockLedgerEntry,
   Location,
