@@ -10,6 +10,13 @@ import config from 'utils/config';
 import type { DatabaseMethod } from 'utils/db/types';
 import type { BackendResponse } from 'utils/ipc/types';
 import type { LicenceStatus } from 'utils/licence';
+import type {
+  EmailAttachment,
+  EmailMessage,
+  SendResult,
+  SmtpSettings,
+  SmtpSettingsView,
+} from './email';
 import { IPC_ACTIONS, IPC_CHANNELS, IPC_MESSAGES } from 'utils/messages';
 import type {
   ConfigFilesWithModified,
@@ -193,6 +200,34 @@ const ipc = {
     return (await ipcRenderer.invoke(
       IPC_ACTIONS.GET_DB_DEFAULT_PATH,
       companyName
+    )) as string;
+  },
+
+  async getSmtpSettings() {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.GET_SMTP_SETTINGS
+    )) as SmtpSettingsView | null;
+  },
+
+  async saveSmtpSettings(settings: SmtpSettings, password?: string) {
+    await ipcRenderer.invoke(IPC_ACTIONS.SAVE_SMTP_SETTINGS, settings, password);
+  },
+
+  async testSmtp() {
+    return (await ipcRenderer.invoke(IPC_ACTIONS.TEST_SMTP)) as SendResult;
+  },
+
+  async sendEmail(message: EmailMessage) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.SEND_EMAIL,
+      message
+    )) as SendResult;
+  },
+
+  async saveSharePdf(attachment: EmailAttachment) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.SAVE_SHARE_PDF,
+      attachment
     )) as string;
   },
 

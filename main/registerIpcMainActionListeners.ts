@@ -34,6 +34,16 @@ import { saveHtmlAsPdf } from './saveHtmlAsPdf';
 import { initScheduler } from './initSheduler';
 import { LicenceManager } from './licence';
 import {
+  EmailAttachment,
+  EmailMessage,
+  getSmtpSettings,
+  saveSharePdf,
+  saveSmtpSettings,
+  sendEmail,
+  SmtpSettings,
+  testSmtp,
+} from './email';
+import {
   LICENCE_PUBLIC_KEY,
   LICENCE_SERVER_URL,
   REVOKED_LICENCE_IDS,
@@ -84,6 +94,23 @@ export default function registerIpcMainActionListeners(main: Main) {
   let licence: LicenceManager | undefined;
   void licenceReady.then((manager) => (licence = manager));
   databaseManager.licenceWriteDenial = () => licence?.writeDenial() ?? null;
+
+  ipcMain.handle(IPC_ACTIONS.GET_SMTP_SETTINGS, () => getSmtpSettings());
+  ipcMain.handle(
+    IPC_ACTIONS.SAVE_SMTP_SETTINGS,
+    (_, settings: SmtpSettings, password?: string) =>
+      saveSmtpSettings(settings, password)
+  );
+  ipcMain.handle(IPC_ACTIONS.TEST_SMTP, async () => await testSmtp());
+  ipcMain.handle(
+    IPC_ACTIONS.SEND_EMAIL,
+    async (_, message: EmailMessage) => await sendEmail(message, app)
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.SAVE_SHARE_PDF,
+    async (_, attachment: EmailAttachment) =>
+      await saveSharePdf(attachment, app, PRODUCT_NAME)
+  );
 
   const unenforced = { state: 'unenforced', writable: true } as const;
   ipcMain.handle(IPC_ACTIONS.GET_LICENCE_STATUS, async () => {

@@ -50,6 +50,12 @@ export enum IPC_ACTIONS {
   GET_LICENCE_STATUS = 'get-licence-status',
   ACTIVATE_LICENCE = 'activate-licence',
   REMOVE_LICENCE = 'remove-licence',
+  // Sending documents
+  GET_SMTP_SETTINGS = 'get-smtp-settings',
+  SAVE_SMTP_SETTINGS = 'save-smtp-settings',
+  TEST_SMTP = 'test-smtp',
+  SEND_EMAIL = 'send-email',
+  SAVE_SHARE_PDF = 'save-share-pdf',
 }
 
 // ipcMain.send(...)
