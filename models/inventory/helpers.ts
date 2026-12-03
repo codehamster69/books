@@ -14,10 +14,18 @@ import type { SerialNumberStatus } from './types';
 import BatchSeries from 'fyo/models/BatchSeries';
 import SerialNumberSeries from 'fyo/models/SerialNumberSeries';
 
+// Quotes and orders list items without moving stock, so batches and serial
+// numbers are chosen later, on the shipment, receipt or invoice.
+const nonStockSchemas = new Set<string>([
+  ModelNameEnum.SalesQuote,
+  ModelNameEnum.SalesOrder,
+  ModelNameEnum.PurchaseOrder,
+]);
+
 export async function validateBatch(
   doc: StockMovement | StockTransfer | Invoice
 ) {
-  if (doc.schemaName === ModelNameEnum.SalesQuote) {
+  if (nonStockSchemas.has(doc.schemaName)) {
     return;
   }
 
@@ -86,7 +94,7 @@ async function validateItemRowBatch(
 }
 
 export async function validateSerialNumber(doc: StockMovement | StockTransfer) {
-  if (doc.schemaName === ModelNameEnum.SalesQuote) {
+  if (nonStockSchemas.has(doc.schemaName)) {
     return;
   }
   if (doc.isCancelled) {
@@ -101,7 +109,7 @@ export async function validateSerialNumber(doc: StockMovement | StockTransfer) {
 async function validateItemRowSerialNumber(
   row: StockMovementItem | StockTransferItem
 ) {
-  if (row.parentdoc?.schemaName === ModelNameEnum.SalesQuote) {
+  if (nonStockSchemas.has(row.parentdoc?.schemaName ?? '')) {
     return;
   }
   const idx = row.idx ?? 0;

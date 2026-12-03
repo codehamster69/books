@@ -40,6 +40,14 @@
           "label": "Sales Quote"
         },
         {
+          "value": "SalesOrder",
+          "label": "Sales Order"
+        },
+        {
+          "value": "PurchaseOrder",
+          "label": "Purchase Order"
+        },
+        {
           "value": "PurchaseInvoice",
           "label": "Purchase Invoice"
         },

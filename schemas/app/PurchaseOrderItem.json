@@ -1,0 +1,5 @@
+{
+  "name": "PurchaseOrderItem",
+  "label": "Purchase Order Item",
+  "extends": "InvoiceItem"
+}

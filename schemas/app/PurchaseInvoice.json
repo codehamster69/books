@@ -45,6 +45,14 @@
       "section": "References"
     },
     {
+      "fieldname": "order",
+      "label": "Order Reference",
+      "fieldtype": "Link",
+      "target": "PurchaseOrder",
+      "readOnly": true,
+      "section": "References"
+    },
+    {
       "fieldname": "makeAutoStockTransfer",
       "label": "Make Purchase Receipt On Submit",
       "fieldtype": "Check",
