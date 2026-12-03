@@ -50,6 +50,12 @@ function getTdsSidebar(): SidebarRoot[] {
           name: 'tds-deductions',
           route: '/report/TdsDeductions',
         },
+        {
+          label: t`TDS Challans`,
+          name: 'tds-challans',
+          route: '/list/TdsChallan',
+          schemaName: 'TdsChallan',
+        },
       ],
     },
   ];

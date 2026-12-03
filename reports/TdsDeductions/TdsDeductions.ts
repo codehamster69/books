@@ -1,6 +1,10 @@
 import { Fyo, t } from 'fyo';
 import { Action } from 'fyo/model/types';
 import { DateTime } from 'luxon';
+import {
+  ChallanDetails,
+  getChallanByBill,
+} from 'models/regionalModels/in/TdsChallan';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import {
@@ -30,6 +34,8 @@ export interface TdsDeduction {
   taxedValue: Money;
   rate: number;
   tds: Money;
+  /** The challan that paid it, if any */
+  challan?: ChallanDetails;
 }
 
 /**
@@ -86,6 +92,7 @@ export async function getTdsDeductions(
     }
   }
 
+  const challans = await getChallanByBill(fyo);
   const deductions: TdsDeduction[] = [];
   for (const row of deducted) {
     const date = String(row.date).slice(0, 10);
@@ -105,6 +112,7 @@ export async function getTdsDeductions(
       taxedValue: fyo.pesa((row.tdsBase as string) || 0),
       rate: Number(row.tdsRate ?? 0),
       tds: fyo.pesa((row.tdsAmount as string) || 0),
+      challan: challans.get(row.name as string),
     });
   }
   return deductions;
@@ -172,6 +180,11 @@ export class TdsDeductions extends Report {
         money(row.taxedValue),
         { ...text(`${row.rate}%`, 0.6), align: 'right' as const },
         money(row.tds),
+        text(
+          row.challan
+            ? `${row.challan.bsrCode} / ${row.challan.challanNumber}`
+            : t`Not paid`
+        ),
       ],
       document: {
         schemaName: ModelNameEnum.PurchaseInvoice,
@@ -194,6 +207,7 @@ export class TdsDeductions extends Report {
         { ...money(sum((row) => row.taxedValue)), bold: true },
         text('', 0.6),
         { ...money(sum((row) => row.tds)), bold: true },
+        text(''),
       ],
     });
     return rows;
@@ -253,6 +267,12 @@ export class TdsDeductions extends Report {
       },
       { label: t`Rate`, fieldname: 'rate', fieldtype: 'Data', width: 0.6 },
       { label: t`TDS`, fieldname: 'tds', fieldtype: 'Currency', width: 1 },
+      {
+        label: t`BSR / Challan`,
+        fieldname: 'challan',
+        fieldtype: 'Data',
+        width: 1,
+      },
     ];
   }
 
