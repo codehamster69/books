@@ -158,4 +158,5 @@ table.t{border-collapse:collapse;width:100%;font-size:.95rem}
 .portal .breakdown .total{border-top:1px solid var(--line-strong);margin-top:.4rem;padding-top:.5rem;font-weight:700}
 .portal .tabs button:focus-visible,.portal .btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .portal [hidden]{display:none!important}
+.site-header [hidden]{display:none!important}
 .portal .narrow-input{width:7rem}

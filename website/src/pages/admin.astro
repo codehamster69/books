@@ -16,7 +16,8 @@ import Base from '../layouts/Base.astro';
   const root = document.getElementById('root')!;
   const out = document.getElementById('out')!;
   let plans: any[] = [];
-  const planOptions = (): [string, string][] => plans.map((p) => [p.id, `${p.name} (${rupees(p.price)} + GST)`]);
+  let gstRate = 0;
+  const planOptions = (): [string, string][] => plans.map((p) => [p.id, `${p.name} (${rupees(p.price)}${gstRate ? ' + GST' : ''})`]);
   const q = (s: string) => encodeURIComponent(s);
 
   const stat = (value: string, label: string) => h('div', { class: 'stat' }, h('b', {}, value), label);
@@ -79,6 +80,22 @@ import Base from '../layouts/Base.astro';
     function actions(l: any) {
       const slot = h('div', {});
       const cell = h('div', {}, h('div', { class: 'row' }, ...[
+        l.key ? btn('Key', () => {
+          if (slot.dataset.mode === 'key') { slot.dataset.mode = ''; mount(slot); return; }
+          slot.dataset.mode = 'key';
+          const sent = h('p', { class: 'muted', 'aria-live': 'polite' });
+          mount(slot,
+            h('textarea', { class: 'keybox', readonly: true, rows: 4, 'aria-label': `Licence key for ${l.email}` }, l.key),
+            h('div', { class: 'row' },
+              btn('Copy', (e) => copy(l.key, e.currentTarget as HTMLElement)),
+              btn('Email it again', async (e) => {
+                const b = e.currentTarget as HTMLButtonElement; b.disabled = true;
+                try { const r = await api(`/api/admin/licences/${q(l.id)}/resend`, {}); sent.textContent = `Sent to ${r.email}.`; }
+                catch (er) { sent.textContent = err(er); }
+                finally { b.disabled = false; }
+              })),
+            sent);
+        }) : null,
         btn('Devices', async (e) => {
           const b = e.currentTarget as HTMLButtonElement;
           if (slot.dataset.mode === 'devices') { slot.dataset.mode = ''; mount(slot); return; }
@@ -270,7 +287,7 @@ import Base from '../layouts/Base.astro';
   async function init() {
     const me = await api('/api/me');
     if (!me.isAdmin) { mount(root, h('p', {}, 'Admins only.')); return; }
-    try { plans = (await api('/api/plans')).plans ?? []; } catch { plans = []; }
+    try { const r = await api('/api/plans'); plans = r.plans ?? []; gstRate = num(r.gst_rate); } catch { plans = []; }
     build();
   }
   init().catch((e) => { if ((e as Error).message !== 'redirecting') notice(out, err(e), 'error'); });

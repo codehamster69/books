@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashKey, verifyCheckin, verifyTrial } from '../../utils/licence';
 import {
   buyAndPay,
@@ -150,5 +150,81 @@ describe('admin', () => {
         (l: any) => l.email.includes('%') || l.business_name.includes('%')
       )
     ).toBe(true);
+  });
+
+  describe('resending a key', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function issued() {
+      const admin = await signInAdmin();
+      const email = uniqueEmail();
+      const res = await call('/api/admin/licences', {
+        cookie: admin,
+        body: {
+          email,
+          business_name: 'Resend Buyer',
+          plan_id: 'year',
+          note: 'first email bounced',
+          send_email: false,
+        },
+      });
+      return { admin, email, licence: res.data.licence };
+    }
+
+    it('shows the key in the list and emails it again', async () => {
+      const { admin, email, licence } = await issued();
+      const found = await call(
+        `/api/admin/licences?q=${encodeURIComponent(email)}`,
+        { cookie: admin }
+      );
+      expect(found.data.licences[0].key).toBe(licence.key);
+
+      const sent: any[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init: RequestInit) => {
+          sent.push({ url, body: JSON.parse(String(init.body)) });
+          return new Response('{}', { status: 200 });
+        })
+      );
+      const res = await call(`/api/admin/licences/${licence.id}/resend`, {
+        cookie: admin,
+        body: {},
+        env: { RESEND_API_KEY: 're_test', MAIL_FROM: 'Ledra <keys@example.com>' },
+      });
+      expect(res.status).toBe(200);
+      expect(res.data.email).toBe(email);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].body.to).toBe(email);
+      expect(sent[0].body.text).toContain(licence.key);
+    });
+
+    it('says so when email is not set up', async () => {
+      const { admin, licence } = await issued();
+      const res = await call(`/api/admin/licences/${licence.id}/resend`, {
+        cookie: admin,
+        body: {},
+      });
+      expect(res.status).toBe(502);
+    });
+
+    it('refuses withdrawn keys and non-admins', async () => {
+      const { admin, email, licence } = await issued();
+      await call(`/api/admin/licences/${licence.id}/revoke`, {
+        cookie: admin,
+        body: { reason: 'refunded' },
+      });
+      const gone = await call(`/api/admin/licences/${licence.id}/resend`, {
+        cookie: admin,
+        body: {},
+      });
+      expect(gone.status).toBe(404);
+      const user = await signIn(email);
+      const denied = await call(`/api/admin/licences/${licence.id}/resend`, {
+        cookie: user,
+        body: {},
+      });
+      expect(denied.status).toBe(403);
+    });
   });
 });

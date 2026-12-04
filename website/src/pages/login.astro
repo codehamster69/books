@@ -23,7 +23,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
-  import { api, ApiError, notice, onSubmit, safeNext } from '../scripts/portal';
+  import { api, ApiError, notice, onSubmit, safeNext, rememberSession } from '../scripts/portal';
 
   const emailForm = document.getElementById('email-form') as HTMLFormElement;
   const codeForm = document.getElementById('code-form') as HTMLFormElement;
@@ -50,6 +50,7 @@ import Base from '../layouts/Base.astro';
         code: data.code,
         ...(data.totp ? { totp: data.totp } : {}),
       });
+      rememberSession(res);
       location.href = safeNext(next, res.isAdmin ? '/admin' : '/account');
     } catch (error) {
       if (error instanceof ApiError && error.data.needTotp) {
