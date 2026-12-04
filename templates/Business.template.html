@@ -133,6 +133,12 @@
         <p class="text-xl mt-2">{{ doc.totalDiscount }}</p>
       </div>
 
+      <!-- Round Off (when the total is rounded) -->
+      <div class="text-right py-3" v-if="doc.roundOff">
+        <h3 class="text-gray-800">{{ t`Round Off` }}</h3>
+        <p class="text-xl mt-2">{{ doc.roundOff }}</p>
+      </div>
+
       <!-- Grand Total -->
       <div
         class="py-3 px-4 text-right text-white"
