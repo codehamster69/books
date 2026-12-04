@@ -35,6 +35,7 @@
                 <th class="py-1 text-start">{{ t`Buyer` }}</th>
                 <th class="py-1 text-start">{{ t`GSTIN` }}</th>
                 <th class="py-1 text-end">{{ t`Total` }}</th>
+                <th class="py-1 text-start ps-3">{{ t`IRN / E-way bill` }}</th>
               </tr>
             </thead>
             <tbody>
@@ -55,13 +56,73 @@
                   <td class="py-1 text-end tabular-nums">
                     {{ fyo.format(doc.total, 'Currency') }}
                   </td>
+                  <td class="py-1 ps-3 text-xs">
+                    <template v-if="records[doc.name]?.irn">
+                      <span
+                        v-if="records[doc.name]?.irnStatus === 'CNL'"
+                        class="text-red-600"
+                        >{{ t`IRN cancelled` }}</span
+                      >
+                      <span v-else class="text-green-600">{{
+                        t`IRN ${records[doc.name]?.ackNo ?? ''}`
+                      }}</span>
+                      <span v-if="records[doc.name]?.ewbNo">
+                        · {{ t`EWB ${records[doc.name]?.ewbNo ?? ''}` }}</span
+                      >
+                      <button
+                        v-if="
+                          apiReady && records[doc.name]?.irnStatus !== 'CNL'
+                        "
+                        class="ms-2 underline text-gray-600 dark:text-gray-400"
+                        @click="cancelTarget = doc.name"
+                      >
+                        {{ t`Cancel IRN` }}
+                      </button>
+                    </template>
+                  </td>
+                </tr>
+                <tr v-if="cancelTarget === doc.name">
+                  <td></td>
+                  <td colspan="7" class="pb-2">
+                    <div class="flex flex-wrap items-end gap-2">
+                      <select v-model="cancelReason" :class="inputClass">
+                        <option
+                          v-for="reason in IRN_CANCEL_REASONS"
+                          :key="reason.value"
+                          :value="reason.value"
+                        >
+                          {{ t`${reason.label}` }}
+                        </option>
+                      </select>
+                      <input
+                        v-model="cancelRemark"
+                        type="text"
+                        maxlength="100"
+                        :placeholder="t`Remark`"
+                        :class="inputClass"
+                      />
+                      <Button
+                        type="primary"
+                        :disabled="onlineBusy"
+                        @click="cancelIrn(doc.name)"
+                      >
+                        {{ t`Cancel IRN on portal` }}
+                      </Button>
+                      <Button @click="cancelTarget = ''">{{ t`Back` }}</Button>
+                    </div>
+                    <p class="mt-1 text-gray-600 dark:text-gray-400">
+                      {{
+                        t`The portal allows this within 24 hours of the IRN. Cancel the invoice in Ledra too.`
+                      }}
+                    </p>
+                  </td>
                 </tr>
                 <tr
                   v-if="doc.problems.length"
                   class="border-b dark:border-gray-800"
                 >
                   <td></td>
-                  <td colspan="6" class="pb-2">
+                  <td colspan="7" class="pb-2">
                     <ul class="text-red-600">
                       <li v-for="problem in doc.problems" :key="problem">
                         {{ problem }}
@@ -79,10 +140,40 @@
 
         <section class="py-5">
           <h2 class="font-semibold">{{ t`E-invoice` }}</h2>
-          <div class="mt-2">
+          <div class="mt-2 flex flex-wrap gap-3">
             <Button :disabled="!einvoiceDocs.length" @click="exportEinvoice">
               {{ t`Export e-invoice JSON` }}
             </Button>
+            <Button
+              v-if="apiReady"
+              type="primary"
+              :disabled="!einvoiceDocs.length || onlineBusy"
+              data-testid="irn-online"
+              @click="generateIrnOnline"
+            >
+              {{ onlineBusy ? t`Working...` : t`Generate IRN online` }}
+            </Button>
+          </div>
+          <p
+            v-if="!apiReady && fyo.isElectron"
+            class="mt-2 text-sm text-gray-600 dark:text-gray-400"
+          >
+            {{
+              t`Have your own GSP or e-invoice API access? Add it in Settings > E-invoice API to get IRNs here in one click.`
+            }}
+          </p>
+          <div v-if="onlineSummary" class="mt-2 text-sm">
+            <p>
+              {{ t`${onlineSummary.attached.length} done online.` }}
+            </p>
+            <ul v-if="onlineSummary.skipped.length" class="mt-1 text-red-600">
+              <li
+                v-for="item in onlineSummary.skipped"
+                :key="item.docNo + item.reason"
+              >
+                {{ item.docNo }}: {{ item.reason }}
+              </li>
+            </ul>
           </div>
           <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
             {{
@@ -167,14 +258,32 @@
           <ul v-if="problems.length" class="mt-3 text-sm text-red-600">
             <li v-for="problem in problems" :key="problem">{{ problem }}</li>
           </ul>
-          <div class="mt-3">
+          <div class="mt-3 flex flex-wrap gap-3">
             <Button
               :disabled="problems.length > 0 || !selectedDocs.length"
               @click="exportEwayBill"
             >
               {{ t`Export e-way bill JSON` }}
             </Button>
+            <Button
+              v-if="apiReady"
+              type="primary"
+              :disabled="
+                problems.length > 0 || !selectedDocs.length || onlineBusy
+              "
+              @click="generateEwbOnline"
+            >
+              {{ t`Generate e-way bill online (by IRN)` }}
+            </Button>
           </div>
+          <p
+            v-if="apiReady"
+            class="mt-2 text-sm text-gray-600 dark:text-gray-400"
+          >
+            {{
+              t`Online e-way bills need the invoice's IRN first. For bills without an IRN (unregistered buyers), use the JSON file.`
+            }}
+          </p>
           <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
             {{
               t`Upload on the e-way bill portal under Generate > Bulk. Check the first upload on the portal before relying on this file.`
@@ -194,7 +303,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { getSavePath } from 'src/utils/ui';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import type { EDocument } from '../../regional/in/edocs/eDocuments';
 import { getEDocuments } from '../../regional/in/edocs/eDocuments';
 import { buildEinvoiceFile } from '../../regional/in/edocs/einvoiceJson';
@@ -208,6 +317,14 @@ import {
   transportProblems,
 } from '../../regional/in/edocs/ewaybillJson';
 import type { Transport } from '../../regional/in/edocs/ewaybillJson';
+import { getEInvoiceRecord } from '../../regional/in/edocs/irpResponse';
+import {
+  cancelIrnOnline,
+  generateEwbsOnline,
+  generateIrnsOnline,
+  IRN_CANCEL_REASONS,
+} from '../../regional/in/edocs/irpOnline';
+import type { IrpCaller } from '../../regional/in/edocs/irpOnline';
 
 const inputClass =
   'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100';
@@ -259,6 +376,7 @@ async function load() {
       docs.value.map((doc) => [doc.name, doc.problems.length === 0])
     );
     loaded.value = true;
+    await loadRecords();
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error);
   } finally {
@@ -310,5 +428,86 @@ async function exportEwayBill() {
     buildEwayBillFile(selectedDocs.value, transport.value),
     `ewaybill-${fromDate.value}-${toDate.value}`
   );
+}
+
+// Live IRNs through the user's own API access, when set up.
+const companyGstin = String(fyo.singles.AccountingSettings?.gstin ?? '')
+  .trim()
+  .toUpperCase();
+const apiReady = ref(false);
+const onlineBusy = ref(false);
+const onlineSummary = shallowRef<IrpImportSummary | null>(null);
+const records = ref<Record<string, Record<string, string> | null>>({});
+const cancelTarget = ref('');
+const cancelReason = ref('2');
+const cancelRemark = ref('');
+
+onMounted(async () => {
+  if (!fyo.isElectron || !companyGstin) return;
+  const settings = await ipc.getIrpSettings(companyGstin);
+  apiReady.value = !!settings?.username && settings.hasPassword;
+});
+
+const call: IrpCaller = (request) => ipc.irpAction(companyGstin, request);
+
+async function loadRecords() {
+  const entries = await Promise.all(
+    docs.value.map(
+      async (doc) => [doc.name, await getEInvoiceRecord(fyo, doc.name)] as const
+    )
+  );
+  records.value = Object.fromEntries(entries);
+}
+
+async function runOnline(work: () => Promise<IrpImportSummary>) {
+  onlineBusy.value = true;
+  errorMessage.value = '';
+  try {
+    onlineSummary.value = await work();
+    await loadRecords();
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    onlineBusy.value = false;
+  }
+}
+
+async function generateIrnOnline() {
+  await runOnline(() => generateIrnsOnline(fyo, einvoiceDocs.value, call));
+}
+
+async function generateEwbOnline() {
+  await runOnline(() =>
+    generateEwbsOnline(
+      fyo,
+      selectedDocs.value.map((doc) => doc.name),
+      transport.value,
+      call
+    )
+  );
+}
+
+async function cancelIrn(invoice: string) {
+  onlineBusy.value = true;
+  errorMessage.value = '';
+  try {
+    const result = await cancelIrnOnline(
+      fyo,
+      invoice,
+      cancelReason.value,
+      cancelRemark.value,
+      call
+    );
+    if (result.ok) {
+      cancelTarget.value = '';
+      cancelRemark.value = '';
+      showToast({ type: 'success', message: t`IRN cancelled` });
+      await loadRecords();
+    } else {
+      errorMessage.value = result.error;
+    }
+  } finally {
+    onlineBusy.value = false;
+  }
 }
 </script>

@@ -23,6 +23,7 @@
       <UsersPanel v-if="activeTab === USERS_TAB" />
       <LicencePanel v-else-if="activeTab === LICENCE_TAB" />
       <EmailPanel v-else-if="activeTab === EMAIL_TAB" />
+      <EInvoicePanel v-else-if="activeTab === EINVOICE_TAB" />
       <LanPanel v-else-if="activeTab === NETWORK_TAB" />
 
       <!-- Section Container -->
@@ -153,6 +154,7 @@ import { can } from 'src/utils/session';
 import CommonFormSection from '../CommonForm/CommonFormSection.vue';
 import UsersPanel from './UsersPanel.vue';
 import EmailPanel from './EmailPanel.vue';
+import EInvoicePanel from './EInvoicePanel.vue';
 import LicencePanel from 'src/components/LicencePanel.vue';
 import LanPanel from './LanPanel.vue';
 import { isLanPath } from 'utils/lanPath';
@@ -161,6 +163,7 @@ const COMPONENT_NAME = 'Settings';
 const USERS_TAB = 'Users';
 const LICENCE_TAB = 'Licence';
 const EMAIL_TAB = 'Email';
+const EINVOICE_TAB = 'EInvoiceApi';
 const NETWORK_TAB = 'Network';
 
 export default defineComponent({
@@ -172,6 +175,7 @@ export default defineComponent({
     UsersPanel,
     LicencePanel,
     EmailPanel,
+    EInvoicePanel,
     LanPanel,
   },
   provide() {
@@ -183,6 +187,7 @@ export default defineComponent({
       USERS_TAB,
       LICENCE_TAB,
       EMAIL_TAB,
+      EINVOICE_TAB,
       NETWORK_TAB,
     };
   },
@@ -234,6 +239,9 @@ export default defineComponent({
       const tabs = [...(this.groupedFields?.keys() ?? [])];
       if (this.fyo.isElectron && can('settings')) {
         tabs.push(EMAIL_TAB);
+        if (this.fyo.singles.SystemSettings?.countryCode === 'in') {
+          tabs.push(EINVOICE_TAB);
+        }
       }
       if (!can('users')) {
         return [...tabs, LICENCE_TAB];
@@ -247,6 +255,7 @@ export default defineComponent({
         [USERS_TAB]: this.t`Users`,
         [LICENCE_TAB]: this.t`Licence`,
         [EMAIL_TAB]: this.t`Email`,
+        [EINVOICE_TAB]: this.t`E-invoice API`,
         [NETWORK_TAB]: this.t`Network`,
         [ModelNameEnum.AccountingSettings]: this.t`General`,
         [ModelNameEnum.PrintSettings]: this.t`Print`,
