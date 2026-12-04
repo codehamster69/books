@@ -1,0 +1,20 @@
+{
+  "source": "Protean e-TCS file format for Form No. 143 (27EQ), Q1 to Q4, version 1.1 for tax year 2026-27 onwards (tinpan.proteantech.in). Batch and challan records match Form 140; state and collector type codes are in tds-rules/form140Format.json.",
+  "fileType": "TC1",
+  "formNumber": "143",
+  "firstTaxYear": 2026,
+  "collecteeCodes": {
+    "C": "1",
+    "P": "2",
+    "H": "3",
+    "A": "4",
+    "T": "4",
+    "F": "7",
+    "B": "8",
+    "J": "9"
+  },
+  "otherCollecteeCode": "10",
+  "remarks": {
+    "noPan": "C"
+  }
+}

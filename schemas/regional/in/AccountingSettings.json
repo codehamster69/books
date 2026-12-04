@@ -9,12 +9,45 @@
       "section": "Default"
     },
     {
+      "fieldname": "compositionCategory",
+      "label": "Composition Scheme",
+      "fieldtype": "Select",
+      "placeholder": "Not in composition",
+      "options": [
+        {
+          "value": "Manufacturer",
+          "label": "Manufacturer (1%)"
+        },
+        {
+          "value": "Trader",
+          "label": "Trader (1%)"
+        },
+        {
+          "value": "Restaurant",
+          "label": "Restaurant (5%)"
+        },
+        {
+          "value": "Services",
+          "label": "Services (6%)"
+        }
+      ],
+      "section": "Default"
+    },
+    {
       "fieldname": "tdsAccount",
       "label": "TDS Payable Account",
       "fieldtype": "Link",
       "target": "Account",
       "default": "TDS",
       "section": "Default"
+    },
+    {
+      "fieldname": "tcsAccount",
+      "label": "TCS Payable Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Default",
+      "placeholder": "TCS Payable"
     },
     {
       "fieldname": "tan",

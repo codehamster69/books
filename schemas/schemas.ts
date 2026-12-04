@@ -11,6 +11,9 @@ import GetStarted from './app/GetStarted.json';
 import Invoice from './app/Invoice.json';
 import InvoiceItem from './app/InvoiceItem.json';
 import Item from './app/Item.json';
+import Budget from './app/Budget.json';
+import BudgetAccount from './app/BudgetAccount.json';
+import CostCenter from './app/CostCenter.json';
 import JournalEntry from './app/JournalEntry.json';
 import JournalEntryAccount from './app/JournalEntryAccount.json';
 import Misc from './app/Misc.json';
@@ -143,6 +146,9 @@ export const appSchemas: Schema[] | SchemaStub[] = [
 
   JournalEntry as Schema,
   JournalEntryAccount as Schema,
+  CostCenter as Schema,
+  Budget as Schema,
+  BudgetAccount as Schema,
 
   Invoice as Schema,
   ItemEnquiry as Schema,

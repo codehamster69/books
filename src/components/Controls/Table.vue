@@ -159,7 +159,11 @@ export default {
       return ratio;
     },
     tableFields() {
-      const fields = fyo.schemaMap[this.df.target].tableFields ?? [];
+      const showCostCenter =
+        !!fyo.singles.AccountingSettings?.enableCostCenters;
+      const fields = (fyo.schemaMap[this.df.target].tableFields ?? []).filter(
+        (fieldname) => fieldname !== 'costCenter' || showCostCenter
+      );
       return fields.map((fieldname) => fyo.getField(this.df.target, fieldname));
     },
   },

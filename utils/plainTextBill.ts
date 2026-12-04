@@ -248,6 +248,7 @@ export function getPlainTextBill(
   if (doc.totalDiscount) total('Discount', `-${str(doc.totalDiscount)}`);
   for (const tax of (doc.taxes as Row[] | undefined) ?? [])
     total(String(tax.account), tax.amount);
+  if (doc.tcsCollected) total(str(doc.tcsLabel), doc.tcsCollected);
   out.push(pad('-'.repeat(totalWidth), width, 'r'));
   total('GRAND TOTAL', doc.grandTotal);
   out.push(...wrap(`Amount in words: ${str(doc.grandTotalInWords)}`, width));

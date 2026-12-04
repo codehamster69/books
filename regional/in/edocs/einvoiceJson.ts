@@ -77,6 +77,8 @@ export function buildEinvoice(doc: EDocument) {
 
   const discount = paise(doc.discountAfterTax);
   const total = paise(doc.total);
+  // TCS collected on the bill goes in OthChrg, not in the round-off.
+  const otherCharges = doc.otherCharges ? paise(doc.otherCharges) : 0;
 
   return {
     Version: EINVOICE_SCHEMA_VERSION,
@@ -101,9 +103,10 @@ export function buildEinvoice(doc: EDocument) {
       IgstVal: rupees(igst),
       CesVal: 0,
       Discount: rupees(discount),
+      OthChrg: rupees(otherCharges),
       // Whatever the rounded lines do not explain, so that
-      // TotInvVal = AssVal + taxes - Discount + RndOffAmt.
-      RndOffAmt: rupees(total - itemsTotal + discount),
+      // TotInvVal = AssVal + taxes - Discount + OthChrg + RndOffAmt.
+      RndOffAmt: rupees(total - itemsTotal + discount - otherCharges),
       TotInvVal: rupees(total),
     },
     ...(doc.original
