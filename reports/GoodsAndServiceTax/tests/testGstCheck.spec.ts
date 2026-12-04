@@ -53,7 +53,7 @@ async function party(name: string, values: DocValueMap = {}) {
 async function invoice(
   schemaName: ModelNameEnum.SalesInvoice | ModelNameEnum.PurchaseInvoice,
   partyName: string,
-  items: { item: string; quantity: number; rate: number }[],
+  items: { item: string; quantity: number; rate: number; tax?: string }[],
   values: DocValueMap = {}
 ) {
   const doc = fyo.doc.getNewDoc(schemaName, {
@@ -124,7 +124,8 @@ test('GST Check lists each problem against the voucher to fix', async (t) => {
   const wrongHead = await invoice(
     ModelNameEnum.SalesInvoice,
     'Local consumer',
-    [{ item: 'IGST item', quantity: 1, rate: 100 }]
+    // Tax typed on the line (as an import would) is kept as given.
+    [{ item: 'IGST item', quantity: 1, rate: 100, tax: 'IGST-18' }]
   );
   const noHsn = await invoice(ModelNameEnum.SalesInvoice, 'Local consumer', [
     { item: 'No HSN item', quantity: 1, rate: 100 },

@@ -2,6 +2,13 @@
   "name": "SalesInvoice",
   "fields": [
     {
+      "fieldname": "placeOfSupply",
+      "label": "Place of Supply",
+      "fieldtype": "AutoComplete",
+      "placeholder": "Place of Supply",
+      "section": "Default"
+    },
+    {
       "fieldname": "tcsSection",
       "label": "TCS Goods",
       "fieldtype": "Data",

@@ -30,6 +30,7 @@ import { assertIsType } from 'utils/index';
 import { SelectFileOptions } from 'utils/types';
 import { RouteLocationRaw } from 'vue-router';
 import { evaluateHidden } from './doc';
+import { checkGstin } from 'regional/in/gstin';
 import { showDialog, showToast } from './interactive';
 import { showSidebar } from './refs';
 import {
@@ -112,6 +113,50 @@ export async function confirmFormDiscard(doc: Doc | null, form: HTMLElement) {
     focused.focus();
   }
   return discard === true;
+}
+
+/**
+ * Before a party is saved from the quick-create panel, a GSTIN that fails
+ * the offline check (shape, state code, check character) is shown and the
+ * user chooses to fix it or keep it. Like Tally it is never refused, since
+ * imports and old records can hold one.
+ */
+export async function confirmPartyGstin(doc: Doc): Promise<boolean> {
+  if (doc.schemaName !== ModelNameEnum.Party) {
+    return true;
+  }
+  // Let a change still being typed reach the doc first.
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  const gstin = doc.get('gstin') as string | undefined;
+  if (!gstin || doc.get('gstType') !== 'Registered Regular') {
+    return true;
+  }
+  const check = checkGstin(gstin);
+  if (check.ok) {
+    return true;
+  }
+
+  const keep = await showDialog({
+    title: t`GSTIN ${check.gstin} looks wrong`,
+    detail: check.suggestion
+      ? t`${check.reason}. Did you mean ${check.suggestion}?`
+      : check.reason,
+    type: 'warning',
+    buttons: [
+      {
+        label: t`Fix GSTIN`,
+        action: () => false,
+        isPrimary: true,
+        isEscape: true,
+      },
+      { label: t`Save Anyway`, action: () => true },
+    ],
+  });
+  return keep === true;
 }
 
 export async function deleteDocWithPrompt(doc: Doc) {
@@ -375,8 +420,10 @@ export function getFieldsGroupedByTabAndSection(
 ): UIGroupedFields {
   const grouped: UIGroupedFields = new Map();
   for (const field of schema?.fields ?? []) {
-    const tab = field.tab ?? 'Main';
-    const section = field.section ?? 'Default';
+    // Schema sections and tabs are translated on load, so the fallback must
+    // be too, or untitled fields split off into their own group.
+    const tab = field.tab ?? t`Main`;
+    const section = field.section ?? t`Default`;
     if (!grouped.has(tab)) {
       grouped.set(tab, new Map());
     }

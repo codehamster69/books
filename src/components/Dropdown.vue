@@ -25,6 +25,7 @@
           min-w-40
           overflow-hidden
         "
+        :style="{ maxWidth: 'min(28rem, calc(100vw - 2rem))' }"
       >
         <div
           class="

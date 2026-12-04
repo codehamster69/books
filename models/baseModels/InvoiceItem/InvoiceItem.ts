@@ -169,6 +169,14 @@ export abstract class InvoiceItem extends Doc {
     }
   }
 
+  /** The item's tax template, adjusted by the invoice for its place of supply. */
+  async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
+    if (!tax || !this.parentdoc?.getTaxForPlace) {
+      return tax;
+    }
+    return await this.parentdoc.getTaxForPlace(tax);
+  }
+
   async getTotalTaxRate(): Promise<number> {
     if (!this.tax) {
       return 0;
@@ -412,7 +420,7 @@ export abstract class InvoiceItem extends Doc {
         )) as string;
 
         if (itemTax) {
-          return itemTax;
+          return await this.getTaxForPlace(itemTax);
         }
 
         const itemGroup = (await this.fyo.getValue(
@@ -427,7 +435,7 @@ export abstract class InvoiceItem extends Doc {
 
         const itemGroupDoc = await this.fyo.doc.getDoc('ItemGroup', itemGroup);
 
-        return itemGroupDoc?.tax as string;
+        return await this.getTaxForPlace(itemGroupDoc?.tax as string);
       },
       dependsOn: ['item'],
     },

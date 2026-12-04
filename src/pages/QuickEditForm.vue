@@ -113,6 +113,7 @@ import {
   commonDocSubmit,
   commonDocSync,
   confirmFormDiscard,
+  confirmPartyGstin,
   focusOrSelectFormControl,
 } from 'src/utils/ui';
 import { useDocShortcuts } from 'src/utils/vueUtils';
@@ -257,6 +258,10 @@ export default defineComponent({
     },
     async sync() {
       if (!this.doc) {
+        return;
+      }
+
+      if (!(await confirmPartyGstin(this.doc))) {
         return;
       }
 

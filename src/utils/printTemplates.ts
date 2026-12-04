@@ -344,8 +344,9 @@ async function getPlaceOfSupply(doc: Doc): Promise<string> {
     'gstin',
   ] as never)) as { address?: string; gstin?: string };
 
-  let place = '';
-  if (party.address) {
+  // The invoice's own place of supply (India) wins, as in the GST returns.
+  let place = resolveStateName(doc.placeOfSupply);
+  if (!place && party.address) {
     const fields = ['state'];
     if (doc.fyo.getField(ModelNameEnum.Address, 'pos')) {
       fields.unshift('pos');

@@ -204,6 +204,14 @@ export abstract class Invoice extends Transactional {
     return null;
   }
 
+  /**
+   * The tax template a line should use given this invoice's place of supply.
+   * Regional models override this (India switches CGST + SGST and IGST).
+   */
+  async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
+    return tax;
+  }
+
   get isReturn(): boolean {
     return !!this.returnAgainst;
   }
@@ -1515,7 +1523,10 @@ export abstract class Invoice extends Transactional {
 
       return (this.availableLoyaltyPoints ?? 0) <= 0;
     },
-    coupons: () => this.isSubmitted && !this.coupons?.length,
+    coupons: () =>
+      !this.coupons?.length &&
+      (this.isSubmitted ||
+        !this.fyo.singles.AccountingSettings?.enableCouponCode),
     priceList: () =>
       !this.fyo.singles.AccountingSettings?.enablePriceList ||
       (!this.canEdit && !this.priceList),
