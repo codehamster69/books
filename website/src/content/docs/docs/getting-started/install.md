@@ -9,9 +9,9 @@ Ledra is a desktop app. You install it on your own computer, and your books are 
 
 ## Download
 
-1. Go to the [Download page](/download) and choose Windows, macOS or Linux. Pick the file for your system.
+1. Go to the [Download page](/download) and choose Windows, macOS (Apple silicon or Intel) or Linux.
 2. Run the installer (Windows), open the disk image and drag the app to Applications (macOS), or use the package for your distribution (Linux).
-3. Open Ledra.
+3. Open Ledra. The first time, Windows or macOS may warn you that it cannot verify the app. This is expected and safe: see [Warnings when you first open Ledra](/docs/getting-started/security-warnings/) for the two clicks that get past it.
 
 ## Before you start
 
@@ -21,6 +21,6 @@ Ledra is a desktop app. You install it on your own computer, and your books are 
 
 ## Updating
 
-Install the newer version over the old one. Your companies are kept. Updates carry new compliance changes, so update before each filing season. See [Keeping GST rules up to date](/docs/gst/keeping-rules-updated/).
+Ledra tells you when a new version is out. On Windows and Linux it installs the update when you restart. On macOS it opens the Download page: drag the new version into Applications to replace the old one. Your companies are kept. Updates carry new compliance changes, so update before each filing season. See [Keeping GST rules up to date](/docs/gst/keeping-rules-updated/).
 
 Next: [Create your company](/docs/getting-started/create-company/).

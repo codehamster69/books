@@ -2,7 +2,7 @@
 title: Create your company
 description: Set up a new company in Ledra, or open an existing one.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 When you open Ledra for the first time it asks you to create a company or open an existing file.

@@ -1,9 +1,9 @@
 import databaseManager from 'backend/database/manager';
-import { app, dialog } from 'electron';
+import { app, dialog, shell } from 'electron';
 import { autoUpdater, UpdateInfo } from 'electron-updater';
 import { emitMainProcessError } from '../backend/helpers';
 import { Main } from '../main';
-import { PRODUCT_NAME } from '../utils/brand';
+import { DOWNLOAD_URL, PRODUCT_NAME } from '../utils/brand';
 import { isNetworkError } from './helpers';
 
 export default function registerAutoUpdaterListeners(main: Main) {
@@ -27,6 +27,25 @@ export default function registerAutoUpdaterListeners(main: Main) {
   autoUpdater.on('update-available', async (info: UpdateInfo) => {
     const currentVersion = app.getVersion();
     const nextVersion = info.version;
+
+    // Mac builds are not signed with an Apple Developer ID yet, and macOS
+    // refuses to swap in an update that isn't. Send people to the download
+    // page instead of downloading an update that can't be installed.
+    if (process.platform === 'darwin') {
+      const option = await dialog.showMessageBox({
+        type: 'info',
+        title: 'Update Available',
+        message: `${PRODUCT_NAME} ${nextVersion} is available`,
+        detail: `You have ${currentVersion}. Download the new version and drag it into Applications to replace this one. Your companies are kept.`,
+        buttons: ['Download', 'Later'],
+      });
+
+      if (option.response === 0) {
+        await shell.openExternal(DOWNLOAD_URL);
+      }
+      return;
+    }
+
     const isCurrentBeta = currentVersion.includes('beta');
     const isNextBeta = nextVersion.includes('beta');
 

@@ -29,6 +29,10 @@ const appBuilderConfig = {
     artifactName: '${productName}-v${version}-mac-${arch}.${ext}',
     category: 'public.app-category.finance',
     icon: 'build/icon.icns',
+    // Without a Developer ID, LEDRA_ADHOC_SIGN=1 (release workflow) ad-hoc
+    // signs the app so it launches on Apple silicon. Users still see a
+    // Gatekeeper warning once; see the Download page.
+    ...(process.env.LEDRA_ADHOC_SIGN === '1' ? { identity: '-' } : {}),
     hardenedRuntime: true,
     gatekeeperAssess: false,
     darkModeSupport: false,

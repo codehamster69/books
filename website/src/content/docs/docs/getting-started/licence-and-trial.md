@@ -2,7 +2,7 @@
 title: Licence and trial
 description: How the 30-day trial, licence key, grace period and read-only mode work.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ## The free trial
