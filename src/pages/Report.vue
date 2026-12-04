@@ -54,6 +54,7 @@
 import { t } from 'fyo';
 import { DocValue } from 'fyo/core/types';
 import { reports } from 'reports';
+import { EXCEL_LABEL, getExcelExportAction } from 'reports/commonExporter';
 import { Report } from 'reports/Report';
 import Button from 'src/components/Button.vue';
 import ComplianceNotice from 'src/components/ComplianceNotice.vue';
@@ -110,7 +111,10 @@ export default defineComponent({
       return reports[this.reportClassName]?.title ?? t`Report`;
     },
     groupedActions() {
-      const actions = this.report?.getActions() ?? [];
+      const actions = [...(this.report?.getActions() ?? [])];
+      if (this.report && !actions.some((a) => a.label === EXCEL_LABEL)) {
+        actions.unshift(getExcelExportAction(this.report as Report));
+      }
       const actionsMap = actions.reduce((acc, ac) => {
         if (!ac.group) {
           ac.group = 'none';

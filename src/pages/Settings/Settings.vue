@@ -22,6 +22,7 @@
 
       <UsersPanel v-if="activeTab === USERS_TAB" />
       <LicencePanel v-else-if="activeTab === LICENCE_TAB" />
+      <EmailPanel v-else-if="activeTab === EMAIL_TAB" />
 
       <!-- Section Container -->
       <div
@@ -150,11 +151,13 @@ import { computed, defineComponent, inject } from 'vue';
 import { can } from 'src/utils/session';
 import CommonFormSection from '../CommonForm/CommonFormSection.vue';
 import UsersPanel from './UsersPanel.vue';
+import EmailPanel from './EmailPanel.vue';
 import LicencePanel from 'src/components/LicencePanel.vue';
 
 const COMPONENT_NAME = 'Settings';
 const USERS_TAB = 'Users';
 const LICENCE_TAB = 'Licence';
+const EMAIL_TAB = 'Email';
 
 export default defineComponent({
   components: {
@@ -164,6 +167,7 @@ export default defineComponent({
     CommonFormSection,
     UsersPanel,
     LicencePanel,
+    EmailPanel,
   },
   provide() {
     return { doc: computed(() => this.doc) };
@@ -173,6 +177,7 @@ export default defineComponent({
       shortcuts: inject(shortcutsKey),
       USERS_TAB,
       LICENCE_TAB,
+      EMAIL_TAB,
     };
   },
   data() {
@@ -218,6 +223,9 @@ export default defineComponent({
     },
     tabs(): string[] {
       const tabs = [...(this.groupedFields?.keys() ?? [])];
+      if (this.fyo.isElectron && can('settings')) {
+        tabs.push(EMAIL_TAB);
+      }
       return can('users')
         ? [...tabs, USERS_TAB, LICENCE_TAB]
         : [...tabs, LICENCE_TAB];
@@ -226,6 +234,7 @@ export default defineComponent({
       return {
         [USERS_TAB]: this.t`Users`,
         [LICENCE_TAB]: this.t`Licence`,
+        [EMAIL_TAB]: this.t`Email`,
         [ModelNameEnum.AccountingSettings]: this.t`General`,
         [ModelNameEnum.PrintSettings]: this.t`Print`,
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,
@@ -299,7 +308,8 @@ export default defineComponent({
     const tab = this.$route.query.tab;
     if (
       typeof tab === 'string' &&
-      (tab === LICENCE_TAB || this.schemas.some(({ name }) => name === tab))
+      (tab === LICENCE_TAB ||
+        tab === EMAIL_TAB || this.schemas.some(({ name }) => name === tab))
     ) {
       this.activeTab = tab;
     }
