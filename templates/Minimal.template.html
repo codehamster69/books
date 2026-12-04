@@ -170,6 +170,12 @@
         <p>{{ doc.totalDiscount }}</p>
       </div>
 
+      <!-- TCS collected (India) -->
+      <div class="flex pl-2 justify-between py-1" v-if="doc.tcsCollected">
+        <h3>{{ doc.tcsLabel }}</h3>
+        <p>{{ doc.tcsCollected }}</p>
+      </div>
+
       <!-- Grand Total -->
       <div
         class="flex pl-2 justify-between py-1 font-semibold"

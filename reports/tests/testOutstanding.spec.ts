@@ -161,10 +161,9 @@ test('receivables age open balances by posting day and include customer advances
     'later cutoff reflects payments and cancellations'
   );
 
-  // Older databases have no due-date column. A database with an extension can
-  // provide due dates, while invoices with NULL still use their posting dates.
+  // Invoices carry a due date (bill date plus the party's credit days);
+  // ageing counts from it, and NULL falls back to the posting date.
   const knex = database.db!.knex!;
-  await knex.schema.alterTable(sale, (table) => table.date('dueDate'));
   await knex(sale)
     .where({ name: thirty.name })
     .update({ dueDate: '2024-04-01' });

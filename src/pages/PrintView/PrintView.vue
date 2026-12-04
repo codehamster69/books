@@ -47,6 +47,13 @@
         :copies="copies"
       />
     </div>
+    <SendDocumentModal
+      :open="sendMode !== null"
+      :mode="sendMode ?? 'email'"
+      :doc="(doc as Doc | null)"
+      :printed="printed"
+      @close="sendMode = null"
+    />
   </div>
 </template>
 <script lang="ts">
@@ -58,6 +65,9 @@ import Button from 'src/components/Button.vue';
 import AutoComplete from 'src/components/Controls/AutoComplete.vue';
 import DropdownWithActions from 'src/components/DropdownWithActions.vue';
 import PageHeader from 'src/components/PageHeader.vue';
+import SendDocumentModal, {
+  PrintedDocument,
+} from 'src/components/SendDocumentModal.vue';
 import { handleErrorWithDialog } from 'src/errorHandling';
 import { fyo } from 'src/initFyo';
 import {
@@ -79,6 +89,7 @@ export default defineComponent({
     AutoComplete,
     PrintContainer,
     DropdownWithActions,
+    SendDocumentModal,
   },
   props: {
     schemaName: { type: String, required: true },
@@ -92,6 +103,7 @@ export default defineComponent({
       templateDoc: null,
       templateName: null,
       templateList: [],
+      sendMode: null,
     } as {
       doc: null | Doc;
       scale: number;
@@ -99,6 +111,7 @@ export default defineComponent({
       templateDoc: null | PrintTemplate;
       templateName: null | string;
       templateList: string[];
+      sendMode: null | 'email' | 'whatsapp';
     };
   },
   computed: {
@@ -132,8 +145,34 @@ export default defineComponent({
 
       return { values, template };
     },
+    printed(): PrintedDocument {
+      return {
+        getHtml: () =>
+          (
+            this.$refs.printContainer as
+              | { getPrintHtml?: () => string | null }
+              | undefined
+          )?.getPrintHtml?.() ?? null,
+        width: this.templateDoc?.width ?? 21,
+        height: this.templateDoc?.height ?? 29.7,
+      };
+    },
     actions(): Action[] {
-      const actions = [
+      const actions: Action[] = [
+        {
+          label: this.t`Send by Email`,
+          group: this.t`Send`,
+          action: () => {
+            this.sendMode = 'email';
+          },
+        },
+        {
+          label: this.t`Send on WhatsApp`,
+          group: this.t`Send`,
+          action: () => {
+            this.sendMode = 'whatsapp';
+          },
+        },
         {
           label: this.t`Bill Designer`,
           group: this.t`View`,

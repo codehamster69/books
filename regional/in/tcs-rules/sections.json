@@ -1,0 +1,200 @@
+[
+  {
+    "id": "liquor",
+    "label": "Alcoholic liquor for human consumption",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 1",
+    "collectionCode": "1068",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "tenduLeaves",
+    "label": "Tendu leaves",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 2",
+    "collectionCode": "1069",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "timberForestLease",
+    "label": "Timber obtained under a forest lease",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 3",
+    "collectionCode": "1070",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "timberOther",
+    "label": "Timber obtained other than under a forest lease",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 3",
+    "collectionCode": "1071",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "forestProduce",
+    "label": "Other forest produce (not timber or tendu leaves) under a forest lease",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 3",
+    "collectionCode": "1072",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "scrap",
+    "label": "Scrap",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 4",
+    "collectionCode": "1073",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "minerals",
+    "label": "Coal, lignite or iron ore",
+    "oldSection": "206C(1)",
+    "newSection": "394(1) Table Sl. 5",
+    "collectionCode": "1074",
+    "rate": 2,
+    "threshold": null,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "motorVehicle",
+    "label": "Motor vehicle worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(a)",
+    "collectionCode": "1075",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "wristWatch",
+    "label": "Wrist watch worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1076",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "artPiece",
+    "label": "Art piece such as antiques, paintings, sculptures worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1077",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "collectibles",
+    "label": "Collectibles such as coins or stamps worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1078",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "yacht",
+    "label": "Yacht, rowing boat, canoe or helicopter worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1079",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "sunglasses",
+    "label": "Pair of sunglasses worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1080",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "handbag",
+    "label": "Bag such as handbag or purse worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1081",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "shoes",
+    "label": "Pair of shoes worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1082",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "sportswear",
+    "label": "Sportswear and equipment (golf kit, ski-wear) worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1083",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "homeTheatre",
+    "label": "Home theatre system worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1084",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "racehorse",
+    "label": "Horse for horse racing or polo worth more than 10 lakh",
+    "oldSection": "206C(1F)",
+    "newSection": "394(1) Table Sl. 6.D(b)",
+    "collectionCode": "1085",
+    "rate": 1,
+    "threshold": 1000000,
+    "effectiveFrom": "2026-04-01",
+    "effectiveTo": null
+  }
+]

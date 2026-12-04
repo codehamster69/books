@@ -1,11 +1,16 @@
 import { BatchExpiry } from './BatchExpiry/BatchExpiry';
 import { BalanceSheet } from './BalanceSheet/BalanceSheet';
 import { BankReconciliation } from './BankReconciliation/BankReconciliation';
+import {
+  BudgetVsActual,
+  CostCenterSummary,
+} from './CostCenter/CostCenterReports';
 import { DayBook } from './DayBook/DayBook';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
 import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
+import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import { ITC04 } from './JobWork/ITC04';
 import {
@@ -16,7 +21,15 @@ import {
   PendingPurchaseOrders,
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
+import { OverdueBills } from './OverdueBills/OverdueBills';
+import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
+import { PartyStatement } from './PartyStatement/PartyStatement';
+import { PurchaseRegister, SalesRegister } from './Registers/Registers';
+import { CashFlow } from './CashFlow/CashFlow';
+import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
+import { FundsFlowReport } from './FundsFlow/FundsFlow';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
+import { TcsCollections } from './TcsCollections/TcsCollections';
 import { TdsDeductions } from './TdsDeductions/TdsDeductions';
 import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
@@ -29,15 +42,28 @@ export const reports = {
   ProfitAndLoss,
   BalanceSheet,
   TrialBalance,
+  CashFlow,
+  RatioAnalysis,
+  FundsFlow: FundsFlowReport,
+  CostCenterSummary,
+  BudgetVsActual,
   OutstandingReceivables,
   OutstandingPayables,
+  OverdueBills,
+  PartyStatement,
+  SalesRegister,
+  PurchaseRegister,
   BankReconciliation,
+  PostDatedCheques,
   GSTR1,
   GSTR2,
   GSTR3B,
+  GSTR9,
+  CMP08,
   GstCheck,
   ITC04,
   TdsDeductions,
+  TcsCollections,
   StockLedger,
   StockBalance,
   StockSummary,

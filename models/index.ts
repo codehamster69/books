@@ -5,6 +5,8 @@ import { AccountingSettings } from './baseModels/AccountingSettings/AccountingSe
 import { Address } from './baseModels/Address/Address';
 import { Defaults } from './baseModels/Defaults/Defaults';
 import { Item } from './baseModels/Item/Item';
+import { Budget, BudgetAccount } from './baseModels/Budget/Budget';
+import { CostCenter } from './baseModels/CostCenter/CostCenter';
 import { JournalEntry } from './baseModels/JournalEntry/JournalEntry';
 import { JournalEntryAccount } from './baseModels/JournalEntryAccount/JournalEntryAccount';
 import { Misc } from './baseModels/Misc';
@@ -76,6 +78,9 @@ export const models = {
   ItemEnquiry,
   JournalEntry,
   JournalEntryAccount,
+  CostCenter,
+  Budget,
+  BudgetAccount,
   Misc,
   Lead,
   Party,
@@ -144,5 +149,16 @@ export async function getRegionalModels(
     './regionalModels/in/PurchaseInvoice'
   );
   const { TdsChallan } = await import('./regionalModels/in/TdsChallan');
-  return { Address, Party, PurchaseInvoice, TdsChallan };
+  const { TcsChallan } = await import('./regionalModels/in/TcsChallan');
+  const { Item } = await import('./regionalModels/in/Item');
+  const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
+  return {
+    Address,
+    Party,
+    PurchaseInvoice,
+    SalesInvoice,
+    Item,
+    TdsChallan,
+    TcsChallan,
+  };
 }

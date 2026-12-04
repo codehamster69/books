@@ -1,0 +1,33 @@
+{
+  "name": "TcsChallanItem",
+  "label": "TCS Challan Collection",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "bill",
+      "label": "Bill",
+      "fieldtype": "Link",
+      "target": "SalesInvoice",
+      "required": true
+    },
+    {
+      "fieldname": "party",
+      "label": "Party",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "tcsSection",
+      "label": "TCS Goods",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "tcs",
+      "label": "TCS",
+      "fieldtype": "Currency",
+      "readOnly": true
+    }
+  ],
+  "tableFields": ["bill", "party", "tcsSection", "tcs"]
+}
