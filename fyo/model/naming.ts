@@ -1,7 +1,7 @@
 import { Fyo } from 'fyo';
 import NumberSeries from 'fyo/models/NumberSeries';
 import { DEFAULT_SERIES_START } from 'fyo/utils/consts';
-import { BaseError } from 'fyo/utils/errors';
+import { BaseError, ConflictError } from 'fyo/utils/errors';
 import { getRandomString } from 'utils';
 import { Doc } from './doc';
 
@@ -81,7 +81,43 @@ export async function getSeriesNext(
     series = (await fyo.doc.getDoc('NumberSeries', prefix)) as NumberSeries;
   }
 
-  return await series.next(schemaName);
+  // Another computer sharing the company may have used numbers since this
+  // copy was loaded, so start from the stored value and try again if it
+  // moves on while this one is being saved. Numbers from this window are
+  // taken one at a time, as they all share the one cached series.
+  return await withSeriesLock(fyo, prefix, async () => {
+    for (let attempt = 0; ; attempt++) {
+      await series.load();
+      try {
+        return await series.next(schemaName);
+      } catch (error) {
+        if (!(error instanceof ConflictError) || attempt >= 9) {
+          throw error;
+        }
+      }
+    }
+  });
+}
+
+const seriesLocks = new WeakMap<Fyo, Map<string, Promise<unknown>>>();
+
+function withSeriesLock<T>(
+  fyo: Fyo,
+  prefix: string,
+  operation: () => Promise<T>
+): Promise<T> {
+  let locks = seriesLocks.get(fyo);
+  if (!locks) {
+    locks = new Map();
+    seriesLocks.set(fyo, locks);
+  }
+  const previous = locks.get(prefix) ?? Promise.resolve();
+  const result = previous.then(operation, operation);
+  locks.set(
+    prefix,
+    result.catch(() => undefined)
+  );
+  return result;
 }
 
 export async function createNumberSeries(

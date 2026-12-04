@@ -22,6 +22,7 @@
 
       <UsersPanel v-if="activeTab === USERS_TAB" />
       <LicencePanel v-else-if="activeTab === LICENCE_TAB" />
+      <LanPanel v-else-if="activeTab === NETWORK_TAB" />
 
       <!-- Section Container -->
       <div
@@ -151,10 +152,13 @@ import { can } from 'src/utils/session';
 import CommonFormSection from '../CommonForm/CommonFormSection.vue';
 import UsersPanel from './UsersPanel.vue';
 import LicencePanel from 'src/components/LicencePanel.vue';
+import LanPanel from './LanPanel.vue';
+import { isLanPath } from 'utils/lanPath';
 
 const COMPONENT_NAME = 'Settings';
 const USERS_TAB = 'Users';
 const LICENCE_TAB = 'Licence';
+const NETWORK_TAB = 'Network';
 
 export default defineComponent({
   components: {
@@ -164,6 +168,7 @@ export default defineComponent({
     CommonFormSection,
     UsersPanel,
     LicencePanel,
+    LanPanel,
   },
   provide() {
     return { doc: computed(() => this.doc) };
@@ -173,6 +178,7 @@ export default defineComponent({
       shortcuts: inject(shortcutsKey),
       USERS_TAB,
       LICENCE_TAB,
+      NETWORK_TAB,
     };
   },
   data() {
@@ -194,8 +200,11 @@ export default defineComponent({
   },
   computed: {
     showBackups(): boolean {
+      // Backups of a shared company are made on the computer that has it.
       return (
-        this.fyo.isElectron && this.activeTab === ModelNameEnum.SystemSettings
+        this.fyo.isElectron &&
+        this.activeTab === ModelNameEnum.SystemSettings &&
+        !isLanPath(this.fyo.db.dbPath)
       );
     },
     canSave() {
@@ -218,14 +227,18 @@ export default defineComponent({
     },
     tabs(): string[] {
       const tabs = [...(this.groupedFields?.keys() ?? [])];
-      return can('users')
-        ? [...tabs, USERS_TAB, LICENCE_TAB]
-        : [...tabs, LICENCE_TAB];
+      if (!can('users')) {
+        return [...tabs, LICENCE_TAB];
+      }
+      return this.fyo.isElectron
+        ? [...tabs, USERS_TAB, NETWORK_TAB, LICENCE_TAB]
+        : [...tabs, USERS_TAB, LICENCE_TAB];
     },
     tabLabels(): Record<string, string> {
       return {
         [USERS_TAB]: this.t`Users`,
         [LICENCE_TAB]: this.t`Licence`,
+        [NETWORK_TAB]: this.t`Network`,
         [ModelNameEnum.AccountingSettings]: this.t`General`,
         [ModelNameEnum.PrintSettings]: this.t`Print`,
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,

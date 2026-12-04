@@ -52,12 +52,20 @@ export enum IPC_ACTIONS {
   GET_LICENCE_STATUS = 'get-licence-status',
   ACTIVATE_LICENCE = 'activate-licence',
   REMOVE_LICENCE = 'remove-licence',
+  // Sharing a company over the LAN
+  LAN_STATUS = 'lan-status',
+  LAN_START_SHARING = 'lan-start-sharing',
+  LAN_STOP_SHARING = 'lan-stop-sharing',
+  LAN_NEW_CODE = 'lan-new-code',
+  LAN_ADD_CONNECTION = 'lan-add-connection',
+  LAN_REMOVE_CONNECTION = 'lan-remove-connection',
 }
 
 // ipcMain.send(...)
 export enum IPC_CHANNELS {
   LOG_MAIN_PROCESS_ERROR = 'main-process-error',
   CONSOLE_LOG = 'console-log',
+  LAN_CHANGES = 'lan-changes',
 }
 
 export enum DB_CONN_FAILURE {

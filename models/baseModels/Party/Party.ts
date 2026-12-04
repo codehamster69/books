@@ -1,5 +1,7 @@
 import { Fyo } from 'fyo';
 import { Doc } from 'fyo/model/doc';
+import { DocValueMap } from 'fyo/core/types';
+import { ConflictError } from 'fyo/utils/errors';
 import {
   Action,
   FiltersMap,
@@ -24,6 +26,34 @@ export class Party extends Doc {
   loyaltyPoints?: number;
   outstandingAmount?: Money;
   async updateOutstandingAmount() {
+    await this._saveDerived(async () => ({
+      outstandingAmount: await this._getOutstandingAmount(),
+    }));
+  }
+
+  /**
+   * Saves a value worked out from the database. Another computer sharing
+   * the company may have saved this party since it was loaded here, so start
+   * from the stored copy and work the value out again if it changes while
+   * saving.
+   */
+  async _saveDerived(getValues: () => Promise<Record<string, unknown>>) {
+    for (let attempt = 0; ; attempt++) {
+      if (!this.dirty) {
+        await this.load();
+      }
+      try {
+        await this.setAndSync((await getValues()) as DocValueMap);
+        return;
+      } catch (error) {
+        if (!(error instanceof ConflictError) || attempt >= 4) {
+          throw error;
+        }
+      }
+    }
+  }
+
+  async _getOutstandingAmount(): Promise<Money> {
     /**
      * If Role === "Both" then outstanding Amount
      * will be the amount to be paid to the party.
@@ -53,17 +83,16 @@ export class Party extends Doc {
       outstandingAmount = outstandingAmount.sub(outstandingPay);
     }
 
-    await this.setAndSync({ outstandingAmount });
+    return outstandingAmount;
   }
 
   async updateLoyaltyPoints() {
-    let loyaltyPoints = 0;
-
-    if (this.role === 'Customer' || this.role === 'Both') {
-      loyaltyPoints = await this._getTotalLoyaltyPoints();
-    }
-
-    await this.setAndSync({ loyaltyPoints });
+    await this._saveDerived(async () => ({
+      loyaltyPoints:
+        this.role === 'Customer' || this.role === 'Both'
+          ? await this._getTotalLoyaltyPoints()
+          : 0,
+    }));
   }
 
   async _getTotalLoyaltyPoints() {

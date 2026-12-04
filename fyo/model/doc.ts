@@ -5,6 +5,7 @@ import { Verb } from 'fyo/telemetry/types';
 import { DEFAULT_USER } from 'fyo/utils/consts';
 import {
   ConflictError,
+  DuplicateEntryError,
   MandatoryError,
   NotFoundError,
   ValueError,
@@ -866,14 +867,29 @@ export class Doc extends Observable<DocValue | Doc[]> {
   async _insert() {
     this._setBaseMetaValues();
     await this._preSync();
-    await setName(this, this.fyo);
 
-    const validDict = this.getValidDict(false, true);
+    // A number taken from a series can be taken at the same moment by
+    // another computer sharing the company; the database refuses the second
+    // one, so take the next number and try again.
+    const autoNamed =
+      this.schema.naming === 'autoincrement' ||
+      (this.schema.naming !== 'manual' && this.numberSeries !== undefined);
     let data: DocValueMap;
-    try {
-      data = await this.fyo.db.insert(this.schemaName, validDict);
-    } catch (err) {
-      throw await getDbSyncError(err as Error, this, this.fyo);
+    for (let attempt = 0; ; attempt++) {
+      await setName(this, this.fyo);
+      const validDict = this.getValidDict(false, true);
+      try {
+        data = await this.fyo.db.insert(this.schemaName, validDict);
+        break;
+      } catch (err) {
+        const error = await getDbSyncError(err as Error, this, this.fyo);
+        const nameTaken =
+          error instanceof DuplicateEntryError &&
+          String((err as Error).message).includes(`${this.schemaName}.name`);
+        if (!autoNamed || !nameTaken || attempt >= 4) {
+          throw error;
+        }
+      }
     }
     await this._syncValues(data);
 

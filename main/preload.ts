@@ -266,6 +266,60 @@ const ipc = {
     );
   },
 
+  registerLanChangesListener(
+    listener: (batch: {
+      changes: { schemaName: string; name: string }[];
+      reload: boolean;
+    }) => void
+  ) {
+    ipcRenderer.on(IPC_CHANNELS.LAN_CHANGES, (_event, batch) =>
+      listener(batch as Parameters<typeof listener>[0])
+    );
+  },
+
+  lan: {
+    async status() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_STATUS
+      )) as BackendResponse;
+    },
+
+    async startSharing(port?: number) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_START_SHARING,
+        port
+      )) as BackendResponse;
+    },
+
+    async stopSharing() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_STOP_SHARING
+      )) as BackendResponse;
+    },
+
+    async newCode() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_NEW_CODE
+      )) as BackendResponse;
+    },
+
+    async addConnection(host: string, port: number, code: string) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_ADD_CONNECTION,
+        host,
+        port,
+        code
+      )) as BackendResponse;
+    },
+
+    async removeConnection(dbPath: string) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_REMOVE_CONNECTION,
+        dbPath
+      )) as BackendResponse;
+    },
+  },
+
   db: {
     async getSchema() {
       return (await ipcRenderer.invoke(
