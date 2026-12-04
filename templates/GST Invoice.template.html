@@ -187,6 +187,10 @@
         <td style="padding: 2px 4px">{{ tax.account }}</td>
         <td style="padding: 2px 4px; text-align: right">{{ tax.amount }}</td>
       </tr>
+      <tr v-if="doc.roundOff">
+        <td style="padding: 2px 4px">Round Off</td>
+        <td style="padding: 2px 4px; text-align: right">{{ doc.roundOff }}</td>
+      </tr>
       <tr
         style="font-weight: 700; font-size: 13px; border-top: 2px solid"
         :style="{ borderColor: print.color }"

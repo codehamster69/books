@@ -157,6 +157,14 @@
       "section": "Features"
     },
     {
+      "fieldname": "roundInvoiceTotal",
+      "label": "Round Off Invoice Totals",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Round the total of new invoices to the nearest whole rupee (or other currency unit). The difference posts to the Round Off Account.",
+      "section": "Features"
+    },
+    {
       "fieldname": "enablePartialPayment",
       "label": "Enable Partial Payment",
       "fieldtype": "Check",
