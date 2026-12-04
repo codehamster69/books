@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Shot from '../components/Shot.astro';
+import { priceText } from '../data/business';
 const props = [
   ['Works offline, on your computer', 'Ledra is a desktop app. No internet is needed to enter vouchers, print bills or read reports.'],
   ['Your data stays on your machine', 'Your books live in a file on your own computer. We never receive them, and there is no cloud account to put them in.'],
@@ -70,7 +71,7 @@ const features = [
     <div class="wrap grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
       <div>
         <h2>One plan, everything included</h2>
-        <p class="lead"><strong>₹5,999</strong> per year per business, plus 18% GST. All features, unlimited users on your office network, updates and compliance changes during the year.</p>
+        <p class="lead"><strong>{priceText}</strong> per year per business. All features, unlimited users on your office network, updates and compliance changes during the year.</p>
         <div class="cta-row"><a class="btn primary" href="/pricing">See pricing</a></div>
       </div>
       <div class="box">

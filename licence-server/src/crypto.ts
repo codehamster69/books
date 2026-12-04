@@ -39,7 +39,9 @@ export async function sha256(text: string): Promise<string> {
 async function hmacKey(secret: string | Uint8Array, hash: string) {
   return crypto.subtle.importKey(
     'raw',
-    typeof secret === 'string' ? encoder.encode(secret) : secret,
+    (typeof secret === 'string'
+      ? encoder.encode(secret)
+      : secret) as BufferSource,
     { name: 'HMAC', hash },
     false,
     ['sign']

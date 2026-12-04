@@ -9,7 +9,7 @@ Ledra is a desktop app. You install it on your own computer, and your books are 
 
 ## Download
 
-1. Go to the [Download page](/download) and choose Windows, macOS or Linux. For now the buttons open the latest release on GitHub; pick the file for your system.
+1. Go to the [Download page](/download) and choose Windows, macOS or Linux. Pick the file for your system.
 2. Run the installer (Windows), open the disk image and drag the app to Applications (macOS), or use the package for your distribution (Linux).
 3. Open Ledra.
 

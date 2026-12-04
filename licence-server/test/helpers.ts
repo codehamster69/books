@@ -1,9 +1,9 @@
-import { env as testEnv } from 'cloudflare:test';
 import { importPublicKey } from '../../utils/licence';
 import worker from '../src/index';
 import type { Env } from '../src/env';
 
-export const env = testEnv as unknown as Env;
+export const env = (globalThis as unknown as { __ledraTestEnv: Env })
+  .__ledraTestEnv;
 export const ORIGIN = 'http://localhost';
 
 export interface CallOptions {

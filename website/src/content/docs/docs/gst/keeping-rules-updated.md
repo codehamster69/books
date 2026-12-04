@@ -20,7 +20,7 @@ If that date is more than **60 days** old, the dashboard and GST reports show a 
 
 A compliance update watcher checks the official sources (GST portal news, the CBIC site, GST Council, the e-invoice portal and the offline tool pages) every day. It sorts new notices into routine, needs a CA, or not relevant, drafts routine data changes, and a person reviews them before anything ships. Nothing updates itself without review.
 
-This is part of what your licence fee pays for. See [Open source](/open-source).
+This is part of what your licence fee pays for.
 
 ## Your responsibility
 

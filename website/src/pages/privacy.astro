@@ -1,36 +1,31 @@
 ---
-import Base from '../layouts/Base.astro';
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS } from '../data/business';
 ---
-<Base title="Privacy" description="Draft privacy notice for Ledra and its website and licence portal.">
-  <div class="wrap">
-    <div class="page-head">
-      <p class="banner" role="note">Draft: to be reviewed before launch</p>
-      <h1>Privacy</h1>
-      <p class="muted">Last updated: draft, not yet in force.</p>
-    </div>
-    <div class="prose narrow" style="padding-bottom:64px">
-
-      <h2>Your books stay on your computer</h2>
-      <p>The accounting data you enter in Ledra is stored on your own computer. It is not sent to us, and the app does not need an account to run. Voice entry and bill scanning run on your computer too; nothing is uploaded to a cloud AI service.</p>
-      <h2>What the website and licence portal store</h2>
-      <p>When you create an account or buy a licence, we store:</p>
-      <ul>
-        <li>your account email and name, and your business name;</li>
-        <li>optionally, your GSTIN and phone number;</li>
-        <li>your orders and licence keys;</li>
-        <li>for device management: a hashed machine ID, a device name and the app version, for each computer that checks in.</li>
-      </ul>
-      <p>A hashed machine ID is a one-way code. We cannot turn it back into your computer’s real identifier.</p>
-      <h2>Payments</h2>
-      <p>Payments are processed by our payment provider, Cashfree. Your card, UPI or bank details go to Cashfree, not to us. We receive the result of the payment and its reference.</p>
-      <h2>Email</h2>
-      <p>We send licence keys, receipts and account emails through a mail provider, Resend.</p>
-      <h2>No tracking</h2>
-      <p>This website uses no analytics, advertising or tracking scripts, and loads no third-party fonts or content.</p>
-      <h2>Your choices</h2>
-      <p>You can ask us to correct or delete your account details, subject to records we must keep for tax and accounting. Contact us through <a href="/support">Support</a>.</p>
-      <h2>Changes</h2>
-      <p>We will update this page if we change what we collect.</p>
-    </div>
-  </div>
-</Base>
+<PolicyPage title="Privacy policy" description="What Ledra, its website and licence portal collect, why, and your choices.">
+  <p>This policy explains what <strong>{BUSINESS.legalName}</strong> ("we") collects through the Ledra app, this website and the licence portal, and how we use it.</p>
+  <h2>Your books stay on your computer</h2>
+  <p>The accounting data you enter in Ledra is stored on your own computer. It is not sent to us, and the app does not need an account to run. Voice entry and bill scanning run on your computer too; nothing is uploaded to a cloud AI service.</p>
+  <h2>What we collect</h2>
+  <ul>
+    <li><strong>Account and purchase details:</strong> your email address, business name, state, mobile number, and optionally your GSTIN, address and name; your orders, receipts and licence keys.</li>
+    <li><strong>Device details from the app:</strong> for each computer that uses a key, a one-way hashed machine ID, the computer's name and the app version, so you can see your devices. For the free trial, a hashed machine ID so each computer gets one trial.</li>
+    <li><strong>Security records:</strong> sign-in times and, briefly, IP addresses for limiting abuse.</li>
+  </ul>
+  <h2>How we use it</h2>
+  <p>To deliver and manage your licence, issue receipts, answer support requests, prevent fraud, and meet our legal and tax record-keeping duties. We do not sell or rent your data and do not use it for advertising.</p>
+  <h2>Who processes it for us</h2>
+  <ul>
+    <li><strong>Razorpay</strong> processes payments. Your card, UPI or bank details go to Razorpay, not to us; we receive the payment result and reference.</li>
+    <li><strong>Vercel</strong> hosts this website, and <strong>Turso</strong> hosts the licence database.</li>
+    <li><strong>Resend</strong> sends emails such as sign-in codes and licence keys.</li>
+  </ul>
+  <h2>Cookies and tracking</h2>
+  <p>We use one cookie to keep you signed in, and one to remember a partner's referral link for 60 days. This website uses no analytics, advertising or tracking scripts.</p>
+  <h2>How long we keep it</h2>
+  <p>Account and order records are kept while you have an account and for 8 years after the last purchase, as tax law requires. Security records are kept for up to 90 days.</p>
+  <h2>Your rights</h2>
+  <p>You can ask to see, correct or delete your details, subject to the records we must keep by law. Write to <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>; we reply within 30 days.</p>
+  <h2>Changes</h2>
+  <p>We will update this page and its date if we change what we collect.</p>
+</PolicyPage>

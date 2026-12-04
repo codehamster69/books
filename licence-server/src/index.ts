@@ -1,26 +1,26 @@
 /**
- * Ledra website + licence portal: one Cloudflare Worker.
- *
- * Static pages (website/dist) are served by Workers Static Assets; this code
- * runs only for the paths listed in wrangler.toml `run_worker_first`:
+ * Ledra licence portal API. On Vercel, website/api/server.ts runs this for
+ * the paths website/vercel.json sends to it; every other page is static:
  *
  *   /api/auth/*          sign in with an emailed code
  *   /api/me/*            customer: profile, keys, devices, invoices
- *   /api/orders          buy, renew, bulk partner licences (Cashfree)
+ *   /api/orders          buy, renew, bulk partner licences (Razorpay)
  *   /api/reseller/*      partner dashboard, allocate licences
  *   /api/admin/*         admin console
  *   /api/webhooks/<p>    payment provider webhooks
  *   /api/app/checkin     desktop app: device + revocation check
  *   /trial               desktop app: one trial per computer
- *   /invoice/<order>     printable GST invoice
+ *   /invoice/<order>     printable receipt or GST invoice
  *   /r/<code>            partner referral link
  *
- * Data lives in D1 (migrations/). See README.md for setup.
+ * Data lives in Turso / libSQL (src/schema.ts). See README.md for setup.
  */
 import * as account from './account';
 import * as admin from './admin';
 import * as app from './app';
 import {
+  accountFor,
+  getSession,
   referralLink,
   requireAdmin,
   requireSession,
@@ -30,7 +30,7 @@ import {
 } from './auth';
 import { audit, Order, rateLimit } from './db';
 import { Env, isDev } from './env';
-import { checkSameOrigin, HttpError, json } from './http';
+import { checkSameOrigin, clientIp, HttpError, json, maskEmail } from './http';
 import { createOrder, fulfil, publicOrder } from './orders';
 import { getProvider, providers } from './providers';
 import * as reseller from './reseller';
@@ -117,27 +117,36 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   }
 
   if (pathname === '/api/orders' && method === 'POST') {
-    const session = await requireSession(request, env, url);
+    const session = await getSession(request, env, url);
     return json(
-      await createOrder(request, env, url, session, getProvider(env, dev))
+      await createOrder(
+        request,
+        env,
+        url,
+        session,
+        getProvider(env, dev),
+        (email) => accountFor(request, env, email)
+      )
     );
   }
   const ord = pathname.match(/^\/api\/orders\/([A-Za-z0-9]{6,40})$/);
   if (ord && method === 'GET') {
-    // The customer's browser returns here after paying: ask the provider
-    // too, in case the webhook is late.
-    const session = await requireSession(request, env, url);
-    await rateLimit(env.DB, `poll:${session.user.id}`, 120, 3600);
-    let order = await env.DB.prepare(
-      'SELECT * FROM orders WHERE id = ? AND user_id = ?'
-    )
-      .bind(ord[1], session.user.id)
+    // The buyer's browser comes back here after paying: ask the provider
+    // too, in case the webhook is late. The order id is a long random
+    // capability; without the buyer's session only the status is shown.
+    await rateLimit(env.DB, `poll-ip:${clientIp(request)}`, 240, 3600);
+    const session = await getSession(request, env, url);
+    let order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
+      .bind(ord[1])
       .first<Order>();
     if (!order) {
       throw new HttpError(404, 'No such order.');
     }
     if (order.status === 'created' && order.provider !== 'fake') {
-      const paid = await getProvider(env, dev).fetchPaid(order.id, env);
+      const paid = await getProvider(env, dev).fetchPaid(
+        { id: order.id, session: order.provider_session },
+        env
+      );
       if (paid && paid.orderId === order.id) {
         await fulfil(env, paid, 'return');
         order = (await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
@@ -145,20 +154,27 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
           .first<Order>())!;
       }
     }
-    return json({ order: publicOrder(order) });
+    if (session?.user.id === order.user_id) {
+      return json({ order: publicOrder(order), mine: true });
+    }
+    return json({
+      order: { id: order.id, status: order.status },
+      email: maskEmail(order.email),
+      mine: false,
+    });
   }
   const devPay = pathname.match(/^\/api\/dev\/pay\/([A-Za-z0-9]{6,40})$/);
   if (devPay && method === 'POST') {
     if (!dev || env.PAYMENT_PROVIDER !== 'fake') {
       throw new HttpError(404, 'Not found.');
     }
-    const session = await requireSession(request, env, url);
-    const order = await env.DB.prepare(
-      'SELECT * FROM orders WHERE id = ? AND user_id = ?'
-    )
-      .bind(devPay[1], session.user.id)
+    // Developer's machine only. Signed in: only your own orders; a buyer
+    // without an account pays by the order's long random id.
+    const session = await getSession(request, env, url);
+    const order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
+      .bind(devPay[1])
       .first<Order>();
-    if (!order) {
+    if (!order || (session && order.user_id !== session.user.id)) {
       throw new HttpError(404, 'No such order.');
     }
     const result = await fulfil(
@@ -231,9 +247,6 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
 
   if (pathname.startsWith('/api/')) {
     return json({ error: 'Not found.' }, 404);
-  }
-  if (env.ASSETS) {
-    return env.ASSETS.fetch(request);
   }
   return new Response('Not found', { status: 404 });
 }

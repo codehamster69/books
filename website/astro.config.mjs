@@ -2,7 +2,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 // SITE_URL is a placeholder until the domain is bought.
-const site = process.env.SITE_URL || 'https://ledra.in';
+const site = process.env.SITE_URL || 'https://ledrabooks.com';
 
 export default defineConfig({
   site,

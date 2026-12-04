@@ -63,7 +63,7 @@ import Base from '../layouts/Base.astro';
       }
       await new Promise((r) => setTimeout(r, 3000));
     }
-    notice(box, `We haven't received the payment confirmation yet. If money was taken, it will appear here within a few minutes; write to support@ledra.in with the order id ${id}.`, 'info');
+    notice(box, `We haven't received the payment confirmation yet. If money was taken, it will appear here within a few minutes; write to us from the Contact page with the order id ${id}.`, 'info');
   }
 
   function deviceList(l: Lic, reload: () => void) {
@@ -94,7 +94,7 @@ import Base from '../layouts/Base.astro';
       l.key
         ? [ta, h('div', { class: 'row' }, cbtn, canRenew ? h('a', { class: 'btn sm primary', href: `/buy?renew=${encodeURIComponent(l.id)}` }, 'Renew') : null),
            h('p', { class: 'hint muted' }, 'How to use: open Ledra > Settings > Licence > paste.')]
-        : h('p', { class: 'muted' }, 'This key has been withdrawn. Write to support@ledra.in if you think this is a mistake.'),
+        : h('p', { class: 'muted' }, 'This key has been withdrawn. Contact us (see the Contact page) if you think this is a mistake.'),
       l.key ? deviceList(l, loadLicences) : null);
   }
 
@@ -156,7 +156,7 @@ import Base from '../layouts/Base.astro';
     mount(document.getElementById('partner')!,
       r === 'approved' ? [h('p', {}, 'You are an approved partner.'), h('a', { class: 'btn', href: '/reseller' }, 'Partner dashboard')]
       : r === 'pending' ? h('p', {}, 'Application under review.')
-      : r === 'suspended' ? h('p', {}, 'Your partner account is suspended. Write to support@ledra.in.')
+      : r === 'suspended' ? h('p', {}, 'Your partner account is suspended. Contact us (see the Contact page).')
       : [h('p', { class: 'muted' }, 'Earn commission on referrals and buy licences in bulk at a partner price.'), h('a', { class: 'btn', href: '/reseller' }, 'Become a partner')]);
 
     mount(document.getElementById('more')!,
