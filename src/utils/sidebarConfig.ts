@@ -235,6 +235,11 @@ function getReportSidebar() {
         route: '/report/CashFlow',
       },
       {
+        label: t`Funds Flow`,
+        name: 'funds-flow',
+        route: '/report/FundsFlow',
+      },
+      {
         label: t`Ratio Analysis`,
         name: 'ratio-analysis',
         route: '/report/RatioAnalysis',
