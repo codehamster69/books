@@ -14,11 +14,39 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * A hint, kept in this browser, that the visitor is signed in, so the
+ * header can show Account and Sign out on every page without a server
+ * call. The server still decides on each request; this only picks links.
+ */
+const SESSION_HINT = 'ledra.signedIn';
+export function rememberSession(me: { isAdmin?: boolean } | null) {
+  try {
+    if (me) localStorage.setItem(SESSION_HINT, me.isAdmin ? 'admin' : 'user');
+    else localStorage.removeItem(SESSION_HINT);
+  } catch {
+    // storage blocked: the header just keeps "Sign in"
+  }
+  document.dispatchEvent(new CustomEvent('ledra:session'));
+}
+export function sessionHint(): '' | 'user' | 'admin' {
+  try {
+    const v = localStorage.getItem(SESSION_HINT);
+    return v === 'admin' || v === 'user' ? v : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Like api(), but null instead of a trip to sign-in when not signed in. */
 export async function apiIfSignedIn<T = any>(path: string): Promise<T | null> {
   const response = await fetch(path, { credentials: 'same-origin' });
-  if (response.status === 401) return null;
+  if (response.status === 401) {
+    rememberSession(null);
+    return null;
+  }
   const data = await response.json().catch(() => ({}));
+  if (response.ok && path === '/api/me') rememberSession(data);
   if (!response.ok) {
     throw new ApiError(response.status, data.error ?? `Request failed (${response.status}).`, data);
   }
@@ -40,8 +68,11 @@ export async function api<T = any>(path: string, body?: unknown, method?: string
     // not JSON
   }
   if (response.status === 401 && !data.needTotp && !path.startsWith('/api/auth/')) {
+    rememberSession(null);
     toLogin();
   }
+  if (response.ok && path === '/api/me' && body === undefined) rememberSession(data);
+  if (path === '/api/auth/logout') rememberSession(null);
   if (!response.ok) {
     throw new ApiError(response.status, data.error ?? `Request failed (${response.status}).`, data);
   }

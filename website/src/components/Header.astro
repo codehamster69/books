@@ -16,16 +16,40 @@ const cur = (h: string) => (path === h.replace(/\/$/, '') || (h !== '/' && path.
       {nav.map((n) => <a href={n.href} aria-current={cur(n.href)}>{n.label}</a>)}
     </nav>
     <div class="nav-actions">
-      <a class="btn sm" href="/login">Sign in</a>
+      <a class="btn sm" href="/login" data-session-link>Sign in</a>
+      <button class="btn sm" type="button" data-sign-out hidden>Sign out</button>
       <a class="btn sm primary" href="/buy">Buy</a>
     </div>
     <details class="menu">
       <summary aria-label="Menu">Menu</summary>
       <div class="menu-panel">
         {nav.map((n) => <a href={n.href} aria-current={cur(n.href)}>{n.label}</a>)}
-        <a class="btn" href="/login">Sign in</a>
+        <a class="btn" href="/login" data-session-link>Sign in</a>
+        <button class="btn" type="button" data-sign-out hidden>Sign out</button>
         <a class="btn primary" href="/buy">Buy</a>
       </div>
     </details>
   </div>
 </header>
+
+<script>
+  import { api, sessionHint } from '../scripts/portal';
+
+  // Signed in: "Sign in" becomes Account (or Admin) and Sign out appears.
+  function paint() {
+    const hint = sessionHint();
+    document.querySelectorAll<HTMLAnchorElement>('[data-session-link]').forEach((a) => {
+      a.href = hint === 'admin' ? '/admin' : hint ? '/account' : '/login';
+      a.textContent = hint === 'admin' ? 'Admin' : hint ? 'Account' : 'Sign in';
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-sign-out]').forEach((b) => { b.hidden = !hint; });
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-sign-out]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await api('/api/auth/logout', {}); } catch { /* leave anyway */ }
+      location.href = '/';
+    }));
+  document.addEventListener('ledra:session', paint);
+  paint();
+</script>
