@@ -127,6 +127,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GstCheck',
         },
         {
+          label: t`ITC-04 Job Work`,
+          name: 'itc-04',
+          route: '/report/ITC04',
+        },
+        {
           label: t`E-invoice & E-way Bill`,
           name: 'e-documents',
           route: '/e-documents',
@@ -160,6 +165,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-movement',
           route: '/list/StockMovement',
           schemaName: 'StockMovement',
+        },
+        {
+          label: t`Bill of Materials`,
+          name: 'bill-of-materials',
+          route: '/list/BillOfMaterials',
+          schemaName: 'BillOfMaterials',
         },
         {
           label: t`Shipment`,

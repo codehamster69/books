@@ -12,6 +12,7 @@ import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
 import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
 import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
+import { ITC04 } from './JobWork/ITC04';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -60,6 +61,7 @@ export const reports = {
   GSTR9,
   CMP08,
   GstCheck,
+  ITC04,
   TdsDeductions,
   TcsCollections,
   StockLedger,
