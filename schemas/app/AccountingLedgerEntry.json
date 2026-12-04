@@ -39,6 +39,14 @@
       "section": "Default"
     },
     {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": false,
+      "readOnly": true
+    },
+    {
       "fieldname": "debit",
       "label": "Debit",
       "fieldtype": "Currency",
