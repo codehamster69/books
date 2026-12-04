@@ -704,7 +704,8 @@ export async function getPathAndMakePDF(
   }
 }
 
-function constructPrintDocument(innerHTML: string) {
+/** Full standalone HTML (with app CSS) for a print, as used for PDFs. */
+export function constructPrintDocument(innerHTML: string) {
   const html = document.createElement('html');
   const head = document.createElement('head');
   const body = document.createElement('body');
