@@ -1,10 +1,19 @@
 import { t } from 'fyo';
-import { FormulaMap, HiddenMap } from 'fyo/model/types';
+import { FormulaMap, HiddenMap, ListsMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
+import { ChangeArg } from 'fyo/model/types';
+import {
+  applyGstType,
+  getGstTaxFor,
+  getPartyState,
+  isInterState,
+  setPlaceOfSupply,
+} from 'regional/in/gstPlace';
 import { DateTime } from 'luxon';
 import { SalesInvoice as BaseSalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { ModelNameEnum } from 'models/types';
+import { codeStateMap } from 'regional/in';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
 import { TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { Money } from 'pesa';
@@ -227,8 +236,36 @@ export class SalesInvoice extends BaseSalesInvoice {
     }
   }
 
+  placeOfSupply?: string;
+
+  async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
+    return await getGstTaxFor(
+      this.fyo,
+      tax,
+      await isInterState(this.fyo, this.placeOfSupply)
+    );
+  }
+
+  async change(ch: ChangeArg) {
+    await super.change(ch);
+    if (ch.changed === 'party' || ch.changed === 'placeOfSupply') {
+      await applyGstType(this);
+    }
+  }
+
+  async beforeSync() {
+    await super.beforeSync();
+    // Lines given a tax explicitly (imports, returns) keep it; lines whose
+    // tax comes from the item pick the GST type for this place of supply.
+    await setPlaceOfSupply(this);
+  }
+
   formulas: FormulaMap = {
     ...this.formulas,
+    placeOfSupply: {
+      formula: async () => await getPartyState(this.fyo, this.party),
+      dependsOn: ['party'],
+    },
     tcsAmount: {
       formula: async () => {
         if (this.submitted) {
@@ -264,5 +301,10 @@ export class SalesInvoice extends BaseSalesInvoice {
     tcsBase: () => !this.tcsAmount || this.tcsAmount.isZero(),
     tcsRate: () => !this.tcsAmount || this.tcsAmount.isZero(),
     tcsAmount: () => !this.tcsAmount || this.tcsAmount.isZero(),
+  };
+
+  static lists: ListsMap = {
+    ...BaseSalesInvoice.lists,
+    placeOfSupply: () => Object.values(codeStateMap).sort(),
   };
 }

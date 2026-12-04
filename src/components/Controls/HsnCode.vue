@@ -7,7 +7,8 @@
 import AutoComplete from './AutoComplete.vue';
 import { readableHsnDescription, searchHsn } from 'regional/in/hsn';
 
-const MAX_LABEL = 90;
+// Long chapter texts are cut; the dropdown also caps its own width.
+const MAX_LABEL = 60;
 
 export default {
   name: 'HsnCode',

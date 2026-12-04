@@ -2,6 +2,13 @@
   "name": "PurchaseInvoice",
   "fields": [
     {
+      "fieldname": "placeOfSupply",
+      "label": "Place of Supply",
+      "fieldtype": "AutoComplete",
+      "placeholder": "Place of Supply",
+      "section": "Default"
+    },
+    {
       "fieldname": "tdsSection",
       "label": "TDS Section",
       "placeholder": "TDS Section",

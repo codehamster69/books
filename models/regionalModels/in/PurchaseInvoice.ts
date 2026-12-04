@@ -1,10 +1,19 @@
 import { t } from 'fyo';
 import { FormulaMap, HiddenMap, ListsMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
+import { ChangeArg } from 'fyo/model/types';
+import {
+  applyGstType,
+  getGstTaxFor,
+  getPartyState,
+  isInterState,
+  setPlaceOfSupply,
+} from 'regional/in/gstPlace';
 import { DateTime } from 'luxon';
 import { PurchaseInvoice as BasePurchaseInvoice } from 'models/baseModels/PurchaseInvoice/PurchaseInvoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
 import { ModelNameEnum } from 'models/types';
+import { codeStateMap } from 'regional/in';
 import { Money } from 'pesa';
 import {
   computeTds,
@@ -206,8 +215,36 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
     await this.load();
   }
 
+  placeOfSupply?: string;
+
+  async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
+    return await getGstTaxFor(
+      this.fyo,
+      tax,
+      await isInterState(this.fyo, this.placeOfSupply)
+    );
+  }
+
+  async change(ch: ChangeArg) {
+    await super.change(ch);
+    if (ch.changed === 'party' || ch.changed === 'placeOfSupply') {
+      await applyGstType(this);
+    }
+  }
+
+  async beforeSync() {
+    await super.beforeSync();
+    // Lines given a tax explicitly (imports, returns) keep it; lines whose
+    // tax comes from the item pick the GST type for this place of supply.
+    await setPlaceOfSupply(this);
+  }
+
   formulas: FormulaMap = {
     ...this.formulas,
+    placeOfSupply: {
+      formula: async () => await getPartyState(this.fyo, this.party),
+      dependsOn: ['party'],
+    },
     tdsSection: {
       formula: async () => {
         if (!this.party) {
@@ -254,5 +291,6 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
   static lists: ListsMap = {
     ...BasePurchaseInvoice.lists,
     tdsSection: () => getTdsSectionOptions(),
+    placeOfSupply: () => Object.values(codeStateMap).sort(),
   };
 }

@@ -14,10 +14,17 @@
       'window-drag': platform !== 'Windows',
     }"
   >
-    <div>
+    <div class="flex flex-col min-h-0 flex-1">
       <!-- Company name -->
       <div
-        class="px-4 flex flex-row items-center justify-between mb-4"
+        class="
+          px-4
+          flex flex-row
+          items-center
+          justify-between
+          mb-4
+          flex-shrink-0
+        "
         :class="
           platform === 'Mac' && languageDirection === 'ltr' ? 'mt-10' : 'mt-2'
         "
@@ -37,78 +44,83 @@
         </h6>
       </div>
 
-      <!-- Sidebar Items -->
-      <div v-for="group in groups" :key="group.label">
-        <div
-          class="
-            px-4
-            flex
-            items-center
-            cursor-pointer
-            hover:bg-gray-100
-            dark:hover:bg-gray-875
-            h-10
-          "
-          :class="
-            isGroupActive(group) && !group.items
-              ? 'bg-gray-100 dark:bg-gray-875 border-s-4 border-gray-800 dark:border-gray-100'
-              : ''
-          "
-          @click="routeToSidebarItem(group)"
-        >
-          <Icon
-            class="flex-shrink-0"
-            :name="group.icon"
-            :size="group.iconSize || '18'"
-            :height="group.iconHeight ?? 0"
-            :active="!!isGroupActive(group)"
-            :darkMode="darkMode"
-            :class="isGroupActive(group) && !group.items ? '-ms-1' : ''"
-          />
+      <!-- Sidebar Items: scroll on their own so the footer stays in view -->
+      <div
+        data-testid="sidebar-items"
+        class="window-no-drag flex-1 min-h-0 overflow-y-auto custom-scroll"
+      >
+        <div v-for="group in groups" :key="group.label">
           <div
-            class="ms-2 text-lg text-gray-700"
-            :class="
-              isGroupActive(group) && !group.items
-                ? 'text-gray-900 dark:text-gray-25'
-                : 'dark:text-gray-300'
-            "
-          >
-            {{ group.label }}
-          </div>
-        </div>
-
-        <!-- Expanded Group -->
-        <div v-if="group.items && isGroupActive(group)">
-          <div
-            v-for="item in group.items"
-            :key="item.label"
             class="
-              text-base
-              h-10
-              ps-10
-              cursor-pointer
+              px-4
               flex
               items-center
+              cursor-pointer
               hover:bg-gray-100
               dark:hover:bg-gray-875
+              h-10
             "
             :class="
-              isItemActive(item)
-                ? 'bg-gray-100 dark:bg-gray-875 text-gray-900 dark:text-gray-100 border-s-4 border-gray-800 dark:border-gray-100'
-                : 'text-gray-700 dark:text-gray-400'
+              isGroupActive(group) && !group.items
+                ? 'bg-gray-100 dark:bg-gray-875 border-s-4 border-gray-800 dark:border-gray-100'
+                : ''
             "
-            @click="routeToSidebarItem(item)"
+            @click="routeToSidebarItem(group)"
           >
-            <p :style="isItemActive(item) ? 'margin-left: -4px' : ''">
-              {{ item.label }}
-            </p>
+            <Icon
+              class="flex-shrink-0"
+              :name="group.icon"
+              :size="group.iconSize || '18'"
+              :height="group.iconHeight ?? 0"
+              :active="!!isGroupActive(group)"
+              :darkMode="darkMode"
+              :class="isGroupActive(group) && !group.items ? '-ms-1' : ''"
+            />
+            <div
+              class="ms-2 text-lg text-gray-700"
+              :class="
+                isGroupActive(group) && !group.items
+                  ? 'text-gray-900 dark:text-gray-25'
+                  : 'dark:text-gray-300'
+              "
+            >
+              {{ group.label }}
+            </div>
+          </div>
+
+          <!-- Expanded Group -->
+          <div v-if="group.items && isGroupActive(group)">
+            <div
+              v-for="item in group.items"
+              :key="item.label"
+              class="
+                text-base
+                h-10
+                ps-10
+                cursor-pointer
+                flex
+                items-center
+                hover:bg-gray-100
+                dark:hover:bg-gray-875
+              "
+              :class="
+                isItemActive(item)
+                  ? 'bg-gray-100 dark:bg-gray-875 text-gray-900 dark:text-gray-100 border-s-4 border-gray-800 dark:border-gray-100'
+                  : 'text-gray-700 dark:text-gray-400'
+              "
+              @click="routeToSidebarItem(item)"
+            >
+              <p :style="isItemActive(item) ? 'margin-left: -4px' : ''">
+                {{ item.label }}
+              </p>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Report Issue and DB Switcher -->
-    <div class="window-no-drag flex flex-col gap-2 py-2 px-4">
+    <div class="window-no-drag flex flex-col gap-2 py-2 px-4 flex-shrink-0">
       <div
         v-if="user"
         class="relative border dark:border-gray-800 rounded px-2 py-1 text-sm"
