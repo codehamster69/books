@@ -154,7 +154,10 @@ interface GstInvoice {
   placeOfSupply?: string;
   submitted?: boolean;
   cancelled?: boolean;
-  items?: { tax?: string; set(fieldname: string, value: string): Promise<boolean> }[];
+  items?: {
+    tax?: string;
+    set(fieldname: string, value: string): Promise<boolean>;
+  }[];
 }
 
 /** Fills the place of supply from the party when the invoice has none. */
