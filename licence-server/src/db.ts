@@ -1,7 +1,7 @@
 /** Row types and small database helpers. */
-import type { Db } from './sql';
-import { randomId } from './crypto';
-import { HttpError } from './http';
+import type { Db } from './sql.js';
+import { randomId } from './crypto.js';
+import { HttpError } from './http.js';
 
 export interface User {
   id: string;

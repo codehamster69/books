@@ -2,11 +2,11 @@
  * Partners (resellers): apply, see their referral link, customers, unused
  * licences and commission, and give licences to customers.
  */
-import type { Session } from './auth';
-import { randomId } from './crypto';
-import { Licence, audit, ensureUser, getReseller, rateLimit } from './db';
-import { mails, sendMail } from './email';
-import type { Env } from './env';
+import type { Session } from './auth.js';
+import { randomId } from './crypto.js';
+import { Licence, audit, ensureUser, getReseller, rateLimit } from './db.js';
+import { mails, sendMail } from './email.js';
+import type { Env } from './env.js';
 import {
   email as readEmail,
   GSTIN,
@@ -15,9 +15,9 @@ import {
   PHONE,
   readJson,
   text,
-} from './http';
-import { insertLicenceIf, makeLicence, publicLicence } from './licences';
-import { indiaDate, term } from './pricing';
+} from './http.js';
+import { insertLicenceIf, makeLicence, publicLicence } from './licences.js';
+import { indiaDate, term } from './pricing.js';
 
 export async function apply(request: Request, env: Env, session: Session) {
   await rateLimit(env.DB, `apply:${session.user.id}`, 5, 86_400);

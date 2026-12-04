@@ -2,11 +2,11 @@
  * Making licence keys. Keys are signed with the same code the app verifies
  * with (utils/licence), so a key from here is exactly what the app accepts.
  */
-import type { Db } from './sql';
-import { hashKey, LicencePayload, signLicence } from '../../utils/licence';
-import { importPrivateKey, randomId } from './crypto';
-import type { Licence } from './db';
-import type { Env } from './env';
+import type { Db } from './sql.js';
+import { hashKey, LicencePayload, signLicence } from '../../utils/licence/index.js';
+import { importPrivateKey, randomId } from './crypto.js';
+import type { Licence } from './db.js';
+import type { Env } from './env.js';
 
 export interface NewLicence {
   id: string;

@@ -2,7 +2,7 @@
  * Plain-text emails through Resend (RESEND_API_KEY + MAIL_FROM). Without
  * them nothing is sent; on a developer machine the message is logged.
  */
-import type { Env } from './env';
+import type { Env } from './env.js';
 
 export interface Mail {
   to: string;

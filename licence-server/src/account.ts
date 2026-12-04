@@ -1,12 +1,12 @@
 /** Customer self-service: profile, keys, devices, orders, invoices. */
-import { roleInfo, Session } from './auth';
-import type { Licence, Order } from './db';
-import type { Env } from './env';
-import { GSTIN, HttpError, html, json, PHONE, readJson, text } from './http';
-import { invoiceHtml } from './invoice';
-import { publicLicence } from './licences';
-import { publicOrder } from './orders';
-import { gstRate, plans, STATES } from './pricing';
+import { roleInfo, Session } from './auth.js';
+import type { Licence, Order } from './db.js';
+import type { Env } from './env.js';
+import { GSTIN, HttpError, html, json, PHONE, readJson, text } from './http.js';
+import { invoiceHtml } from './invoice.js';
+import { publicLicence } from './licences.js';
+import { publicOrder } from './orders.js';
+import { gstRate, plans, STATES } from './pricing.js';
 
 export async function me(env: Env, session: Session) {
   const u = session.user;

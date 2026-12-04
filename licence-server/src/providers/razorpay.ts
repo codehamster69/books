@@ -14,9 +14,9 @@
  * Docs: https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps
  * and https://razorpay.com/docs/webhooks/validate-test
  */
-import { hmacHex, sameText } from '../crypto';
-import type { Env } from '../env';
-import type { PaidOrder, PaymentProvider } from './types';
+import { hmacHex, sameText } from '../crypto.js';
+import type { Env } from '../env.js';
+import type { PaidOrder, PaymentProvider } from './types.js';
 
 const API = 'https://api.razorpay.com/v1';
 

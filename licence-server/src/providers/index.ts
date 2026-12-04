@@ -1,8 +1,8 @@
-import type { Env } from '../env';
-import { cashfree } from './cashfree';
-import { fake } from './fake';
-import { razorpay } from './razorpay';
-import type { PaymentProvider } from './types';
+import type { Env } from '../env.js';
+import { cashfree } from './cashfree.js';
+import { fake } from './fake.js';
+import { razorpay } from './razorpay.js';
+import type { PaymentProvider } from './types.js';
 
 /** Payment companies the server can use; PAYMENT_PROVIDER picks one. */
 export const providers: Record<string, PaymentProvider> = {

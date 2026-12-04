@@ -1,4 +1,4 @@
-import type { Db } from './sql';
+import type { Db } from './sql.js';
 
 /**
  * Settings the server reads: Vercel environment variables (Project

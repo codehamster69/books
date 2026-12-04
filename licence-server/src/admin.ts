@@ -1,9 +1,9 @@
 /** Admin console: sales, keys, partners, payouts, audit trail. */
-import type { Session } from './auth';
-import { randomId } from './crypto';
-import { audit, ensureUser, Licence, Reseller, User } from './db';
-import { mails, sendMail } from './email';
-import type { Env } from './env';
+import type { Session } from './auth.js';
+import { randomId } from './crypto.js';
+import { audit, ensureUser, Licence, Reseller, User } from './db.js';
+import { mails, sendMail } from './email.js';
+import type { Env } from './env.js';
 import {
   email as readEmail,
   HttpError,
@@ -12,9 +12,9 @@ import {
   num,
   readJson,
   text,
-} from './http';
-import { insertLicence, makeLicence, publicLicence } from './licences';
-import { findPlan, indiaDate, term } from './pricing';
+} from './http.js';
+import { insertLicence, makeLicence, publicLicence } from './licences.js';
+import { findPlan, indiaDate, term } from './pricing.js';
 
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 

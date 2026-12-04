@@ -7,10 +7,10 @@
  * on the first request after a deploy.
  */
 import { createClient } from '@libsql/client/web';
-import type { Env } from '../../licence-server/src/env';
-import server from '../../licence-server/src/index';
-import { migrate } from '../../licence-server/src/migrate';
-import { type Db, libsqlDb } from '../../licence-server/src/sql';
+import type { Env } from '../../licence-server/src/env.js';
+import server from '../../licence-server/src/index.js';
+import { migrate } from '../../licence-server/src/migrate.js';
+import { type Db, libsqlDb } from '../../licence-server/src/sql.js';
 
 let ready: Promise<Db> | undefined;
 

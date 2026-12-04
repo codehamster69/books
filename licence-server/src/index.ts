@@ -15,9 +15,9 @@
  *
  * Data lives in Turso / libSQL (src/schema.ts). See README.md for setup.
  */
-import * as account from './account';
-import * as admin from './admin';
-import * as app from './app';
+import * as account from './account.js';
+import * as admin from './admin.js';
+import * as app from './app.js';
 import {
   accountFor,
   getSession,
@@ -27,9 +27,9 @@ import {
   signOut,
   startSignIn,
   verifySignIn,
-} from './auth';
-import { audit, Order, rateLimit } from './db';
-import { Env, isDev } from './env';
+} from './auth.js';
+import { audit, Order, rateLimit } from './db.js';
+import { Env, isDev } from './env.js';
 import {
   checkSameOrigin,
   clientIp,
@@ -37,10 +37,10 @@ import {
   json,
   maskEmail,
   rateKey,
-} from './http';
-import { createOrder, fulfil, publicOrder } from './orders';
-import { getProvider, providers } from './providers';
-import * as reseller from './reseller';
+} from './http.js';
+import { createOrder, fulfil, publicOrder } from './orders.js';
+import { getProvider, providers } from './providers/index.js';
+import * as reseller from './reseller.js';
 
 export type { Env };
 

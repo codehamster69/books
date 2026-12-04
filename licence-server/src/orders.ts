@@ -4,12 +4,12 @@
  * into keys (or reseller credits), an invoice number and any commission,
  * exactly once.
  */
-import type { Session } from './auth';
-import { randomId, randomToken } from './crypto';
-import { audit, getReseller, Licence, Order, rateLimit, User } from './db';
-import { mails, sendMail } from './email';
-import { Env, isDev } from './env';
-import type { Statement } from './sql';
+import type { Session } from './auth.js';
+import { randomId, randomToken } from './crypto.js';
+import { audit, getReseller, Licence, Order, rateLimit, User } from './db.js';
+import { mails, sendMail } from './email.js';
+import { Env, isDev } from './env.js';
+import type { Statement } from './sql.js';
 import {
   clientIp,
   rateKey,
@@ -20,8 +20,8 @@ import {
   PHONE,
   readJson,
   text,
-} from './http';
-import { insertLicenceIf, makeLicence, NewLicence } from './licences';
+} from './http.js';
+import { insertLicenceIf, makeLicence, NewLicence } from './licences.js';
 import {
   commission,
   financialYear,
@@ -33,8 +33,8 @@ import {
   seller,
   STATES,
   term,
-} from './pricing';
-import type { PaidOrder, PaymentProvider } from './providers/types';
+} from './pricing.js';
+import type { PaidOrder, PaymentProvider } from './providers/types.js';
 
 const MAX_CREDITS = 200;
 

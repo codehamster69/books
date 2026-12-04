@@ -2,11 +2,11 @@
  * Endpoints the desktop app calls. Both are optional for the app: offline,
  * it keeps working from its local records.
  */
-import { signCheckin, signTrial } from '../../utils/licence';
-import { rateLimit } from './db';
-import type { Env } from './env';
-import { clientIp, HttpError, json, rateKey } from './http';
-import { licencePrivateKey } from './licences';
+import { signCheckin, signTrial } from '../../utils/licence/index.js';
+import { rateLimit } from './db.js';
+import type { Env } from './env.js';
+import { clientIp, HttpError, json, rateKey } from './http.js';
+import { licencePrivateKey } from './licences.js';
 
 const MACHINE = /^[\w-]{16,64}$/;
 
