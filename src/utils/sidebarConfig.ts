@@ -255,6 +255,31 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
+        label: t`Party Statement`,
+        name: 'party-statement',
+        route: '/report/PartyStatement',
+      },
+      {
+        label: t`Sales Register`,
+        name: 'sales-register',
+        route: '/report/SalesRegister',
+      },
+      {
+        label: t`Purchase Register`,
+        name: 'purchase-register',
+        route: '/report/PurchaseRegister',
+      },
+      {
         label: t`Pending Sales Orders`,
         name: 'pending-sales-orders',
         route: '/report/PendingSalesOrders',
