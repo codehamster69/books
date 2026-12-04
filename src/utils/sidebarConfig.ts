@@ -478,6 +478,11 @@ function getCompleteSidebar(): SidebarConfig {
           schemaName: 'JournalEntry',
         },
         {
+          label: t`Forex Revaluation`,
+          name: 'forex-revaluation',
+          route: '/forex-revaluation',
+        },
+        {
           label: t`Party`,
           name: 'party',
           route: '/list/Party',
