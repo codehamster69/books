@@ -1,4 +1,5 @@
 ---
+import { BUSINESS } from '../data/business';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
@@ -18,7 +19,6 @@ const year = new Date().getFullYear();
         <ul>
           <li><a href="/docs/">Documentation</a></li>
           <li><a href="/support">Support</a></li>
-          <li><a href="/hall-of-fame">Hall of Fame</a></li>
         </ul>
       </div>
       <div>
@@ -30,27 +30,25 @@ const year = new Date().getFullYear();
         </ul>
       </div>
       <div>
-        <h2>Open source</h2>
+        <h2>Company</h2>
         <ul>
-          <li><a href="/open-source">About the source</a></li>
-          <li><a href="https://github.com/codehamster69/books">GitHub</a></li>
+          <li><a href="/about">About us</a></li>
+          <li><a href="/contact">Contact us</a></li>
         </ul>
       </div>
       <div>
         <h2>Legal</h2>
         <ul>
-          <li><a href="/terms">Terms</a></li>
-          <li><a href="/privacy">Privacy</a></li>
-          <li><a href="/refunds">Refunds</a></li>
+          <li><a href="/terms">Terms and conditions</a></li>
+          <li><a href="/privacy">Privacy policy</a></li>
+          <li><a href="/refunds">Cancellation and refunds</a></li>
+          <li><a href="/shipping">Shipping and delivery</a></li>
         </ul>
       </div>
     </div>
     <div class="foot-note">
-      <p>
-        Ledra is free software under the <a href="https://www.gnu.org/licenses/agpl-3.0.html">GNU AGPL-3.0</a>, a fork of{' '}
-        <a href="https://frappebooks.com">Frappe Books</a>. Official builds need a licence key.
-      </p>
-      <p class="small">&copy; {year} Ledra. Made in India. Tally, Busy and Saral are trademarks of their owners; Ledra is not affiliated with them.</p>
+      <p>Ledra is sold by {BUSINESS.legalName}, {BUSINESS.address}, India. <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> · {BUSINESS.phone}</p>
+      <p class="small">&copy; {year} {BUSINESS.legalName}. Made in India. Tally, Busy and Saral are trademarks of their owners; Ledra is not affiliated with them.</p>
     </div>
   </div>
 </footer>

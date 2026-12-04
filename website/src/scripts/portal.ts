@@ -1,7 +1,7 @@
 /**
  * Shared helpers for the portal pages (login, buy, account, reseller,
  * admin). Rules: build DOM with `h()` so text from the server is never
- * parsed as HTML; talk to the Worker only through `api()`.
+ * parsed as HTML; talk to the server only through `api()`.
  */
 
 export class ApiError extends Error {
@@ -12,6 +12,17 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Like api(), but null instead of a trip to sign-in when not signed in. */
+export async function apiIfSignedIn<T = any>(path: string): Promise<T | null> {
+  const response = await fetch(path, { credentials: 'same-origin' });
+  if (response.status === 401) return null;
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(response.status, data.error ?? `Request failed (${response.status}).`, data);
+  }
+  return data as T;
 }
 
 /** JSON call to the portal API on this same site. */
@@ -160,8 +171,36 @@ export async function copy(text: string, button: HTMLElement) {
   }
 }
 
-/** Opens the payment page for an order the Worker created. */
+/** Opens the payment window for an order the server created. */
 export async function startCheckout(checkout: Record<string, any>, orderId: string) {
+  const done = `/thanks?order=${encodeURIComponent(orderId)}`;
+  if (checkout.provider === 'razorpay') {
+    await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+    await new Promise<void>((resolve, reject) => {
+      const rzp = new (window as any).Razorpay({
+        key: checkout.key,
+        order_id: checkout.order_id,
+        amount: checkout.amount,
+        currency: checkout.currency,
+        name: 'Ledra',
+        description: checkout.description,
+        image: `${location.origin}/app-icon.svg`,
+        prefill: checkout.prefill,
+        theme: { color: '#0E7C66' },
+        // The server confirms the payment with Razorpay itself; the
+        // browser's word is never taken for it.
+        handler: () => {
+          location.href = done;
+          resolve();
+        },
+        modal: {
+          ondismiss: () => reject(new Error('Payment window closed. You have not been charged.')),
+        },
+      });
+      rzp.open();
+    });
+    throw new Error('redirecting');
+  }
   if (checkout.provider === 'cashfree') {
     await loadScript('https://sdk.cashfree.com/js/v3/cashfree.js');
     const cashfree = (window as any).Cashfree({ mode: checkout.mode });
@@ -170,8 +209,8 @@ export async function startCheckout(checkout: Record<string, any>, orderId: stri
   }
   if (checkout.provider === 'fake') {
     await api(checkout.url, {});
-    location.href = `/account?order=${encodeURIComponent(orderId)}`;
-    return;
+    location.href = done;
+    throw new Error('redirecting');
   }
   throw new Error('This payment method is not available.');
 }

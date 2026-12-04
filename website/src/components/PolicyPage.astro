@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { BUSINESS } from '../data/business';
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<Base title={title} description={description}>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>{title}</h1>
+      <p class="muted">Last updated: {BUSINESS.policyDate}</p>
+    </div>
+    <div class="prose narrow" style="padding-bottom:64px">
+      <slot />
+    </div>
+  </div>
+</Base>

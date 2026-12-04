@@ -6,7 +6,7 @@ import { GSTIN, HttpError, html, json, PHONE, readJson, text } from './http';
 import { invoiceHtml } from './invoice';
 import { publicLicence } from './licences';
 import { publicOrder } from './orders';
-import { plans, STATES } from './pricing';
+import { gstRate, plans, STATES } from './pricing';
 
 export async function me(env: Env, session: Session) {
   const u = session.user;
@@ -136,7 +136,7 @@ export function listPlans(env: Env) {
       price: p.price,
       months: p.months,
     })),
-    gst_rate: Number(env.GST_RATE),
+    gst_rate: gstRate(env),
     states: STATES,
   });
 }

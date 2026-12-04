@@ -11,7 +11,7 @@ Sign in at [/login](/login), then open [/account](/account).
 
 - **Licence keys.** See your keys, their end dates, and copy a key to paste into Ledra.
 - **Devices.** See the computers that have checked in with your licence: a device name and the app version. To keep this useful, Ledra shares only a hashed (one-way) machine ID, a device name and its version, never your books. Remove a computer you no longer use.
-- **Invoices.** Download the GST invoice for each purchase.
+- **Invoices.** Download the receipt (or GST invoice) for each purchase.
 - **Renewals.** Renew your licence. A renewal extends from the **end of your current term**, so renewing early loses nothing. After you pay you get a new key to paste in **Settings > Licence**.
 - **Your details.** Business name, optional GSTIN and phone.
 

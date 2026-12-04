@@ -22,6 +22,8 @@ export interface PaidOrder {
   currency: string;
   /** Provider's payment id, printed on the invoice. */
   ref: string;
+  /** Provider's own order id, when known; must match the one we stored. */
+  session?: string;
 }
 
 /**
@@ -36,8 +38,16 @@ export interface PaymentProvider {
     order: CheckoutRequest,
     env: Env
   ): Promise<{ session: string; checkout: Record<string, unknown> }>;
-  /** Asks the provider whether the order is paid; null if not (yet). */
-  fetchPaid(orderId: string, env: Env): Promise<PaidOrder | null>;
+  /** Test-mode keys or settings: payments are not real money. */
+  isTest(env: Env): boolean;
+  /**
+   * Asks the provider whether the order is paid; null if not (yet).
+   * `session` is what createOrder returned for it.
+   */
+  fetchPaid(
+    order: { id: string; session: string },
+    env: Env
+  ): Promise<PaidOrder | null>;
   /**
    * Checks a webhook's signature and returns the payment it confirms, null
    * for events that need nothing, or 'bad-signature'.

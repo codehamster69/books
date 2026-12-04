@@ -5,14 +5,12 @@
 import { signCheckin, signTrial } from '../../utils/licence';
 import { rateLimit } from './db';
 import type { Env } from './env';
-import { HttpError, json } from './http';
+import { clientIp, HttpError, json, rateKey } from './http';
 import { licencePrivateKey } from './licences';
 
 const MACHINE = /^[\w-]{16,64}$/;
 
-function ip(request: Request) {
-  return request.headers.get('CF-Connecting-IP') ?? 'unknown';
-}
+const ip = (request: Request) => rateKey(clientIp(request));
 
 async function body(request: Request): Promise<Record<string, unknown>> {
   const text = await request.text();

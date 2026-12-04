@@ -1,32 +1,37 @@
 # Ledra website, licence portal and key server
 
-One Cloudflare Worker serves everything at one address:
+Everything is one Vercel project (root directory `website/`):
 
-- the product site and docs (static files built from `../website`),
-- the licence portal: `/login`, `/buy`, `/account`, `/reseller`, `/admin`
-  (pages in `../website/src/pages`, API in `src/`),
+- the product site and docs: static pages built by Astro from `../website`,
+- the licence portal: `/login`, `/buy`, `/thanks`, `/account`, `/reseller`,
+  `/admin` (pages in `../website/src/pages`, API code here in `src/`),
 - what the desktop app calls: `/trial` and `/api/app/checkin`.
 
-Data lives in Cloudflare D1 (SQLite). On the free plan this costs nothing at
-Ledra's scale (100,000 requests a day, 5 GB of D1).
+`website/api/server.ts` runs this code as one Vercel Function;
+`website/vercel.json` sends `/api/*`, `/trial`, `/invoice/*` and `/r/*` to
+it. Data lives in Turso (libSQL, SQLite in the cloud); tables are created
+and updated automatically from `src/schema.ts` on the first request after a
+deploy. On the free plans this costs nothing at Ledra's scale.
 
 ## How a sale works
 
-1. The customer signs in with a code sent to their email (no passwords).
-2. On `/buy` they enter business name, state, mobile and an optional GSTIN.
-   The Worker prices the order itself (plan price + GST, CGST/SGST inside
-   the seller's state, IGST outside) and opens a Cashfree order for exactly
-   that amount.
-3. Cashfree's checkout takes UPI, cards or netbanking, then:
-   - Cashfree calls `/api/webhooks/cashfree` (signature checked with the
-     secret key), and
-   - the customer's browser returns to `/account?order=…`, which also asks
-     Cashfree directly, in case the webhook is slow.
-4. Whichever arrives first fulfils the order, **exactly once**: invoice
-   number (`LED/26-27/00001`, restarting each financial year), a signed
+1. On `/buy` the customer enters an email (or is already signed in),
+   business name, state and mobile. The server prices the order itself
+   (no GST while the seller has no GSTIN; with one, plan price + GST, CGST/SGST
+   inside the seller's state, IGST outside) and opens a Razorpay order for
+   exactly that amount.
+2. Razorpay Checkout takes UPI, cards, netbanking or wallets, then:
+   - Razorpay calls `/api/webhooks/razorpay` with `order.paid` (signature
+     checked with the webhook secret), and
+   - the browser goes to `/thanks?order=…`, which also asks Razorpay
+     directly, in case the webhook is slow.
+3. Whichever arrives first fulfils the order, **exactly once**: receipt or
+   invoice number (`LED/26-27/00001`, restarting each financial year), a signed
    key, commission for the referring partner, and an email with the key.
-   A payment for any other amount issues nothing and is logged.
-5. The key and a printable GST invoice are in the customer's account.
+   A payment for any other amount or Razorpay order issues nothing and is
+   logged.
+4. Signing in with that email shows the key and a printable receipt (a GST
+   tax invoice once a GSTIN is set).
 
 Renewals start the day after the current key ends, so renewing early loses
 nothing. Keys are the same offline `LEDRA1.…` keys the app has always
@@ -67,58 +72,54 @@ customer sees these computers in their account. The answer says whether the
 key has been withdrawn, signed with the licence key, so nobody can fake a
 withdrawal. Offline, nothing changes. Keys aren't tied to one computer.
 
-## One-time setup (Rohan)
+## One-time setup
 
-Everything below is one-off; afterwards a push to `master` can deploy.
+Settings are Vercel environment variables (Project `ledra` > Settings >
+Environment Variables); redeploy after changing them. `<site>` below is
+the site's address, today `https://ledra.hokora.xyz`. It is set once, in
+`SITE_URL`; to move to an own domain later, add the domain to the Vercel
+project, change `SITE_URL`, and update the two URLs in
+`utils/licence/keys.ts` for the next app release.
 
-1. **Signing key** (on your own computer, never in chat or the cloud):
+1. **Database.** In Vercel, Storage (or Marketplace) > Turso > create a free
+   database and connect it to the `ledra` project. That adds
+   `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+2. **Signing key** (on your own computer, never in chat or the cloud):
    `node licence-server/scripts/generate-keypair.mjs ~/ledra-licence-private.key`
-   Paste the printed public key into `utils/licence/keys.ts`. Back up the
-   private key offline.
-2. **Domain.** Buy it (e.g. `ledra.in`) and add it to Cloudflare.
-3. **Cloudflare** (free account):
-   ```sh
-   cd licence-server && npm ci
-   npx wrangler login
-   npx wrangler d1 create ledra        # paste the id into wrangler.toml
-   npm run db:migrate
-   (cd ../website && npm ci && npm run build)
-   npx wrangler deploy
-   npx wrangler secret put LICENCE_PRIVATE_KEY   # contents of the key file
-   npx wrangler secret put LICENCE_PUBLIC_KEY
-   npx wrangler secret put SESSION_SECRET        # openssl rand -hex 32
-   npx wrangler secret put ADMIN_TOTP_SECRET     # base32; add the same secret to your authenticator app
-   ```
-   Then add the domain as a Custom Domain of the `ledra` Worker.
-4. **`wrangler.toml` [vars]:** `SITE_URL`, `ADMIN_EMAILS` (your email),
-   `SELLER` (legal name, GSTIN, state code, address, email: printed on every
-   invoice), `PLANS` (price in paise before GST), `MAIL_FROM`.
-5. **Email:** a Resend account with the domain verified;
-   `npx wrangler secret put RESEND_API_KEY`. Sign-in codes need this.
-6. **Cashfree:** finish KYC, then in the dashboard create API keys and a
-   webhook to `https://<domain>/api/webhooks/cashfree` for payment success.
-   ```sh
-   npx wrangler secret put CASHFREE_APP_ID
-   npx wrangler secret put CASHFREE_SECRET_KEY
-   ```
-   Test with `CASHFREE_ENV = "sandbox"` and `ALLOW_SANDBOX = "1"` first
-   (test payments then issue real keys, so withdraw them afterwards), then
-   set `"production"` and remove `ALLOW_SANDBOX`. The portal refuses orders
-   in sandbox mode, or while `SELLER` has no name, GSTIN or state code.
+   Put the private key in `LICENCE_PRIVATE_KEY` (type: Sensitive) and the
+   public key in `LICENCE_PUBLIC_KEY` and in `utils/licence/keys.ts`. Back
+   up the private key offline.
+3. **Admin:** `ADMIN_EMAILS` (your email) and `ADMIN_TOTP_SECRET` (base32;
+   add the same secret to an authenticator app). Without it, admin sign-in
+   is refused.
+4. **Seller** (shown on the site and on receipts): `BUSINESS_LEGAL_NAME`,
+   `BUSINESS_ADDRESS`, `BUSINESS_STATE_CODE` (e.g. `08`), `BUSINESS_EMAIL`,
+   `BUSINESS_PHONE`, and `BUSINESS_GSTIN` once registered (then GST is
+   charged and tax invoices are issued). `PLANS` holds the price in paise.
+5. **Email:** a Resend account with the domain verified; `RESEND_API_KEY`
+   and `MAIL_FROM` (e.g. `Ledra <keys@<your domain>>`). Sign-in codes and
+   keys need this.
+6. **Razorpay:** once the account is activated, create API keys and a
+   webhook to `https://<site>/api/webhooks/razorpay` for the
+   `order.paid` event with a secret of your choice. Set `RAZORPAY_KEY_ID`,
+   `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. With test keys
+   (`rzp_test_…`) orders are refused unless `ALLOW_SANDBOX=1` (test payments
+   then issue real keys, so withdraw them afterwards). Turn on automatic
+   capture in Razorpay's payment settings.
 7. **GSTIN lookup (optional):** the app's party form fills the registered
    name, status and address from a GSTIN, like Tally. It goes through
-   `/api/app/gstin`, which asks Cashfree's GSTIN verification (part of
-   Cashfree's Verification Suite, billed per lookup, with its own keys) and
-   caches answers in D1 for 7 days. Without these keys the app still checks
-   GSTINs offline and says online lookup is off.
-   ```sh
-   npx wrangler secret put CASHFREE_VERIFY_CLIENT_ID
-   npx wrangler secret put CASHFREE_VERIFY_CLIENT_SECRET
-   ```
-   Uses the same `CASHFREE_ENV` (sandbox or production). Limits: 300
+   `/api/app/gstin`, which asks Cashfree's GSTIN verification (Cashfree's
+   Verification Suite: billed per lookup, its own keys, separate from
+   payments) and caches answers for 7 days. Set
+   `CASHFREE_VERIFY_CLIENT_ID` and `CASHFREE_VERIFY_CLIENT_SECRET`, plus
+   `CASHFREE_ENV=production` (sandbox otherwise). Without them the app
+   still checks GSTINs offline and says online lookup is off. Limits: 300
    lookups a day per licence, 20 per trial computer.
-8. **App:** set `LICENCE_SERVER_URL` and `LICENCE_BUY_URL`
-   (`https://<domain>/buy`) in `utils/licence/keys.ts`.
+8. **App:** set `LICENCE_SERVER_URL` in `utils/licence/keys.ts` to
+   `https://<site>` once the server is set up.
+
+Cashfree also still works (`PAYMENT_PROVIDER=cashfree`, `CASHFREE_*`), as a
+fallback.
 
 Manual keys without the portal still work:
 `node licence-server/scripts/issue-key.mjs ~/ledra-licence-private.key --name "Firm" --expires 2027-12-31`
@@ -128,15 +129,13 @@ Manual keys without the portal still work:
 
 ```sh
 cd licence-server && npm ci
-npm test              # Workers runtime + D1, 40+ tests incl. races and forgery
+npm test              # 59 tests on a real libSQL database, incl. races and forgery
 npm run typecheck
-cp .dev.vars.example .dev.vars   # local secrets, never committed
-npm run db:migrate:local
-(cd ../website && npm run build) && npm run dev
+(cd ../website && npm ci && npm run build) && npm run dev   # http://localhost:8787
 ```
 
-With `DEV_MODE=1` and `PAYMENT_PROVIDER=fake` (only on localhost) the
-sign-in code is shown on screen and payments are pretend.
+`npm run dev` uses a local database file, pretend payments and shows
+sign-in codes on screen.
 
 ## Limits, honestly
 

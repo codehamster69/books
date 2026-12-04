@@ -1,0 +1,16 @@
+---
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS, priceText } from '../data/business';
+---
+<PolicyPage title="About us" description="Who makes Ledra, the desktop accounting software for Indian businesses, and what you get when you buy it.">
+  <p><strong>Ledra</strong> is desktop accounting software for small and medium businesses in India: billing, inventory, GST returns, TDS, payroll and banking, in one app that keeps your books on your own computer.</p>
+  <p>Ledra is made and sold by <strong>{BUSINESS.legalName}</strong>, {BUSINESS.address}, India.</p>
+  <h2>What we sell</h2>
+  <p>We sell one product: a yearly licence key for Ledra, at {priceText} per business per year. The key unlocks the app on your computers and includes every update during the year. There is nothing physical to ship; the key is delivered by email and in your account. See <a href="/pricing">pricing</a> and our <a href="/shipping">delivery policy</a>.</p>
+  <h2>Try before you buy</h2>
+  <p>Every computer gets a 30-day free trial with no payment details needed, so you can import your data and check your workflow first.</p>
+  <h2>Who it is for</h2>
+  <p>Shop owners, traders, manufacturers, service businesses and the accountants who keep their books, especially those moving from Tally or Busy.</p>
+  <h2>Get in touch</h2>
+  <p>Email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> or see <a href="/contact">contact us</a>.</p>
+</PolicyPage>

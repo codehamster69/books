@@ -165,7 +165,7 @@ import Base from '../layouts/Base.astro';
     } else if (r.status === 'pending') {
       mount(root, h('p', {}, "Thanks, your application is being reviewed. We'll email you."));
     } else if (r.status === 'suspended') {
-      mount(root, h('p', { class: 'notice notice-error' }, 'Your partner account is suspended. Write to support@ledra.in for details.'));
+      mount(root, h('p', { class: 'notice notice-error' }, 'Your partner account is suspended. Contact us (see the Contact page) for details.'));
     } else {
       mount(root, dash(data));
     }

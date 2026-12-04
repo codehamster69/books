@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Buy Ledra" description="Buy or renew a Ledra licence. Pay by UPI, card or netbanking and get a GST invoice.">
+<Base title="Buy Ledra" description="Buy or renew a Ledra licence. Pay by UPI, card or netbanking; the key is emailed to you within minutes.">
   <section class="wrap narrow portal">
     <h1>Buy Ledra</h1>
     <p id="intro" class="muted">Loading…</p>
@@ -12,7 +12,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
-  import { api, h, mount, notice, onSubmit, rupees, day, startCheckout } from '../scripts/portal';
+  import { api, apiIfSignedIn, h, mount, notice, onSubmit, rupees, day, startCheckout, toLogin } from '../scripts/portal';
   import { field, input, select, num } from '../scripts/ui';
 
   const form = document.getElementById('buy-form') as HTMLFormElement;
@@ -24,11 +24,15 @@ import Base from '../layouts/Base.astro';
   const qtyParam = Math.min(200, Math.max(1, Math.floor(num(params.get('quantity')) || 1)));
 
   async function init() {
-    const [me, plansRes] = await Promise.all([api('/api/me'), api('/api/plans')]);
+    const [me, plansRes] = await Promise.all([apiIfSignedIn('/api/me'), api('/api/plans')]);
+    // Renewals and partner licences belong to an account; a first licence
+    // can be bought with just an email.
+    if (!me && (renewId || partner)) toLogin();
+    const signedIn = !!me;
     const plans: any[] = plansRes.plans ?? [];
-    const gstRate = num(plansRes.gst_rate) || 18;
+    const gstRate = num(plansRes.gst_rate);
     const states: Record<string, string> = plansRes.states ?? {};
-    const u = me.user ?? {};
+    const u = me?.user ?? {};
     let discount = 0;
     let renewing: any = null;
 
@@ -48,7 +52,7 @@ import Base from '../layouts/Base.astro';
           : 'This key has no end date.')));
     }
     if (partner) {
-      if (me.reseller !== 'approved') {
+      if (me?.reseller !== 'approved') {
         notice(out, 'Bulk licences are for approved partners. Apply on the partner page.', 'error');
         intro.textContent = '';
         return;
@@ -59,11 +63,11 @@ import Base from '../layouts/Base.astro';
 
     intro.textContent = partner
       ? 'Buy licences in bulk at your partner price. You give them to customers from your partner dashboard.'
-      : renewing ? 'Choose the plan and confirm your billing details.' : 'Pay online by UPI, cards or netbanking. Your licence key appears in your account and is emailed to you right after payment. The GST invoice is in your account too.';
+      : renewing ? 'Choose the plan and confirm your billing details.' : 'Pay online by UPI, cards, netbanking or wallets through Razorpay. Your licence key is emailed to you within minutes of paying, and you can see it and your receipt any time by signing in with the same email.';
 
     const gstin = input('gstin', { value: u.gstin ?? '', maxlength: 15, autocomplete: 'off', style: 'text-transform:uppercase' });
     const state = select('state_code', [['', 'Select state'], ...Object.entries(states)], u.state_code ?? '', { required: true });
-    const plan = select('plan_id', plans.map((p) => [p.id, `${p.name} (${rupees(p.price)} + GST)`]), plans[0]?.id, { required: true });
+    const plan = select('plan_id', plans.map((p) => [p.id, `${p.name} (${rupees(p.price)}${gstRate ? ' + GST' : ''})`]), plans[0]?.id, { required: true });
     const qty = input('quantity', { type: 'number', min: 1, max: 200, value: qtyParam, inputmode: 'numeric' });
     const lines = h('div', { class: 'breakdown', 'aria-live': 'polite' });
     const pay = h('button', { class: 'btn primary', type: 'submit' }, 'Pay');
@@ -80,10 +84,12 @@ import Base from '../layouts/Base.astro';
       const t = totals();
       mount(lines,
         partner ? h('div', {}, h('span', {}, `${t.q} × ${rupees(t.unit)}${discount ? ` (partner discount ${discount}%)` : ''}`), h('span', {}, '')) : null,
-        h('div', {}, h('span', {}, 'Taxable value'), h('span', {}, rupees(t.taxable))),
-        h('div', {}, h('span', {}, `GST @ ${gstRate}%`), h('span', {}, rupees(t.gst))),
+        gstRate ? h('div', {}, h('span', {}, 'Taxable value'), h('span', {}, rupees(t.taxable))) : null,
+        gstRate ? h('div', {}, h('span', {}, `GST @ ${gstRate}%`), h('span', {}, rupees(t.gst))) : null,
         h('div', { class: 'total' }, h('span', {}, 'Total'), h('span', {}, rupees(t.total))),
-        h('p', { class: 'hint muted' }, 'On the invoice the GST is split into CGST + SGST, or IGST, depending on your state.'));
+        h('p', { class: 'hint muted' }, gstRate
+          ? 'On the invoice the GST is split into CGST + SGST, or IGST, depending on your state.'
+          : 'No GST is charged. A receipt is issued for the payment.'));
       pay.textContent = `Pay ${rupees(t.total)}`;
     }
     gstin.addEventListener('input', () => {
@@ -94,10 +100,11 @@ import Base from '../layouts/Base.astro';
     qty.addEventListener('input', refresh);
 
     mount(form,
+      signedIn ? null : field('Email', input('email', { type: 'email', required: true, maxlength: 254, autocomplete: 'email' }), 'Your licence key is sent here. Already bought before? Sign in first.'),
       field('Plan', plan),
       partner ? field('Number of licences', qty, '1 to 200') : null,
       field('Business name', input('business_name', { value: renewing?.business_name ?? u.business_name ?? '', required: true, maxlength: 120, autocomplete: 'organization' })),
-      field('GSTIN (optional)', gstin, 'For a GST input credit invoice'),
+      gstRate ? field('GSTIN (optional)', gstin, 'For a GST input credit invoice') : null,
       field('State', state),
       field('Mobile number', input('phone', { type: 'tel', value: u.phone ?? '', required: true, inputmode: 'numeric', maxlength: 10, pattern: '[6-9][0-9]{9}', autocomplete: 'tel-national' }), 'Needed by the payment page'),
       field('Address (optional)', h('textarea', { name: 'address', rows: 3, maxlength: 300 }, u.address ?? '')),
@@ -107,6 +114,7 @@ import Base from '../layouts/Base.astro';
     refresh();
 
     onSubmit(form, out, async (d) => {
+      if (!signedIn && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email ?? '')) throw new Error('Enter your email address.');
       if (!d.business_name) throw new Error('Enter your business name.');
       if (!d.state_code) throw new Error('Select your state.');
       if (!/^[6-9][0-9]{9}$/.test(d.phone ?? '')) throw new Error('Enter a 10-digit mobile number starting with 6 to 9.');
@@ -121,10 +129,11 @@ import Base from '../layouts/Base.astro';
         phone: d.phone,
         address: d.address ?? '',
       };
+      if (!signedIn) body.email = d.email.trim().toLowerCase();
       if (renewing) body.renew_licence_id = renewing.id;
       if (partner) body.quantity = t.q;
       const res = await api('/api/orders', body);
-      notice(out, 'Opening the payment page…', 'info');
+      notice(out, 'Opening the payment window…', 'info');
       await startCheckout(res.checkout, res.order_id);
     });
   }

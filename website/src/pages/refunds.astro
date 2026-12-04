@@ -1,24 +1,22 @@
 ---
-import Base from '../layouts/Base.astro';
-// TODO(Rohan): confirm the refund policy. "Contact us within 7 days" is a placeholder.
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS } from '../data/business';
 ---
-<Base title="Refunds" description="Draft refund policy for Ledra licences.">
-  <div class="wrap">
-    <div class="page-head">
-      <p class="banner" role="note">Draft: to be reviewed before launch</p>
-      <h1>Refunds</h1>
-      <p class="muted">Last updated: draft, not yet in force.</p>
-    </div>
-    <div class="prose narrow" style="padding-bottom:64px">
-
-      <h2>Refund window</h2>
-      <p>If Ledra is not right for you, contact us within 7 days of your purchase and we will review your request. [Placeholder: the exact policy is to be confirmed before launch.]</p>
-      <h2>Try before you buy</h2>
-      <p>Every computer gets a 30-day free trial with no card, so you can import your data and test your workflow before paying.</p>
-      <h2>How to ask</h2>
-      <p>Email <a href="/support">support</a> with the email address you paid with and your payment reference.</p>
-      <h2>How refunds are paid</h2>
-      <p>Approved refunds go back to the original payment method through our payment provider. A refunded licence key may stop working after you update the app.</p>
-    </div>
-  </div>
-</Base>
+<PolicyPage title="Cancellation and refund policy" description="Full refund within 7 days of purchase for Ledra licences, paid back to the original payment method within 5 to 7 working days.">
+  <h2>Try it free first</h2>
+  <p>Every computer gets a 30-day free trial with all features, so you can check that Ledra suits you before you pay.</p>
+  <h2>Refunds within 7 days</h2>
+  <p>If you are not satisfied, ask for a refund within <strong>7 days of your payment</strong> and we will refund the full amount. No questions are needed beyond identifying the purchase.</p>
+  <h2>After 7 days</h2>
+  <p>After 7 days payments are not refundable, except when you were charged twice or charged the wrong amount, or the licence key was never delivered. Those are always refunded in full.</p>
+  <h2>Cancelling</h2>
+  <ul>
+    <li>A licence is a one-time payment for one year. It does not renew automatically, so there is nothing to cancel to avoid future charges.</li>
+    <li>If you cancel a payment before it completes, you are not charged.</li>
+    <li>When a refund is made, the licence key for that purchase is withdrawn and stops working; your books stay on your computer and can still be opened, viewed and exported.</li>
+  </ul>
+  <h2>How to ask</h2>
+  <p>Email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> from the address you paid with, with your order or payment reference. We reply within 2 working days.</p>
+  <h2>How refunds are paid</h2>
+  <p>Approved refunds are paid back to the original payment method (UPI, card or bank account) through our payment gateway, Razorpay. They are started within 2 working days of approval and usually reach your account in <strong>5 to 7 working days</strong>, depending on your bank.</p>
+</PolicyPage>

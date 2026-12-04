@@ -96,7 +96,9 @@ export const cashfree: PaymentProvider = {
     };
   },
 
-  async fetchPaid(orderId, env) {
+  isTest: (env) => env.CASHFREE_ENV !== 'production',
+
+  async fetchPaid({ id: orderId }, env) {
     const order = await call(env, `/orders/${encodeURIComponent(orderId)}`);
     if (order.order_status !== 'PAID') {
       return null;

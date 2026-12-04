@@ -1,0 +1,20 @@
+---
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS } from '../data/business';
+---
+<PolicyPage title="Contact us" description="How to reach the team behind Ledra: email, phone and postal address.">
+  <p>Ledra is sold and supported by <strong>{BUSINESS.legalName}</strong>. We answer every message, usually within one working day.</p>
+  <h2>Email</h2>
+  <p><a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> for help with the app, your licence, payments, refunds and invoices.</p>
+  <h2>Phone</h2>
+  <p><a href={`tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}`}>{BUSINESS.phone}</a>, {BUSINESS.hours}.</p>
+  <h2>Postal address</h2>
+  <address>{BUSINESS.legalName}<br />{BUSINESS.address}<br />India</address>
+  <h2>When you write</h2>
+  <ul>
+    <li>For payments and licences: the email address you paid with, and the order or payment reference.</li>
+    <li>For problems in the app: your Ledra version and operating system, and what happened.</li>
+    <li>Please never send your company data files unless we ask for them.</li>
+  </ul>
+  <p>Most answers are already in the <a href="/docs/">documentation</a> and the <a href="/docs/help/faq/">FAQ</a>.</p>
+</PolicyPage>

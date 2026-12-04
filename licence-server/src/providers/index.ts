@@ -1,10 +1,15 @@
 import type { Env } from '../env';
 import { cashfree } from './cashfree';
 import { fake } from './fake';
+import { razorpay } from './razorpay';
 import type { PaymentProvider } from './types';
 
 /** Payment companies the server can use; PAYMENT_PROVIDER picks one. */
-export const providers: Record<string, PaymentProvider> = { cashfree, fake };
+export const providers: Record<string, PaymentProvider> = {
+  razorpay,
+  cashfree,
+  fake,
+};
 
 export function getProvider(env: Env, devAllowed: boolean): PaymentProvider {
   const name = (env.PAYMENT_PROVIDER ?? '').toLowerCase();
