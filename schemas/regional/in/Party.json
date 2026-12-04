@@ -40,7 +40,7 @@
     {
       "fieldname": "gstStatus",
       "label": "GST Status",
-      "fieldtype": "Data",
+      "fieldtype": "Text",
       "readOnly": true,
       "section": "Billing"
     },

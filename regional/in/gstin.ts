@@ -52,7 +52,7 @@ export function checkGstin(value: unknown): GstinCheck {
   }
   if (!SHAPE.test(gstin)) {
     return fail(
-      'a GSTIN is a 2-digit state code, a 10-character PAN, one character, the letter Z and a check character'
+      'not in GSTIN format (state code, PAN, 1 character, Z, check character)'
     );
   }
   const stateCode = gstin.slice(0, 2);
