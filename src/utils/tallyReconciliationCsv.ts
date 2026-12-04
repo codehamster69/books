@@ -11,13 +11,14 @@ function safeText(value: string): string {
 }
 
 export function tallyReconciliationToCSV(
-  result: TallyReconciliationResult
+  result: TallyReconciliationResult,
+  source = 'Tally'
 ): string {
   const hasClosing = result.rows.some(
     (row) => row.closingBalance !== undefined
   );
-  const headers = ['Ledger', 'Tally', 'Ledra', 'Difference', 'OK'];
-  if (hasClosing) headers.push('Tally Closing', 'Closing Difference');
+  const headers = ['Ledger', source, 'Ledra', 'Difference', 'OK'];
+  if (hasClosing) headers.push(`${source} Closing`, 'Closing Difference');
 
   const rows = [headers];
   for (const row of result.rows) {
@@ -55,9 +56,10 @@ export function tallyReconciliationToCSV(
 
 export async function saveTallyReconciliationCSV(
   result: TallyReconciliationResult,
-  filename = 'Tally Reconciliation'
+  filename = 'Tally Reconciliation',
+  source = 'Tally'
 ): Promise<void> {
   const { canceled, filePath } = await getSavePath(filename, 'csv');
   if (canceled || !filePath) return;
-  await ipc.saveData(tallyReconciliationToCSV(result), filePath);
+  await ipc.saveData(tallyReconciliationToCSV(result, source), filePath);
 }

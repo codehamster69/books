@@ -1,3 +1,4 @@
+import type { BusyCompanyData } from 'importers/busy/convert';
 import type { ConfigFile, RawValueMap } from 'fyo/core/types';
 
 export type UnknownMap = Record<string, unknown>;
@@ -41,6 +42,13 @@ export type UnexpectedLogObject = {
 export interface SelectFileOptions {
   title: string;
   filters?: { name: string; extensions: string[] }[];
+}
+
+export interface BusySelection {
+  canceled: boolean;
+  names: string[];
+  data?: BusyCompanyData;
+  error?: string;
 }
 
 export interface SelectFileReturn {
