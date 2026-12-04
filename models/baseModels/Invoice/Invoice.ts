@@ -42,6 +42,7 @@ import { FieldTypeEnum, Schema } from 'schemas/types';
 import { getIsNullOrUndef, joinMapLists, safeParseFloat } from 'utils';
 import { Defaults } from '../Defaults/Defaults';
 import { InvoiceItem } from '../InvoiceItem/InvoiceItem';
+import type { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { Item } from '../Item/Item';
 import { Party } from '../Party/Party';
 import { Payment } from '../Payment/Payment';
@@ -617,6 +618,15 @@ export abstract class Invoice extends Transactional {
     }
 
     return itemDiscountAmount.add(invoiceDiscountAmount);
+  }
+
+  /**
+   * Charges outside the lines, posted before the round-off entry. Regional
+   * models add theirs (India: TCS on sales).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await
+  async postOtherCharges(posting: LedgerPosting): Promise<void> {
+    return;
   }
 
   getGrandTotal() {

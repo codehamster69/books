@@ -17,6 +17,14 @@
       "section": "Default"
     },
     {
+      "fieldname": "tcsAccount",
+      "label": "TCS Payable Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Default",
+      "placeholder": "TCS Payable"
+    },
+    {
       "fieldname": "tan",
       "label": "TAN",
       "fieldtype": "Data",

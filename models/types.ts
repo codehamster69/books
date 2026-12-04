@@ -28,6 +28,8 @@ export enum ModelNameEnum {
   JournalEntry = 'JournalEntry',
   JournalEntryAccount = 'JournalEntryAccount',
   EInvoiceRecord = 'EInvoiceRecord',
+  TcsChallan = 'TcsChallan',
+  TcsChallanItem = 'TcsChallanItem',
   TdsChallan = 'TdsChallan',
   TdsChallanItem = 'TdsChallanItem',
   Misc = 'Misc',

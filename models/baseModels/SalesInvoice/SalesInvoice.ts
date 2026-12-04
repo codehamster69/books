@@ -90,6 +90,7 @@ export class SalesInvoice extends Invoice {
       }
     }
 
+    await this.postOtherCharges(posting);
     await posting.makeRoundOffEntry();
     return posting;
   }
