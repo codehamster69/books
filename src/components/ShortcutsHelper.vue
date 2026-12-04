@@ -131,6 +131,10 @@ export default defineComponent({
             description: t`Open Print View if Print is available.`,
           },
           {
+            shortcut: [ShortcutKey.alt, 'P'],
+            description: t`Open Print View, as in Tally.`,
+          },
+          {
             shortcut: [ShortcutKey.pmod, 'L'],
             description: t`Toggle Linked Entries widget, not available in Quick Edit view.`,
           },
@@ -157,6 +161,41 @@ export default defineComponent({
           {
             shortcut: [ShortcutKey.pmod, 'E'],
             description: t`Open the Export Wizard modal`,
+          },
+          {
+            shortcut: ['↑', '↓'],
+            description: t`Move up and down the list`,
+          },
+          {
+            shortcut: [ShortcutKey.enter],
+            description: t`Open the highlighted entry`,
+          },
+        ],
+      },
+      {
+        label: t`Reports`,
+        description: t`Applicable when a report is open`,
+        collapsed: false,
+        shortcuts: [
+          {
+            shortcut: ['↑', '↓'],
+            description: t`Move up and down the report`,
+          },
+          {
+            shortcut: [ShortcutKey.enter],
+            description: t`Open the highlighted line: a voucher opens its entry, an account opens its ledger, a group opens or closes`,
+          },
+          {
+            shortcut: [ShortcutKey.esc],
+            description: t`Go back, e.g. from a ledger to the Balance Sheet`,
+          },
+          {
+            shortcut: [ShortcutKey.pmod, 'P'],
+            description: t`Print the report`,
+          },
+          {
+            shortcut: [ShortcutKey.alt, 'P'],
+            description: t`Print the report, as in Tally`,
           },
         ],
       },

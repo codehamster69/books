@@ -48,12 +48,14 @@
             v-if="!row.folded"
             class="flex items-center w-max px-4"
             :style="{
+              ...(r === selectedRow ? selectedStyle : {}),
               height: `${hconst}px`,
               minWidth: `calc(var(--w-desk) - var(--w-scrollbar))`,
             }"
+            :data-report-row="r"
             :class="[
               r !== dataSlice.length - 1 ? 'border-b dark:border-gray-800' : '',
-              row.isGroup || row.document
+              row.isGroup || row.document || row.drillDown
                 ? 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
                 : '',
             ]"
@@ -153,6 +155,7 @@
 import { Report } from 'reports/Report';
 import { isNumeric } from 'src/utils';
 import { languageDirectionKey } from 'src/utils/injectionKeys';
+import { getNextRowIndex, selectedRowStyle } from 'src/utils/rowNavigation';
 import { getFormRoute, routeTo } from 'src/utils/ui';
 import { defineComponent } from 'vue';
 import Button from '../Button.vue';
@@ -176,7 +179,14 @@ export default defineComponent({
       hconst: 48,
       pageStart: 0,
       pageEnd: 0,
+      selectedRow: -1,
+      selectedStyle: selectedRowStyle,
     };
+  },
+  watch: {
+    'report.reportData'() {
+      this.selectedRow = -1;
+    },
   },
   computed: {
     dataSlice() {
@@ -195,10 +205,35 @@ export default defineComponent({
       this.pageStart = start;
       this.pageEnd = end;
     },
+    /** Up and Down move the highlight; see Report.vue for the keys. */
+    moveSelection(direction) {
+      const rows = this.dataSlice;
+      this.selectedRow = getNextRowIndex(rows, this.selectedRow, direction);
+      this.$nextTick(() => {
+        this.$el
+          .querySelector(`[data-report-row="${this.selectedRow}"]`)
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+    },
+    openSelection() {
+      const row = this.dataSlice[this.selectedRow];
+      if (row) {
+        return this.onRowClick(row, this.selectedRow);
+      }
+    },
     onRowClick(clickedRow, r) {
+      this.selectedRow = r;
       if (clickedRow.document) {
         const { schemaName, name } = clickedRow.document;
         return routeTo(getFormRoute(schemaName, name));
+      }
+
+      if (clickedRow.drillDown) {
+        const { reportName, filters } = clickedRow.drillDown;
+        return routeTo({
+          path: `/report/${reportName}`,
+          query: { defaultFilters: JSON.stringify(filters) },
+        });
       }
 
       if (!clickedRow.isGroup) {

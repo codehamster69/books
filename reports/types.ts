@@ -19,6 +19,8 @@ export interface ReportCell {
 export interface ReportRow {
   cells: ReportCell[];
   document?: { schemaName: string; name: string };
+  /** Another report this row opens, e.g. an account's General Ledger. */
+  drillDown?: ReportDrillDown;
   level?: number;
   isGroup?: boolean;
   isEmpty?: boolean;
@@ -26,6 +28,10 @@ export interface ReportRow {
   foldedBelow?: boolean;
 }
 export type ReportData = ReportRow[];
+export interface ReportDrillDown {
+  reportName: string;
+  filters: Record<string, string | boolean | null>;
+}
 export interface ColumnField extends Omit<BaseField, 'fieldtype'> {
   fieldtype: FieldType;
   align?: 'left' | 'right' | 'center';

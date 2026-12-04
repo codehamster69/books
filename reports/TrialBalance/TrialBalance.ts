@@ -178,6 +178,7 @@ export class TrialBalance extends AccountReport {
       isGroup: !!al.isGroup,
       folded: false,
       foldedBelow: false,
+      drillDown: this.getAccountDrillDown(al),
     } as ReportRow;
   }
 
