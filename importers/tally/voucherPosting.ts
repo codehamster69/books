@@ -122,6 +122,13 @@ async function invoiceCandidate(
       return { reason: 'Return requires one matching invoice bill reference' };
   }
 
+  // A bill rounded to the rupee carries a line on the round-off account.
+  const roundOffAccount = fyo.singles.AccountingSettings?.roundOffAccount;
+  const roundTotal =
+    !!roundOffAccount &&
+    voucher.ledgerEntries.some(
+      ({ ledgerName }) => mapping[ledgerName] === roundOffAccount
+    );
   const tax = await gstTemplate(fyo, voucher);
   if (tax === undefined)
     return { reason: 'No GST template matches the GST ledger amounts' };
@@ -171,6 +178,7 @@ async function invoiceCandidate(
       account,
       items,
       returnAgainst,
+      roundTotal,
       // Tally's "Supplier Invoice No." is the voucher reference; GSTR-2B
       // matching needs it.
       ...(type === 'PurchaseInvoice' && voucher.reference
