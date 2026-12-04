@@ -15,10 +15,10 @@ export const LICENCE_PUBLIC_KEY = '';
 export const REVOKED_LICENCE_IDS: readonly string[] = [];
 
 /** Where the app's "Buy a licence" button points; empty hides the button. */
-export const LICENCE_BUY_URL = 'https://ledrabooks.com/buy';
+export const LICENCE_BUY_URL = 'https://ledra.hokora.xyz/buy';
 
 /**
- * The licence server (licence-server/, served at https://ledrabooks.com).
+ * The licence server (licence-server/, served by the website, e.g. https://ledra.hokora.xyz).
  * Used for the online trial and device check-in; empty skips both. Set it
  * once the server has its signing key and database (README.md).
  */

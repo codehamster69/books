@@ -75,7 +75,11 @@ withdrawal. Offline, nothing changes. Keys aren't tied to one computer.
 ## One-time setup
 
 Settings are Vercel environment variables (Project `ledra` > Settings >
-Environment Variables); redeploy after changing them.
+Environment Variables); redeploy after changing them. `<site>` below is
+the site's address, today `https://ledra.hokora.xyz`. It is set once, in
+`SITE_URL`; to move to an own domain later, add the domain to the Vercel
+project, change `SITE_URL`, and update the two URLs in
+`utils/licence/keys.ts` for the next app release.
 
 1. **Database.** In Vercel, Storage (or Marketplace) > Turso > create a free
    database and connect it to the `ledra` project. That adds
@@ -93,17 +97,17 @@ Environment Variables); redeploy after changing them.
    `BUSINESS_PHONE`, and `BUSINESS_GSTIN` once registered (then GST is
    charged and tax invoices are issued). `PLANS` holds the price in paise.
 5. **Email:** a Resend account with the domain verified; `RESEND_API_KEY`
-   and `MAIL_FROM` (e.g. `Ledra <keys@ledrabooks.com>`). Sign-in codes and
+   and `MAIL_FROM` (e.g. `Ledra <keys@<your domain>>`). Sign-in codes and
    keys need this.
 6. **Razorpay:** once the account is activated, create API keys and a
-   webhook to `https://ledrabooks.com/api/webhooks/razorpay` for the
+   webhook to `https://<site>/api/webhooks/razorpay` for the
    `order.paid` event with a secret of your choice. Set `RAZORPAY_KEY_ID`,
    `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. With test keys
    (`rzp_test_…`) orders are refused unless `ALLOW_SANDBOX=1` (test payments
    then issue real keys, so withdraw them afterwards). Turn on automatic
    capture in Razorpay's payment settings.
 7. **App:** set `LICENCE_SERVER_URL` in `utils/licence/keys.ts` to
-   `https://ledrabooks.com` once the server is set up.
+   `https://<site>` once the server is set up.
 
 Cashfree also still works (`PAYMENT_PROVIDER=cashfree`, `CASHFREE_*`), as a
 fallback.

@@ -25,7 +25,7 @@ export interface Env {
   ADMIN_TOTP_SECRET?: string;
 
   // Vars
-  /** Public address of the site, e.g. https://ledrabooks.com (no trailing slash). */
+  /** Public address of the site, e.g. https://ledra.hokora.xyz (no trailing slash). */
   SITE_URL: string;
   /** "razorpay", "cashfree", or "fake" for local testing (needs DEV_MODE). */
   PAYMENT_PROVIDER: string;
@@ -33,7 +33,7 @@ export interface Env {
   CASHFREE_ENV?: string;
   /** Comma-separated emails that may sign in as admin. */
   ADMIN_EMAILS: string;
-  /** e.g. "Ledra <keys@ledrabooks.com>". */
+  /** e.g. "Ledra <keys@<your domain>>". */
   MAIL_FROM?: string;
   /** JSON list of plans; see pricing.ts. */
   PLANS: string;
