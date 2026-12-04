@@ -129,7 +129,15 @@
       "fieldname": "hsnCode",
       "label": "HSN/SAC",
       "fieldtype": "Data",
-      "placeholder": "HSN/SAC Code",
+      "placeholder": "Search code or words",
+      "section": "Inventory"
+    },
+    {
+      "fieldname": "hsnDescription",
+      "label": "HSN/SAC Description",
+      "fieldtype": "Text",
+      "readOnly": true,
+      "computed": true,
       "section": "Inventory"
     },
     {

@@ -20,6 +20,42 @@ interface UOMConversionItem {
   conversionFactor: number;
 }
 
+/**
+ * The tax template this business already uses most for the same HSN/SAC
+ * code, else for the same 4-digit heading. The GST portal publishes no
+ * machine-readable rate per code, so the user's own items are the most
+ * reliable guide; with no history nothing is suggested.
+ */
+export async function suggestTaxForHsn(
+  item: Doc,
+  code: string
+): Promise<string | null> {
+  const digits = code.replace(/\D/g, '');
+  if (digits.length < 4) {
+    return null;
+  }
+  const tries: unknown[] = [digits, ['like', `${digits.slice(0, 4)}%`]];
+  for (const hsnCode of tries) {
+    const rows = await item.fyo.db.getAllRaw('Item', {
+      fields: ['name', 'tax'],
+      filters: { hsnCode: hsnCode as string },
+    });
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      if (row.name !== item.name && typeof row.tax === 'string' && row.tax) {
+        counts.set(row.tax, (counts.get(row.tax) ?? 0) + 1);
+      }
+    }
+    const best = [...counts.entries()].sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+    )[0];
+    if (best) {
+      return best[0];
+    }
+  }
+  return null;
+}
+
 export class Item extends Doc {
   itemCode?: string;
   trackItem?: boolean;
@@ -28,7 +64,9 @@ export class Item extends Doc {
   hasBatch?: boolean;
   batchSeries?: string;
   itemGroup?: string;
-  hsnCode?: number;
+  hsnCode?: number | string;
+  hsnDescription?: string;
+  tax?: string;
   hasSerialNumber?: boolean;
   serialNumberSeries?: string;
   uomConversions: UOMConversionItem[] = [];
@@ -80,6 +118,31 @@ export class Item extends Doc {
         return itemGroupDoc?.hsnCode as string;
       },
       dependsOn: ['itemGroup'],
+    },
+    hsnDescription: {
+      formula: async () => {
+        const code = String(this.hsnCode ?? '').trim();
+        if (!code) {
+          return '';
+        }
+        const { getHsnEntry, readableHsnDescription } = await import(
+          'regional/in/hsn'
+        );
+        const entry = await getHsnEntry(code);
+        return entry ? readableHsnDescription(entry.description) : '';
+      },
+      dependsOn: ['hsnCode'],
+    },
+    tax: {
+      formula: async () => {
+        if (this.tax || !this.hsnCode) {
+          return;
+        }
+        return (
+          (await suggestTaxForHsn(this, String(this.hsnCode))) ?? undefined
+        );
+      },
+      dependsOn: ['hsnCode'],
     },
   };
 
@@ -259,6 +322,7 @@ export class Item extends Doc {
   }
 
   hidden: HiddenMap = {
+    hsnDescription: () => !this.hsnDescription,
     trackItem: () =>
       !this.fyo.singles.AccountingSettings?.enableInventory ||
       this.itemType !== 'Product' ||

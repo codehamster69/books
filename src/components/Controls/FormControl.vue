@@ -17,6 +17,7 @@ import Link from './Link.vue';
 import Select from './Select.vue';
 import Text from './Text.vue';
 import Secret from './Secret.vue';
+import HsnCode from './HsnCode.vue';
 
 const components = {
   AttachImage,
@@ -58,8 +59,11 @@ export default {
     },
   },
   render() {
-    const fieldtype = this.$attrs.df.fieldtype;
-    const component = components[fieldtype] ?? Data;
+    const { fieldtype, fieldname } = this.$attrs.df;
+    let component = components[fieldtype] ?? Data;
+    if (fieldname === 'hsnCode' && fieldtype === 'Data') {
+      component = HsnCode;
+    }
 
     return h(component, {
       ...this.$attrs,

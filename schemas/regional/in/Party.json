@@ -27,6 +27,21 @@
       "fieldname": "gstin",
       "label": "GSTIN No.",
       "fieldtype": "Data",
+      "placeholder": "27AAAAA0000A1Z5",
+      "section": "Billing"
+    },
+    {
+      "fieldname": "gstLegalName",
+      "label": "Legal Name (GST)",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "section": "Billing"
+    },
+    {
+      "fieldname": "gstStatus",
+      "label": "GST Status",
+      "fieldtype": "Data",
+      "readOnly": true,
       "section": "Billing"
     },
     {
@@ -52,7 +67,9 @@
     "currency",
     "role",
     "gstType",
-    "gstin"
+    "gstin",
+    "gstLegalName",
+    "gstStatus"
   ],
   "removeFields": [
     "taxId"

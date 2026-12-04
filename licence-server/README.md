@@ -105,7 +105,19 @@ Everything below is one-off; afterwards a push to `master` can deploy.
    (test payments then issue real keys, so withdraw them afterwards), then
    set `"production"` and remove `ALLOW_SANDBOX`. The portal refuses orders
    in sandbox mode, or while `SELLER` has no name, GSTIN or state code.
-7. **App:** set `LICENCE_SERVER_URL` and `LICENCE_BUY_URL`
+7. **GSTIN lookup (optional):** the app's party form fills the registered
+   name, status and address from a GSTIN, like Tally. It goes through
+   `/api/app/gstin`, which asks Cashfree's GSTIN verification (part of
+   Cashfree's Verification Suite, billed per lookup, with its own keys) and
+   caches answers in D1 for 7 days. Without these keys the app still checks
+   GSTINs offline and says online lookup is off.
+   ```sh
+   npx wrangler secret put CASHFREE_VERIFY_CLIENT_ID
+   npx wrangler secret put CASHFREE_VERIFY_CLIENT_SECRET
+   ```
+   Uses the same `CASHFREE_ENV` (sandbox or production). Limits: 300
+   lookups a day per licence, 20 per trial computer.
+8. **App:** set `LICENCE_SERVER_URL` and `LICENCE_BUY_URL`
    (`https://<domain>/buy`) in `utils/licence/keys.ts`.
 
 Manual keys without the portal still work:
