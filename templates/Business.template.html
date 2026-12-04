@@ -61,9 +61,15 @@
             <p v-if="doc.eInvoice.ackNo">
               Ack No: {{ doc.eInvoice.ackNo }} {{ doc.eInvoice.ackDate }}
             </p>
-            <p v-if="doc.eInvoice.ewbNo">E-way bill: {{ doc.eInvoice.ewbNo }}</p>
+            <p v-if="doc.eInvoice.ewbNo">
+              E-way bill: {{ doc.eInvoice.ewbNo }}
+            </p>
           </div>
-          <img v-if="doc.eInvoice.qr" class="w-32 h-32" :src="doc.eInvoice.qr" />
+          <img
+            v-if="doc.eInvoice.qr"
+            class="w-32 h-32"
+            :src="doc.eInvoice.qr"
+          />
         </div>
       </section>
     </div>

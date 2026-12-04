@@ -60,17 +60,16 @@ table{width:100%;border-collapse:collapse;margin-top:1rem}th,td{border:1px solid
 </style></head><body>
 <h1>${heading.toUpperCase()}</h1>
 <div class="grid">
-<div><b>${e(s.name)}</b><br>${e(s.address).replace(
-    /\n/g,
-    '<br>'
-  )}<br>${
+<div><b>${e(s.name)}</b><br>${e(s.address).replace(/\n/g, '<br>')}<br>${
     s.gstin ? `GSTIN: ${e(s.gstin)}<br>` : ''
-  }State: ${e(STATES[s.state_code] ?? '')} (${e(
-    s.state_code
-  )})<br>${e(s.email)}</div>
-<div>${taxInvoice ? 'Invoice' : 'Receipt'} no: <b>${e(o.invoice_no ?? '')}</b><br>Date: ${e(
-    date
-  )}<br>Order: ${e(o.id)}<br>Payment ref: ${e(o.payment_ref)}</div>
+  }State: ${e(STATES[s.state_code] ?? '')} (${e(s.state_code)})<br>${e(
+    s.email
+  )}</div>
+<div>${taxInvoice ? 'Invoice' : 'Receipt'} no: <b>${e(
+    o.invoice_no ?? ''
+  )}</b><br>Date: ${e(date)}<br>Order: ${e(o.id)}<br>Payment ref: ${e(
+    o.payment_ref
+  )}</div>
 <div><b>Bill to</b><br>${e(o.business_name)}<br>${e(o.address).replace(
     /\n/g,
     '<br>'

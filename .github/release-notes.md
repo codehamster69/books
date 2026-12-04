@@ -2,13 +2,13 @@ The first public release of **Ledra**, GST-ready accounting for Indian businesse
 
 ## Which file do I need?
 
-| Your computer | Download |
-|---|---|
-| Windows 10 or 11 (64-bit) | `Ledra-v…-windows-x64.exe` |
-| Mac with Apple silicon (M1 or newer) | `Ledra-v…-mac-arm64.dmg` |
-| Intel Mac | `Ledra-v…-mac-x64.dmg` |
-| Linux (any) | `Ledra-v…-linux-x86_64.AppImage` |
-| Debian / Ubuntu | `Ledra-v…-linux-amd64.deb` |
+| Your computer                        | Download                         |
+| ------------------------------------ | -------------------------------- |
+| Windows 10 or 11 (64-bit)            | `Ledra-v…-windows-x64.exe`       |
+| Mac with Apple silicon (M1 or newer) | `Ledra-v…-mac-arm64.dmg`         |
+| Intel Mac                            | `Ledra-v…-mac-x64.dmg`           |
+| Linux (any)                          | `Ledra-v…-linux-x86_64.AppImage` |
+| Debian / Ubuntu                      | `Ledra-v…-linux-amd64.deb`       |
 
 You can ignore the `.zip`, `.blockmap` and `.yml` files: Ledra uses them for updates.
 

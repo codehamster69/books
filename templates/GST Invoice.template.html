@@ -22,10 +22,18 @@
       <img
         v-if="print.displayLogo && print.logo"
         :src="print.logo"
-        style="height: 56px; max-width: 140px; object-fit: contain; margin-right: 12px"
+        style="
+          height: 56px;
+          max-width: 140px;
+          object-fit: contain;
+          margin-right: 12px;
+        "
       />
       <div>
-        <p style="font-size: 20px; font-weight: 700" :style="{ color: print.color }">
+        <p
+          style="font-size: 20px; font-weight: 700"
+          :style="{ color: print.color }"
+        >
           {{ print.companyName }}
         </p>
         <p v-if="print.address">{{ print.links.address.addressDisplay }}</p>
@@ -46,19 +54,17 @@
 
   <!-- Title -->
   <h1
-    style="text-align: center; font-size: 16px; font-weight: 700; margin: 8px 0; letter-spacing: 1px"
+    style="
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 8px 0;
+      letter-spacing: 1px;
+    "
   >
-    {{
-      doc.entryType === 'SalesInvoice'
-        ? doc.returnAgainst
-          ? 'Credit Note'
-          : print.invoiceTitle || 'Tax Invoice'
-        : doc.entryType === 'PurchaseInvoice'
-        ? doc.returnAgainst
-          ? 'Debit Note'
-          : 'Purchase Bill'
-        : doc.entryLabel
-    }}
+    {{ doc.entryType === 'SalesInvoice' ? doc.returnAgainst ? 'Credit Note' :
+    print.invoiceTitle || 'Tax Invoice' : doc.entryType === 'PurchaseInvoice' ?
+    doc.returnAgainst ? 'Debit Note' : 'Purchase Bill' : doc.entryLabel }}
   </h1>
 
   <!-- Party and document details -->
@@ -81,7 +87,9 @@
     <div style="width: 40%; padding: 6px">
       <table style="width: 100%">
         <tr>
-          <td style="color: #555">{{ doc.returnAgainst ? 'Note No.' : 'Number' }}</td>
+          <td style="color: #555">
+            {{ doc.returnAgainst ? 'Note No.' : 'Number' }}
+          </td>
           <td style="font-weight: 700">{{ doc.name }}</td>
         </tr>
         <tr>
@@ -104,11 +112,17 @@
   <table style="width: 100%; border-collapse: collapse; margin-top: 8px">
     <thead>
       <tr :style="{ backgroundColor: print.color, color: 'white' }">
-        <th v-if="print.showColSerial" style="padding: 4px; text-align: left">#</th>
+        <th v-if="print.showColSerial" style="padding: 4px; text-align: left">
+          #
+        </th>
         <th style="padding: 4px; text-align: left">Item</th>
-        <th v-if="print.showColHsn" style="padding: 4px; text-align: left">HSN/SAC</th>
+        <th v-if="print.showColHsn" style="padding: 4px; text-align: left">
+          HSN/SAC
+        </th>
         <th style="padding: 4px; text-align: right">Qty</th>
-        <th v-if="print.showColUnit" style="padding: 4px; text-align: left">Unit</th>
+        <th v-if="print.showColUnit" style="padding: 4px; text-align: left">
+          Unit
+        </th>
         <th style="padding: 4px; text-align: right">Rate</th>
         <th
           v-if="print.showColDiscount && doc.hasLineDiscount"
@@ -181,7 +195,9 @@
       </tr>
       <tr v-if="doc.totalDiscount">
         <td style="padding: 2px 4px">Discount</td>
-        <td style="padding: 2px 4px; text-align: right">- {{ doc.totalDiscount }}</td>
+        <td style="padding: 2px 4px; text-align: right">
+          - {{ doc.totalDiscount }}
+        </td>
       </tr>
       <tr v-for="tax in doc.taxes" :key="tax.name">
         <td style="padding: 2px 4px">{{ tax.account }}</td>
@@ -189,7 +205,9 @@
       </tr>
       <tr v-if="doc.tcsCollected">
         <td style="padding: 2px 4px">{{ doc.tcsLabel }}</td>
-        <td style="padding: 2px 4px; text-align: right">{{ doc.tcsCollected }}</td>
+        <td style="padding: 2px 4px; text-align: right">
+          {{ doc.tcsCollected }}
+        </td>
       </tr>
       <tr v-if="doc.roundOff">
         <td style="padding: 2px 4px">Round Off</td>
@@ -211,46 +229,130 @@
   <!-- HSN-wise tax summary -->
   <table
     v-if="print.showHsnSummary && doc.hsnSummary && doc.hsnSummary.length"
-    style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 10px"
+    style="
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 10px;
+    "
   >
     <thead>
       <tr style="background: #f1f1f1">
-        <th style="border: 1px solid #ccc; padding: 3px; text-align: left">HSN/SAC</th>
-        <th style="border: 1px solid #ccc; padding: 3px; text-align: right">Taxable Value</th>
-        <th v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">CGST</th>
-        <th v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">SGST/UTGST</th>
-        <th v-if="doc.hasIgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">IGST</th>
-        <th v-if="doc.hasCess" style="border: 1px solid #ccc; padding: 3px; text-align: right">Cess</th>
-        <th style="border: 1px solid #ccc; padding: 3px; text-align: right">Total Tax</th>
+        <th style="border: 1px solid #ccc; padding: 3px; text-align: left">
+          HSN/SAC
+        </th>
+        <th style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          Taxable Value
+        </th>
+        <th
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          CGST
+        </th>
+        <th
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          SGST/UTGST
+        </th>
+        <th
+          v-if="doc.hasIgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          IGST
+        </th>
+        <th
+          v-if="doc.hasCess"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          Cess
+        </th>
+        <th style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          Total Tax
+        </th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="(row, i) in doc.hsnSummary" :key="i">
         <td style="border: 1px solid #ccc; padding: 3px">
           {{ row.hsnCode || '-' }}
-          <span v-if="row.gstRate" style="color: #555">@ {{ row.gstRate }}</span>
+          <span v-if="row.gstRate" style="color: #555"
+            >@ {{ row.gstRate }}</span
+          >
         </td>
-        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ row.taxable }}</td>
-        <td v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">
-          {{ row.cgst }} <span v-if="row.cgstRate" style="color: #555">({{ row.cgstRate }})</span>
+        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          {{ row.taxable }}
         </td>
-        <td v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">
-          {{ row.sgst }} <span v-if="row.sgstRate" style="color: #555">({{ row.sgstRate }})</span>
+        <td
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ row.cgst }}
+          <span v-if="row.cgstRate" style="color: #555"
+            >({{ row.cgstRate }})</span
+          >
         </td>
-        <td v-if="doc.hasIgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">
-          {{ row.igst }} <span v-if="row.igstRate" style="color: #555">({{ row.igstRate }})</span>
+        <td
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ row.sgst }}
+          <span v-if="row.sgstRate" style="color: #555"
+            >({{ row.sgstRate }})</span
+          >
         </td>
-        <td v-if="doc.hasCess" style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ row.cess }}</td>
-        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ row.totalTax }}</td>
+        <td
+          v-if="doc.hasIgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ row.igst }}
+          <span v-if="row.igstRate" style="color: #555"
+            >({{ row.igstRate }})</span
+          >
+        </td>
+        <td
+          v-if="doc.hasCess"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ row.cess }}
+        </td>
+        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          {{ row.totalTax }}
+        </td>
       </tr>
       <tr style="font-weight: 700">
         <td style="border: 1px solid #ccc; padding: 3px">Total</td>
-        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.taxable }}</td>
-        <td v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.cgst }}</td>
-        <td v-if="doc.hasCgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.sgst }}</td>
-        <td v-if="doc.hasIgst" style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.igst }}</td>
-        <td v-if="doc.hasCess" style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.cess }}</td>
-        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">{{ doc.hsnTotal.totalTax }}</td>
+        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          {{ doc.hsnTotal.taxable }}
+        </td>
+        <td
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ doc.hsnTotal.cgst }}
+        </td>
+        <td
+          v-if="doc.hasCgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ doc.hsnTotal.sgst }}
+        </td>
+        <td
+          v-if="doc.hasIgst"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ doc.hsnTotal.igst }}
+        </td>
+        <td
+          v-if="doc.hasCess"
+          style="border: 1px solid #ccc; padding: 3px; text-align: right"
+        >
+          {{ doc.hsnTotal.cess }}
+        </td>
+        <td style="border: 1px solid #ccc; padding: 3px; text-align: right">
+          {{ doc.hsnTotal.totalTax }}
+        </td>
       </tr>
     </tbody>
   </table>
@@ -262,7 +364,15 @@
   </section>
 
   <!-- Bank, UPI, terms and signature -->
-  <section class="flex" style="margin-top: 10px; border-top: 1px solid #999; padding-top: 8px; gap: 12px">
+  <section
+    class="flex"
+    style="
+      margin-top: 10px;
+      border-top: 1px solid #999;
+      padding-top: 8px;
+      gap: 12px;
+    "
+  >
     <div style="flex: 1">
       <div v-if="print.bankLines && print.bankLines.length">
         <p style="font-weight: 600">Bank Details</p>
@@ -275,25 +385,41 @@
         style="margin-top: 6px"
       >
         <p style="font-weight: 600">Terms and Conditions</p>
-        <p style="white-space: pre-line; font-size: 10px">{{ print.termsAndConditions }}</p>
+        <p style="white-space: pre-line; font-size: 10px">
+          {{ print.termsAndConditions }}
+        </p>
       </div>
-      <p v-if="print.declaration && doc.entryType === 'SalesInvoice'" style="margin-top: 6px; font-size: 10px">
+      <p
+        v-if="print.declaration && doc.entryType === 'SalesInvoice'"
+        style="margin-top: 6px; font-size: 10px"
+      >
         <b>Declaration:</b> {{ print.declaration }}
       </p>
     </div>
 
     <div v-if="print.upiQr" style="text-align: center; width: 3.2cm">
-      <img :src="print.upiQr" style="width: 2.8cm; height: 2.8cm; margin: 0 auto" />
+      <img
+        :src="print.upiQr"
+        style="width: 2.8cm; height: 2.8cm; margin: 0 auto"
+      />
       <p style="font-size: 9px">Scan to pay {{ print.upiAmount }}</p>
       <p style="font-size: 9px; color: #555">{{ print.upiId }}</p>
     </div>
 
-    <div style="width: 5cm; text-align: right" class="flex flex-col justify-between">
+    <div
+      style="width: 5cm; text-align: right"
+      class="flex flex-col justify-between"
+    >
       <p style="font-weight: 600">For {{ print.companyName }}</p>
       <img
         v-if="print.signatureImage"
         :src="print.signatureImage"
-        style="max-height: 1.6cm; max-width: 4.5cm; margin-left: auto; object-fit: contain"
+        style="
+          max-height: 1.6cm;
+          max-width: 4.5cm;
+          margin-left: auto;
+          object-fit: contain;
+        "
       />
       <div v-else style="height: 1.4cm"></div>
       <p>{{ print.signatoryLabel || 'Authorised Signatory' }}</p>

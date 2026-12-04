@@ -387,7 +387,11 @@ describe('selling without a GSTIN', () => {
   it('takes live orders without a GSTIN but not without a name', async () => {
     const cookie = await signIn(uniqueEmail());
     const body = { kind: 'licence', plan_id: 'year', ...buyer };
-    const live = { DEV_MODE: '', PAYMENT_PROVIDER: 'razorpay', ALLOW_SANDBOX: '1' };
+    const live = {
+      DEV_MODE: '',
+      PAYMENT_PROVIDER: 'razorpay',
+      ALLOW_SANDBOX: '1',
+    };
     expect(
       (
         await call('/api/orders', {

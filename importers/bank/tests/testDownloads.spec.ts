@@ -1,10 +1,6 @@
 import test from 'tape';
-import {
-  getNewLines,
-  isStatementFile,
-  keepNewLines,
-  type DownloadedFile,
-} from '../downloads';
+import { getNewLines, isStatementFile, keepNewLines } from '../downloads';
+import type { DownloadedFile } from '../downloads';
 import { parseStatement } from '../parseStatement';
 
 const now = Date.parse('2026-06-30T12:00:00Z');
@@ -35,13 +31,37 @@ test('isStatementFile', (t) => {
 
 test('getNewLines drops lines already saved, counting repeats', (t) => {
   const lines = [
-    { date: '2026-06-01', amount: '-10.00', reference: '', description: 'SMS charges' },
-    { date: '2026-06-01', amount: '-10', reference: '', description: 'SMS  Charges' },
-    { date: '2026-06-02', amount: '500.00', reference: 'UPI/00123456', description: 'x' },
-    { date: '2026-06-03', amount: '75.5', reference: 'NEFT99', description: 'y' },
+    {
+      date: '2026-06-01',
+      amount: '-10.00',
+      reference: '',
+      description: 'SMS charges',
+    },
+    {
+      date: '2026-06-01',
+      amount: '-10',
+      reference: '',
+      description: 'SMS  Charges',
+    },
+    {
+      date: '2026-06-02',
+      amount: '500.00',
+      reference: 'UPI/00123456',
+      description: 'x',
+    },
+    {
+      date: '2026-06-03',
+      amount: '75.5',
+      reference: 'NEFT99',
+      description: 'y',
+    },
   ];
   const saved = [
-    { date: '2026-06-01T00:00:00.000Z', amount: -10, description: 'sms charges' },
+    {
+      date: '2026-06-01T00:00:00.000Z',
+      amount: -10,
+      description: 'sms charges',
+    },
     { date: '2026-06-02', amount: '500', reference: 'UPI-00123456' },
   ];
   t.deepEqual(

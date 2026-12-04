@@ -38,10 +38,7 @@ async function call(env: Env, path: string, init: RequestInit = {}) {
       Accept: 'application/json',
     },
   });
-  const body = (await response.json().catch(() => ({}))) as Record<
-    string,
-    any
-  >;
+  const body = (await response.json().catch(() => ({}))) as Record<string, any>;
   if (!response.ok) {
     throw new Error(
       `Razorpay ${path} failed (${response.status}): ${String(

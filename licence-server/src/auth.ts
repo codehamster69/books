@@ -72,7 +72,6 @@ function sessionCookie(url: URL, token: string, maxAgeSec: number) {
 const codeHash = (env: Env, email: string, code: string) =>
   hmacHex(`${email}:${code}`, env.SESSION_SECRET);
 
-
 /** POST /api/auth/start { email } -> emails a code. */
 export async function startSignIn(request: Request, env: Env, url: URL) {
   if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
@@ -82,7 +81,13 @@ export async function startSignIn(request: Request, env: Env, url: URL) {
   const email = readEmail(body);
   const now = Date.now();
   // Five codes per email every 15 minutes; an office behind one IP gets more.
-  await rateLimit(env.DB, `code-ip:${rateKey(clientIp(request))}`, 30, 3600, now);
+  await rateLimit(
+    env.DB,
+    `code-ip:${rateKey(clientIp(request))}`,
+    30,
+    3600,
+    now
+  );
   await rateLimit(env.DB, `code-email:${email}`, 5, 900, now);
 
   const code = randomCode();
@@ -110,7 +115,13 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
     label: 'Code',
   });
   const now = Date.now();
-  await rateLimit(env.DB, `verify-ip:${rateKey(clientIp(request))}`, 60, 3600, now);
+  await rateLimit(
+    env.DB,
+    `verify-ip:${rateKey(clientIp(request))}`,
+    60,
+    3600,
+    now
+  );
   // Wrong guesses count per email across codes, so asking for new codes
   // doesn't give an attacker more tries.
   const failKey = `verify-fail:${email}`;

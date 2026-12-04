@@ -54,7 +54,10 @@ const env: Env = {
 };
 
 function staticFile(path: string): string | null {
-  const clean = normalize(decodeURIComponent(path)).replace(/^(\.\.[/\\])+/, '');
+  const clean = normalize(decodeURIComponent(path)).replace(
+    /^(\.\.[/\\])+/,
+    ''
+  );
   for (const candidate of [clean, join(clean, 'index.html'), `${clean}.html`]) {
     const file = join(DIST, candidate);
     if (file.startsWith(DIST) && existsSync(file) && statSync(file).isFile()) {
@@ -84,9 +87,12 @@ createServer(async (req, res) => {
     return;
   }
   const file = staticFile(url.pathname) ?? join(DIST, '404.html');
-  res.writeHead(file.endsWith('404.html') && url.pathname !== '/404' ? 404 : 200, {
-    'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-  });
+  res.writeHead(
+    file.endsWith('404.html') && url.pathname !== '/404' ? 404 : 200,
+    {
+      'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
+    }
+  );
   res.end(readFileSync(file));
 }).listen(PORT, () => {
   console.log(`Ledra preview on http://localhost:${PORT}`);

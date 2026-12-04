@@ -4,7 +4,7 @@
  */
 export const MIGRATIONS: { name: string; statements: string[] }[] = [
   {
-    name: "0001_portal",
+    name: '0001_portal',
     statements: [
       `CREATE TABLE users (
   id TEXT PRIMARY KEY,
@@ -168,14 +168,14 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
     ],
   },
   {
-    name: "0002_hardening",
+    name: '0002_hardening',
     statements: [
       `ALTER TABLE orders ADD COLUMN seller_json TEXT NOT NULL DEFAULT ''`,
       `ALTER TABLE orders ADD COLUMN gst_rate REAL`,
     ],
   },
   {
-    name: "0003_gstin",
+    name: '0003_gstin',
     statements: [
       // GSTIN lookups for the desktop app, cached so a party looked up
       // twice costs one paid verification.
@@ -188,7 +188,7 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
     ],
   },
   {
-    name: "0004_device_limit",
+    name: '0004_device_limit',
     statements: [
       // How many computers may use a key at once. A computer holds a seat
       // while it is not removed (devices.hidden_at IS NULL) and has checked
