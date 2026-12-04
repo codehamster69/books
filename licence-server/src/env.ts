@@ -21,6 +21,9 @@ export interface Env {
   CASHFREE_APP_ID?: string;
   CASHFREE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
+  /** Cashfree Verification Suite keys, for the app's GSTIN lookup. */
+  CASHFREE_VERIFY_CLIENT_ID?: string;
+  CASHFREE_VERIFY_CLIENT_SECRET?: string;
   /** Base32 secret of the admin's authenticator app (required for admin). */
   ADMIN_TOTP_SECRET?: string;
 

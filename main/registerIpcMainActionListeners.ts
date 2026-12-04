@@ -58,6 +58,7 @@ import {
   REVOKED_LICENCE_IDS,
 } from '../utils/licence/keys';
 import { getMachineId, systemTrialStores } from './trialStores';
+import { lookupGstinOnline } from './gstinLookup';
 
 async function fetchTrialToken(machineId: string) {
   const controller = new AbortController();
@@ -203,6 +204,13 @@ export default function registerIpcMainActionListeners(main: Main) {
     } catch (error) {
       return { error: (error as Error).message };
     }
+  });
+  ipcMain.handle(IPC_ACTIONS.LOOKUP_GSTIN, async (_, gstin: string) => {
+    const identity = (await (await licenceReady)?.serviceIdentity()) ?? {};
+    return lookupGstinOnline(LICENCE_SERVER_URL, gstin, {
+      ...identity,
+      machineId: identity.machineId ?? (await getMachineId()),
+    });
   });
   ipcMain.handle(IPC_ACTIONS.REMOVE_LICENCE, async () => {
     return (await (await licenceReady)?.remove()) ?? unenforced;

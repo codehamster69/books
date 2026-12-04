@@ -194,6 +194,18 @@ export class LicenceManager {
     );
   }
 
+  /**
+   * Who is asking, for Ledra's online services such as the GSTIN lookup:
+   * the key's SHA-256 (never the key) and this computer's id.
+   */
+  async serviceIdentity(): Promise<{ keyHash?: string; machineId?: string }> {
+    const key = this.#stored.key;
+    return {
+      keyHash: key ? await hashKey(key) : undefined,
+      machineId: this.#options.machineId,
+    };
+  }
+
   status(): LicenceStatus {
     if (!this.enforced) {
       return { state: 'unenforced', writable: true };
