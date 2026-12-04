@@ -2,8 +2,8 @@
  * Printable document for a paid order: a GST tax invoice when the seller
  * had a GSTIN at the time of sale, otherwise a plain receipt (no GST).
  */
-import type { Order } from './db';
-import { escapeHtml as e } from './http';
+import type { Order } from './db.js';
+import { escapeHtml as e } from './http.js';
 import {
   amountInWords,
   gstRate,
@@ -11,8 +11,8 @@ import {
   Seller,
   seller,
   STATES,
-} from './pricing';
-import type { Env } from './env';
+} from './pricing.js';
+import type { Env } from './env.js';
 
 /** SAC for licensing the right to use computer software. */
 const SAC = '997331';

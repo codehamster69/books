@@ -2,7 +2,7 @@
  * Pretend payments for a developer's machine (DEV_MODE=1 on localhost) and
  * the tests. The route that "pays" refuses to run anywhere else.
  */
-import type { PaymentProvider } from './types';
+import type { PaymentProvider } from './types.js';
 
 export const fake: PaymentProvider = {
   name: 'fake',

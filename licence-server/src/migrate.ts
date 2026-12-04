@@ -1,5 +1,5 @@
-import { MIGRATIONS } from './schema';
-import type { Db } from './sql';
+import { MIGRATIONS } from './schema.js';
+import type { Db } from './sql.js';
 
 /**
  * Brings the database up to date. Each migration and its record in

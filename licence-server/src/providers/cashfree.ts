@@ -11,9 +11,9 @@
  * Docs: https://www.cashfree.com/docs/api-reference/payments/latest/orders/create
  * and .../payments/online/webhooks/signature-verification
  */
-import { hmacBase64, sameText } from '../crypto';
-import type { Env } from '../env';
-import type { PaidOrder, PaymentProvider } from './types';
+import { hmacBase64, sameText } from '../crypto.js';
+import type { Env } from '../env.js';
+import type { PaidOrder, PaymentProvider } from './types.js';
 
 const API_VERSION = '2025-01-01';
 

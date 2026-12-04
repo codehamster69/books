@@ -13,7 +13,7 @@ import {
   randomToken,
   sameText,
   sha256,
-} from './crypto';
+} from './crypto.js';
 import {
   audit,
   checkLimit,
@@ -21,9 +21,9 @@ import {
   getReseller,
   rateLimit,
   User,
-} from './db';
-import { sendMail, mails } from './email';
-import { adminEmails, Env, isDev } from './env';
+} from './db.js';
+import { sendMail, mails } from './email.js';
+import { adminEmails, Env, isDev } from './env.js';
 import {
   clientIp,
   email as readEmail,
@@ -32,7 +32,7 @@ import {
   rateKey,
   readJson,
   text,
-} from './http';
+} from './http.js';
 
 const CODE_TTL = 10 * 60_000;
 const CODE_ATTEMPTS = 5;

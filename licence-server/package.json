@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "tsx scripts/dev.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sync": "node scripts/sync-copies.mjs"
   },
   "devDependencies": {
     "@libsql/client": "0.18.0",

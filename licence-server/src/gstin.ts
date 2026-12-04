@@ -4,16 +4,16 @@
  * Registered name, status and address for a GSTIN, for the desktop app's
  * party form. Answers come from Cashfree's GSTIN verification (a paid,
  * licensed source that reads the GST system; nobody scrapes the portal or
- * its captcha) and are cached in D1 so repeat lookups are free.
+ * its captcha) and are cached in the database so repeat lookups are free.
  *
  * Open to licensed keys (300 a day) and trial computers (20 a day).
  * Secrets: CASHFREE_VERIFY_CLIENT_ID, CASHFREE_VERIFY_CLIENT_SECRET.
  * Cashfree's Verification Suite has its own keys, separate from payments.
  */
-import { isValidGstin } from '../../assist/common/gstin';
-import { rateLimit } from './db';
-import type { Env } from './env';
-import { HttpError, json } from './http';
+import { isValidGstin } from './gstin-format.js';
+import { rateLimit } from './db.js';
+import type { Env } from './env.js';
+import { HttpError, json } from './http.js';
 
 const MACHINE = /^[\w-]{16,64}$/;
 const DAY = 24 * 60 * 60 * 1000;

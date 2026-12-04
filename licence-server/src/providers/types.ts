@@ -1,4 +1,4 @@
-import type { Env } from '../env';
+import type { Env } from '../env.js';
 
 /** What a payment company needs to start a checkout. */
 export interface CheckoutRequest {
