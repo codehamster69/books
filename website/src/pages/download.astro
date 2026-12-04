@@ -1,31 +1,86 @@
 ---
 import Base from '../layouts/Base.astro';
-const rel = 'https://github.com/codehamster69/books/releases/latest';
+
+const releasesUrl = 'https://github.com/codehamster69/books/releases/latest';
+
+/**
+ * Direct links to the newest release's installers, looked up when the site
+ * is built. If GitHub can't be reached (or there is no release yet), every
+ * button falls back to the release page. Redeploy the site after a release.
+ */
+type Asset = { name: string; browser_download_url: string };
+let version = '';
+let assets: Asset[] = [];
+try {
+  const res = await fetch(
+    'https://api.github.com/repos/codehamster69/books/releases/latest',
+    { headers: { Accept: 'application/vnd.github+json' } }
+  );
+  if (res.ok) {
+    const release = (await res.json()) as { tag_name: string; assets: Asset[] };
+    version = release.tag_name.replace(/^v/, '');
+    assets = release.assets;
+  }
+} catch {
+  // Offline build: keep the fallback links.
+}
+
+const find = (suffix: string) =>
+  assets.find((a) => a.name.endsWith(suffix))?.browser_download_url ?? releasesUrl;
+
+const downloads = [
+  { label: 'Windows', note: '64-bit installer (.exe)', href: find('-windows-x64.exe') },
+  { label: 'macOS, Apple silicon', note: 'M1, M2, M3 or newer (.dmg)', href: find('-mac-arm64.dmg') },
+  { label: 'macOS, Intel', note: 'Older Macs (.dmg)', href: find('-mac-x64.dmg') },
+  { label: 'Linux', note: 'AppImage, any distribution', href: find('-linux-x86_64.AppImage') },
+  { label: 'Linux (Debian, Ubuntu)', note: '.deb package', href: find('-linux-amd64.deb') },
+];
 ---
 <Base title="Download" description="Download Ledra for Windows, macOS or Linux. Free 30-day trial, then enter your licence key in Settings, Licence.">
   <div class="wrap">
     <div class="page-head">
-      <p class="eyebrow">Download</p>
+      <p class="eyebrow">Download{version && ` · version ${version}`}</p>
       <h1>Download Ledra</h1>
       <p class="lead">Free for 30 days, with no card. Then enter your licence key in <strong>Settings &gt; Licence</strong>.</p>
-      <div class="cta-row">
-        <a class="btn primary" href={rel}>Windows</a>
-        <a class="btn primary" href={rel}>macOS</a>
-        <a class="btn primary" href={rel}>Linux</a>
+      <div class="dl-grid">
+        {downloads.map((d) => (
+          <a class="btn primary dl" href={d.href}>
+            <span>{d.label}</span>
+            <span class="small muted">{d.note}</span>
+          </a>
+        ))}
       </div>
-      <p class="trial-note">The buttons open the latest release; pick the installer for your system from the list.</p>
+      <p class="trial-note">Not sure which Mac you have? Open the Apple menu and choose <strong>About This Mac</strong>. Older versions and other files are on the <a href={releasesUrl}>release page</a>.</p>
     </div>
+
+    <div class="box warn" id="warnings">
+      <h2 style="font-size:1.3rem">Seeing a warning when you open Ledra? That's expected.</h2>
+      <p>The first time you open Ledra, Windows or macOS may say it can't verify the app. That's because we don't yet buy the yearly "code signing" certificate from Microsoft and Apple, which keeps Ledra's price low. It does not mean anything is wrong with the app. You only need to get past it once.</p>
+      <div class="warn-cols">
+        <div>
+          <h3>Windows</h3>
+          <p>On the blue "Windows protected your PC" box, click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        </div>
+        <div>
+          <h3>macOS</h3>
+          <p>Drag Ledra into Applications and open it, then click <strong>Done</strong>. Go to <strong>System Settings &gt; Privacy &amp; Security</strong>, scroll down and click <strong>Open Anyway</strong>, and enter your Mac password.</p>
+          <p class="small muted">On macOS 13 or 14, you can right-click Ledra and choose Open instead.</p>
+        </div>
+      </div>
+      <p>If macOS says Ledra "is damaged", it isn't. See the one-line fix in the <a href="/docs/getting-started/security-warnings/">step-by-step guide with all the details</a>.</p>
+      <p class="small muted">To stay safe, download Ledra only from this page. Never run an installer someone sends you on WhatsApp or by email.</p>
+    </div>
+
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));padding-bottom:48px">
       <div class="box">
         <h2 style="font-size:1.3rem">System requirements</h2>
         <ul>
           <li><strong>Windows:</strong> Windows 10 or later, 64-bit.</li>
-          <li><strong>macOS:</strong> a recent macOS on an Intel or Apple silicon Mac.</li>
+          <li><strong>macOS:</strong> macOS 13 Ventura or later, on an Apple silicon or Intel Mac.</li>
           <li><strong>Linux:</strong> a recent 64-bit distribution with a desktop.</li>
           <li><strong>Memory and disk:</strong> 4 GB RAM or more is comfortable. The app needs a few hundred MB; your books are small files.</li>
           <li><strong>Internet:</strong> needed to download Ledra and to fetch files from the government portals yourself. Daily work is offline.</li>
         </ul>
-        <p class="small muted">Exact minimum versions will be confirmed with the first public release.</p>
       </div>
       <div class="box">
         <h2 style="font-size:1.3rem">After you install</h2>
@@ -34,8 +89,16 @@ const rel = 'https://github.com/codehamster69/books/releases/latest';
           <li>Use it free for 30 days.</li>
           <li><a href="/buy">Buy a licence</a>, then paste the key in Settings &gt; Licence.</li>
         </ol>
-        <p><a href="/docs/getting-started/install/">Install guide</a> &middot; <a href="/docs/getting-started/licence-and-trial/">Licence and trial</a></p>
+        <p><a href="/docs/getting-started/install/">Install guide</a> &middot; <a href="/docs/getting-started/security-warnings/">Opening Ledra the first time</a> &middot; <a href="/docs/getting-started/licence-and-trial/">Licence and trial</a></p>
       </div>
     </div>
   </div>
 </Base>
+
+<style>
+  .dl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:.75rem;margin-top:1.5rem}
+  .dl{flex-direction:column;align-items:flex-start;gap:.15rem;padding:.75rem 1rem}
+  .warn{margin:8px 0 24px}
+  .warn h3{font-size:1.05rem;margin:.75rem 0 .25rem}
+  .warn-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 1.5rem}
+</style>

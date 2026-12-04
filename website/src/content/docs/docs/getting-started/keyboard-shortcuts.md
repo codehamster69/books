@@ -2,7 +2,7 @@
 title: Keyboard shortcuts
 description: Tally-style function keys and form keys in Ledra.
 sidebar:
-  order: 4
+  order: 5
 ---
 
 Ledra is built to be used from the keyboard. If you know Tally, you already know most of this.

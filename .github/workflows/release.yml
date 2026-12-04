@@ -1,0 +1,132 @@
+name: Release
+
+# Builds unsigned installers for macOS (Apple silicon + Intel), Windows and
+# Linux, and publishes them as a GitHub Release tagged v<package.json version>.
+# Run it from the Actions tab. With "publish" off it only builds, so the
+# installers can be downloaded from the run's artifacts and tried first.
+#
+# No Apple Developer ID or Windows certificate yet: macOS builds are ad-hoc
+# signed (needed for Apple silicon to launch at all), Windows builds are not
+# signed. Users see a Gatekeeper / SmartScreen warning the first time; the
+# website's Download page and docs/getting-started/install explain it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a GitHub Release (off = build only)'
+        type: boolean
+        default: true
+      prerelease:
+        description: 'Mark the release as a pre-release'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac-arm64
+            os: macos-14
+            args: --mac dmg zip --arm64
+          - name: mac-x64
+            os: macos-15-intel
+            args: --mac dmg zip --x64
+          - name: windows-x64
+            os: windows-latest
+            args: --win --x64
+          - name: linux-x64
+            os: ubuntu-latest
+            args: --linux deb AppImage --x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: yarn
+
+      - run: corepack enable
+
+      - run: yarn --frozen-lockfile
+
+      - name: Build installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+          LEDRA_ADHOC_SIGN: 1
+        run: yarn build ${{ matrix.args }} --publish never
+
+      - name: Collect files
+        run: |
+          mkdir -p out
+          cd dist_electron/bundled
+          for f in *.dmg *.zip *.exe *.deb *.AppImage *.blockmap latest*.yml; do
+            [ -f "$f" ] && cp "$f" ../../out/
+          done
+          # Both Mac jobs write latest-mac.yml; keep them apart for merging.
+          [ -f ../../out/latest-mac.yml ] && mv ../../out/latest-mac.yml "../../out/latest-mac-${{ matrix.name }}.yml"
+          ls -la ../../out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Merge the two latest-mac.yml files
+        run: |
+          cd files
+          arm=latest-mac-mac-arm64.yml
+          x64=latest-mac-mac-x64.yml
+          # Keep arm64's header and append x64's entries to its files: list.
+          awk '/^files:/{f=1;next} /^[a-z]/{f=0} f' "$x64" > x64-entries
+          awk -v extra="$(cat x64-entries)" '
+            /^files:/ {print; infiles=1; next}
+            infiles && /^[a-z]/ {print extra; infiles=0}
+            {print}' "$arm" > latest-mac.yml
+          rm -f "$arm" "$x64" x64-entries
+          cat latest-mac.yml
+          ls -la
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists. Bump the version in package.json first." >&2
+            exit 1
+          fi
+          flags=()
+          [ "${{ inputs.prerelease }}" = "true" ] && flags+=(--prerelease)
+          gh release create "$tag" files/* \
+            --target "$GITHUB_SHA" \
+            --title "Ledra $version" \
+            --notes-file .github/release-notes.md \
+            "${flags[@]}"
