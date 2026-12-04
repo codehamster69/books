@@ -47,13 +47,14 @@
     </div>
 
     <!-- Report Body -->
-    <ListReport v-if="report" :report="report" class="" />
+    <ListReport v-if="report" ref="listReport" :report="report" class="" />
   </div>
 </template>
 <script lang="ts">
 import { t } from 'fyo';
 import { DocValue } from 'fyo/core/types';
 import { reports } from 'reports';
+import { EXCEL_LABEL, getExcelExportAction } from 'reports/commonExporter';
 import { Report } from 'reports/Report';
 import Button from 'src/components/Button.vue';
 import ComplianceNotice from 'src/components/ComplianceNotice.vue';
@@ -110,7 +111,10 @@ export default defineComponent({
       return reports[this.reportClassName]?.title ?? t`Report`;
     },
     groupedActions() {
-      const actions = this.report?.getActions() ?? [];
+      const actions = [...(this.report?.getActions() ?? [])];
+      if (this.report && !actions.some((a) => a.label === EXCEL_LABEL)) {
+        actions.unshift(getExcelExportAction(this.report as Report));
+      }
       const actionsMap = actions.reduce((acc, ac) => {
         if (!ac.group) {
           ac.group = 'none';
@@ -163,8 +167,29 @@ export default defineComponent({
       window.rep = this;
     }
 
-    this.shortcuts?.pmod.set(this.reportClassName, ['KeyP'], async () => {
+    const print = async () => {
       await routeTo(`/report-print/${this.reportClassName}`);
+    };
+    this.shortcuts?.pmod.set(this.reportClassName, ['KeyP'], print);
+    this.shortcuts?.alt.set(this.reportClassName, ['KeyP'], print);
+    // Tally-style: Up/Down move through rows, Enter opens the voucher or the
+    // account's ledger, or folds a group. Esc goes back (Desk.vue).
+    type RowKeys = {
+      moveSelection(direction: 1 | -1): void;
+      openSelection(): unknown;
+    };
+    const listReport = () => this.$refs.listReport as RowKeys | undefined;
+    this.shortcuts?.set(this.reportClassName, ['ArrowDown'], () =>
+      listReport()?.moveSelection(1)
+    );
+    this.shortcuts?.set(this.reportClassName, ['ArrowUp'], () =>
+      listReport()?.moveSelection(-1)
+    );
+    this.shortcuts?.set(this.reportClassName, ['Enter'], () => {
+      if (document.activeElement?.closest('button, a, select, textarea')) {
+        return;
+      }
+      void listReport()?.openSelection();
     });
   },
   deactivated() {

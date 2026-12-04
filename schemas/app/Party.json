@@ -116,6 +116,27 @@
       "section": "Billing"
     },
     {
+      "fieldname": "creditDays",
+      "label": "Credit Days",
+      "fieldtype": "Int",
+      "description": "Bills from this party fall due this many days after the bill date.",
+      "section": "Credit"
+    },
+    {
+      "fieldname": "creditLimit",
+      "label": "Credit Limit",
+      "fieldtype": "Currency",
+      "description": "A sales invoice that takes this customer's outstanding above this amount is blocked. Leave 0 for no limit.",
+      "section": "Credit"
+    },
+    {
+      "fieldname": "interestRate",
+      "label": "Interest on Overdue (% per year)",
+      "fieldtype": "Float",
+      "description": "Used by the Overdue Bills report to work out interest on late payments.",
+      "section": "Credit"
+    },
+    {
       "fieldname": "outstandingAmount",
       "label": "Outstanding Amount",
       "fieldtype": "Currency",
@@ -130,7 +151,9 @@
     "loyaltyProgram",
     "currency",
     "role",
-    "taxId"
+    "taxId",
+    "creditDays",
+    "creditLimit"
   ],
   "keywordFields": ["name", "email", "role"]
 }

@@ -30,6 +30,7 @@ import { PaymentType, PaymentTypeEnum } from './types';
 import { PartyRoleEnum } from '../Party/types';
 import { TaxSummary } from '../TaxSummary/TaxSummary';
 import { PaymentMethod } from '../PaymentMethod/PaymentMethod';
+import { isChequeDateInFuture } from 'utils/cheque';
 
 type AccountTypeMap = Record<AccountTypeEnum, string[] | undefined>;
 
@@ -119,11 +120,20 @@ export class Payment extends Transactional {
       return;
     }
 
+    this.validatePostDated();
     await this.validateFor();
     this.validateAccounts();
     this.validateTotalReferenceAmount();
     await this.validateReferences();
     await this.validateReferencesAreSet();
+  }
+
+  validatePostDated() {
+    if (this.isPostDated && !this.referenceDate) {
+      throw new ValidationError(
+        this.fyo.t`Enter the cheque date for a post-dated cheque.`
+      );
+    }
   }
 
   async validateFor() {
@@ -451,6 +461,17 @@ export class Payment extends Transactional {
   }
 
   async beforeSubmit() {
+    if (
+      this.isPostDated &&
+      this.referenceDate &&
+      isChequeDateInFuture(this.referenceDate as Date)
+    ) {
+      const chequeDate = this.fyo.format(this.referenceDate, 'Date');
+      throw new ValidationError(
+        this.fyo
+          .t`This post-dated cheque is dated ${chequeDate}. Keep it saved and submit it on or after that date. The Post-dated Cheques report lists cheques that are due.`
+      );
+    }
     await super.beforeSubmit();
     for (const { referenceType, referenceName } of this.for ?? []) {
       if (!referenceType || !referenceName) {
@@ -581,7 +602,10 @@ export class Payment extends Transactional {
 
     const accounts = (await this.fyo.db.getAll(ModelNameEnum.Account, {
       fields: ['name', 'accountType'],
+      // Only ledgers take postings; the "Cash In Hand" group is also typed
+      // Cash, and picking it made payments post to a group at random.
       filters: {
+        isGroup: false,
         accountType: [
           'in',
           [
@@ -642,6 +666,18 @@ export class Payment extends Transactional {
   }
 
   formulas: FormulaMap = {
+    date: {
+      formula: () => {
+        if (!this.isPostDated || !this.referenceDate || this.submitted) {
+          return;
+        }
+
+        const chequeDate = new Date(this.referenceDate as Date);
+        chequeDate.setHours(0, 0, 0, 0);
+        return chequeDate;
+      },
+      dependsOn: ['isPostDated', 'referenceDate'],
+    },
     account: {
       formula: async () => {
         const accountsMap = await this._getAccountsMap();
@@ -795,6 +831,8 @@ export class Payment extends Transactional {
   };
 
   hidden: HiddenMap = {
+    isPostDated: () =>
+      this.paymentMethod === 'Cash' || (!!this.submitted && !this.isPostDated),
     costCenter: () =>
       !this.fyo.singles.AccountingSettings?.enableCostCenters &&
       !this.costCenter,

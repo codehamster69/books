@@ -1,0 +1,33 @@
+{
+  "name": "SalesInvoice",
+  "fields": [
+    {
+      "fieldname": "tcsSection",
+      "label": "TCS Goods",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tcsBase",
+      "label": "Value for TCS",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tcsRate",
+      "label": "TCS Rate (%)",
+      "fieldtype": "Float",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "tcsAmount",
+      "label": "TCS Collected",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    }
+  ]
+}

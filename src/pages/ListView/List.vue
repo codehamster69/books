@@ -63,7 +63,11 @@
     >
       <div v-for="(row, i) in dataSlice" :key="(row.name as string)">
         <!-- Row Content -->
-        <div class="flex hover:bg-gray-50 dark:hover:bg-gray-850 items-center">
+        <div
+          class="flex hover:bg-gray-50 dark:hover:bg-gray-850 items-center"
+          :data-list-row="i"
+          :style="i === selectedRow ? selectedStyle : undefined"
+        >
           <div
             v-if="!isSelectionMode"
             class="w-8 text-end me-2 text-gray-700 dark:text-gray-400"
@@ -150,6 +154,7 @@ import Row from 'src/components/Row.vue';
 import { fyo } from 'src/initFyo';
 import { isNumeric } from 'src/utils';
 import { QueryFilter } from 'utils/db/types';
+import { getNextRowIndex, selectedRowStyle } from 'src/utils/rowNavigation';
 import { PropType, defineComponent, toRaw } from 'vue';
 import ListCell from './ListCell.vue';
 
@@ -183,6 +188,8 @@ export default defineComponent({
       pageEnd: 0,
       statusMap: {} as Record<string, string>,
       selectedItems: [] as string[],
+      selectedRow: -1,
+      selectedStyle: selectedRowStyle,
     };
   },
   computed: {
@@ -222,6 +229,7 @@ export default defineComponent({
         return;
       }
 
+      this.selectedRow = -1;
       await this.updateData();
     },
   },
@@ -230,6 +238,26 @@ export default defineComponent({
     this.setUpdateListeners();
   },
   methods: {
+    /** Up and Down move the highlight; ListView.vue binds the keys. */
+    moveSelection(direction: 1 | -1) {
+      // List rows are never folded or blank, so every row can be highlighted.
+      this.selectedRow = getNextRowIndex(
+        this.dataSlice.map(() => ({})),
+        this.selectedRow,
+        direction
+      );
+      this.$nextTick(() => {
+        (this.$el as HTMLElement)
+          .querySelector(`[data-list-row="${this.selectedRow}"]`)
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+    },
+    openSelection() {
+      const row = this.dataSlice[this.selectedRow];
+      if (row && !this.isSelectionMode) {
+        this.$emit('openDoc', row.name);
+      }
+    },
     handleStatusFound({ rowId, status }: { rowId: string; status: string }) {
       this.statusMap[rowId] = status;
     },

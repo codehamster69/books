@@ -50,6 +50,8 @@ export interface EDocument {
   discountAfterTax: Money;
   /** Grand total (absolute) */
   total: Money;
+  /** Charges outside the lines, such as TCS (absolute) */
+  otherCharges?: Money;
   /** For credit notes: the invoice they return against */
   original?: { name: string; date: string };
   /** Problems that would make the portal reject the document */
@@ -188,6 +190,8 @@ export async function getEDocuments(
         ? doc.getInvoiceDiscountAmount().abs()
         : fyo.pesa(0),
       total: (doc.grandTotal ?? fyo.pesa(0)).abs(),
+      otherCharges:
+        (doc.get('tcsAmount') as Money | undefined)?.abs() ?? fyo.pesa(0),
       problems: [],
     };
 

@@ -40,7 +40,7 @@ function getTdsSidebar(): SidebarRoot[] {
 
   return [
     {
-      label: t`TDS`,
+      label: t`TDS / TCS`,
       name: 'tds',
       icon: 'percentage',
       route: '/report/TdsDeductions',
@@ -60,6 +60,22 @@ function getTdsSidebar(): SidebarRoot[] {
           label: t`TDS Return (Form 140)`,
           name: 'tds-return',
           route: '/tds-return',
+        },
+        {
+          label: t`TCS Collections`,
+          name: 'tcs-collections',
+          route: '/report/TcsCollections',
+        },
+        {
+          label: t`TCS Challans`,
+          name: 'tcs-challans',
+          route: '/list/TcsChallan',
+          schemaName: 'TcsChallan',
+        },
+        {
+          label: t`TCS Return (Form 143)`,
+          name: 'tcs-return',
+          route: '/tcs-return',
         },
       ],
     },
@@ -230,6 +246,21 @@ function getReportSidebar() {
         route: '/report/TrialBalance',
       },
       {
+        label: t`Cash Flow`,
+        name: 'cash-flow',
+        route: '/report/CashFlow',
+      },
+      {
+        label: t`Funds Flow`,
+        name: 'funds-flow',
+        route: '/report/FundsFlow',
+      },
+      {
+        label: t`Ratio Analysis`,
+        name: 'ratio-analysis',
+        route: '/report/RatioAnalysis',
+      },
+      {
         label: t`Cost Centre Summary`,
         name: 'cost-center-summary',
         route: '/report/CostCenterSummary',
@@ -250,6 +281,31 @@ function getReportSidebar() {
         label: t`Outstanding Payables`,
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
+      },
+      {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
+        label: t`Party Statement`,
+        name: 'party-statement',
+        route: '/report/PartyStatement',
+      },
+      {
+        label: t`Sales Register`,
+        name: 'sales-register',
+        route: '/report/SalesRegister',
+      },
+      {
+        label: t`Purchase Register`,
+        name: 'purchase-register',
+        route: '/report/PurchaseRegister',
       },
       {
         label: t`Pending Sales Orders`,
@@ -481,6 +537,11 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import from Tally`,
           name: 'import-from-tally',
           route: '/import-from-tally',
+        },
+        {
+          label: t`Export to Tally`,
+          name: 'export-to-tally',
+          route: '/export-to-tally',
         },
         {
           label: t`Bank Reconciliation`,

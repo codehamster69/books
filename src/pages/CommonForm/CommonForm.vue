@@ -419,13 +419,16 @@ export default defineComponent({
     this.shortcuts?.set(this.context, [formShortcuts.escape.code], () =>
       this.leaveForm()
     );
-    this.shortcuts?.pmod.set(this.context, ['KeyP'], () => {
+    const print = () => {
       if (!this.canPrint) {
         return;
       }
 
       this.printButton?.$el.click();
-    });
+    };
+    this.shortcuts?.pmod.set(this.context, ['KeyP'], print);
+    // Alt+P prints in Tally, so it works here too.
+    this.shortcuts?.alt.set(this.context, ['KeyP'], print);
     this.shortcuts?.pmod.set(this.context, ['KeyL'], () => {
       if (!this.canShowLinks && !this.showLinks) {
         return;
