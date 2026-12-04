@@ -1,0 +1,277 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Admin" description="Ledra administration.">
+  <section class="wrap portal">
+    <h1>Admin</h1>
+    <p id="out" aria-live="polite"></p>
+    <div id="root"><p class="muted">Loading…</p></div>
+  </section>
+</Base>
+
+<script>
+  import { api, h, mount, notice, onSubmit, copy, rupees, date, day } from '../scripts/portal';
+  import { field, input, select, table, pill, licStatus, num, err } from '../scripts/ui';
+
+  const root = document.getElementById('root')!;
+  const out = document.getElementById('out')!;
+  let plans: any[] = [];
+  const planOptions = (): [string, string][] => plans.map((p) => [p.id, `${p.name} (${rupees(p.price)} + GST)`]);
+  const q = (s: string) => encodeURIComponent(s);
+
+  const stat = (value: string, label: string) => h('div', { class: 'stat' }, h('b', {}, value), label);
+  const fail = (box: Element, e: unknown) => mount(box, h('p', { class: 'notice notice-error', role: 'alert' }, err(e)));
+  const btn = (label: string, onclick: (e: Event) => void, extra: Record<string, any> = {}) =>
+    h('button', { class: 'btn sm', type: 'button', onclick, ...extra }, label);
+
+  /** Builds a small form inside a table cell or panel; handler gets trimmed values. */
+  function inlineForm(fields: HTMLElement[], submitLabel: string, handler: (d: Record<string, string>) => Promise<void>, ok?: string) {
+    const o = h('span', { 'aria-live': 'polite' });
+    const f = h('form', { class: 'inline-form', novalidate: true }, fields, h('button', { class: 'btn sm', type: 'submit' }, submitLabel), o);
+    onSubmit(f as HTMLFormElement, o, async (d) => { await handler(d); if (ok) notice(o, ok, 'ok'); });
+    return f;
+  }
+  const lab = (text: string, el: HTMLElement) => h('label', {}, text, el);
+
+  // ---------------- Overview
+  async function overview(box: Element) {
+    const s = await api('/api/admin/summary');
+    const sales = s.sales ?? {}, lic = s.licences ?? {};
+    const partners: any[] = s.partners ?? [];
+    mount(box,
+      h('div', { class: 'stat-row' },
+        stat(rupees(num(sales.month_total)), 'Sales this month'),
+        stat(rupees(num(sales.fy_total)), `Sales this financial year${s.fy_start ? ` (from ${day(s.fy_start)})` : ''}`),
+        stat(rupees(num(sales.fy_gst)), 'GST collected this financial year'),
+        stat(String(num(sales.orders)), 'Paid orders'),
+        stat(`${num(lic.active)} of ${num(lic.total)}`, 'Active licences'),
+        stat(String(num(s.expiring_30_days)), 'Expiring in 30 days'),
+        stat(`${rupees(num(s.pending_commission?.amount))}`, `Commission owed (${num(s.pending_commission?.count)} items)`)),
+      h('h2', {}, 'Partners by status'),
+      partners.length ? h('ul', {}, partners.map((p) => h('li', {}, `${p.status}: ${num(p.count)}`))) : h('p', { class: 'muted' }, 'No partners yet.'));
+  }
+
+  // ---------------- Orders
+  async function orders(box: Element) {
+    const list = h('div', { 'aria-live': 'polite' });
+    const qi = input('q', { type: 'search', placeholder: 'Email, business, invoice no.' });
+    const st = select('status', [['paid', 'Paid'], ['created', 'Not paid'], ['all', 'All']], 'paid');
+    async function load() {
+      try {
+        const res = await api(`/api/admin/orders?q=${q((qi as HTMLInputElement).value.trim())}&status=${(st as HTMLSelectElement).value}`);
+        mount(list, table(['Date', 'Invoice no.', 'Business', 'Email', 'GSTIN', 'Kind', 'Qty', 'Total', 'Status', 'Payment ref', ''],
+          (res.orders ?? []).map((o: any) => [date(o.paid_at || o.created_at), o.invoice_no ?? '', o.business_name ?? '', o.email ?? '', o.gstin ?? '', o.kind ?? '', String(o.quantity ?? 1), rupees(num(o.total)), o.status ?? '', o.payment_ref ?? '',
+            o.status === 'paid' ? h('a', { href: `/invoice/${q(o.id)}`, target: '_blank', rel: 'noopener' }, 'Invoice') : ''
+          ]), 'No orders match.'));
+      } catch (e) { fail(list, e); }
+    }
+    const f = h('form', { class: 'inline-form', role: 'search' }, lab('Search', qi), lab('Status', st), h('button', { class: 'btn sm', type: 'submit' }, 'Search'));
+    f.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+    mount(box, f, list);
+    await load();
+  }
+
+  // ---------------- Licences
+  async function licences(box: Element) {
+    const list = h('div', { 'aria-live': 'polite' });
+    const qi = input('q', { type: 'search', placeholder: 'Email, business, key' });
+
+    function actions(l: any) {
+      const slot = h('div', {});
+      const cell = h('div', {}, h('div', { class: 'row' }, ...[
+        btn('Devices', async (e) => {
+          const b = e.currentTarget as HTMLButtonElement;
+          if (slot.dataset.mode === 'devices') { slot.dataset.mode = ''; mount(slot); return; }
+          slot.dataset.mode = 'devices'; b.disabled = true;
+          try {
+            const r = await api(`/api/admin/licences/${q(l.id)}/devices`);
+            const ds: any[] = r.devices ?? [];
+            mount(slot, ds.length ? h('ul', {}, ds.map((d) => h('li', {}, `${d.name || 'Unnamed'}, v${d.app_version || '?'}, first ${date(d.first_seen)}, last ${date(d.last_seen)}${d.hidden_at ? ' (hidden by customer)' : ''}`))) : h('p', { class: 'muted' }, 'No devices.'));
+          } catch (er) { mount(slot, h('p', { class: 'notice notice-error' }, err(er))); }
+          finally { b.disabled = false; }
+        }),
+        l.revoked
+          ? btn('Restore', async (e) => {
+              const b = e.currentTarget as HTMLButtonElement; b.disabled = true;
+              try { await api(`/api/admin/licences/${q(l.id)}/unrevoke`, {}); load(); } catch (er) { b.disabled = false; notice(out, err(er), 'error'); }
+            })
+          : btn('Withdraw', () => {
+              if (slot.dataset.mode === 'withdraw') { slot.dataset.mode = ''; mount(slot); return; }
+              slot.dataset.mode = 'withdraw';
+              const reason = input('reason', { required: true, minlength: 3, maxlength: 200 });
+              mount(slot, inlineForm([lab('Reason for withdrawing', reason)], 'Confirm withdraw', async (d) => {
+                if (d.reason.length < 3) throw new Error('Give a reason of at least 3 characters.');
+                await api(`/api/admin/licences/${q(l.id)}/revoke`, { reason: d.reason });
+                load();
+              }));
+              (reason as HTMLInputElement).focus();
+            })]),
+        slot);
+      return cell;
+    }
+
+    async function load() {
+      try {
+        const res = await api(`/api/admin/licences?q=${q((qi as HTMLInputElement).value.trim())}`);
+        mount(list, table(['Business', 'Email', 'Plan', 'Valid until', 'Source', 'Devices', 'Status', 'Actions'],
+          (res.licences ?? []).map((l: any) => {
+            const st = licStatus(l);
+            return [l.business_name ?? '', l.email ?? '', l.plan_name ?? '', l.expires_date ? day(l.expires_date) : 'No end date', l.source ?? '', String(num(l.device_count)), pill(st.text, st.kind), actions(l)];
+          }), 'No licences match.'));
+      } catch (e) { fail(list, e); }
+    }
+    const sf = h('form', { class: 'inline-form', role: 'search' }, lab('Search', qi), h('button', { class: 'btn sm', type: 'submit' }, 'Search'));
+    sf.addEventListener('submit', (e) => { e.preventDefault(); load(); });
+
+    // Issue by hand
+    const result = h('div', { 'aria-live': 'polite' });
+    const issueOut = h('p', { 'aria-live': 'polite' });
+    const sendEmail = h('input', { type: 'checkbox', name: 'send_email', checked: true, style: 'min-height:auto;width:auto' });
+    const issue = h('form', { class: 'form', novalidate: true },
+      field('Customer email', input('email', { type: 'email', required: true, maxlength: 254 })),
+      field('Business name', input('business_name', { required: true, maxlength: 120 })),
+      field('Plan', select('plan_id', planOptions(), plans[0]?.id, { required: true })),
+      field('End date (optional)', input('expires_date', { type: 'date' }), 'Leave empty to use the plan length'),
+      field('Reason', input('note', { required: true, minlength: 3, maxlength: 300, placeholder: 'e.g. paid by bank transfer UTR…' })),
+      h('label', { style: 'display:flex;gap:.5rem;align-items:center;font-weight:550' }, sendEmail, 'Email the key to the customer'),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Issue key'));
+    onSubmit(issue as HTMLFormElement, issueOut, async (d) => {
+      if (!d.email || !d.business_name) throw new Error('Email and business name are required.');
+      if (d.note.length < 3) throw new Error('Give a reason of at least 3 characters.');
+      const body: Record<string, unknown> = { email: d.email, business_name: d.business_name, plan_id: d.plan_id, note: d.note, send_email: (sendEmail as HTMLInputElement).checked };
+      if (d.expires_date) body.expires_date = d.expires_date;
+      const res = await api('/api/admin/licences', body);
+      const key = res.licence?.key ?? '';
+      mount(result, h('div', { class: 'box' }, h('p', {}, h('strong', {}, `Key issued to ${d.email}`)),
+        h('textarea', { class: 'keybox', readonly: true, rows: 4, 'aria-label': 'Issued licence key' }, key),
+        h('div', { class: 'row' }, btn('Copy', (e) => copy(key, e.currentTarget as HTMLElement)))));
+      load();
+    });
+
+    mount(box, sf, list, h('h2', {}, 'Issue a key by hand'), issue, issueOut, result);
+    await load();
+  }
+
+  // ---------------- Partners
+  async function partners(box: Element) {
+    const res = await api('/api/admin/resellers');
+    const rows = (res.resellers ?? []).map((r: any) => {
+      const status = select('status', ['pending', 'approved', 'suspended', 'rejected'].map((s): [string, string] => [s, s]), r.status);
+      const cp = input('commission_pct', { type: 'number', min: 0, max: 50, step: 'any', value: num(r.commission_pct), class: 'narrow-input' });
+      const dp = input('discount_pct', { type: 'number', min: 0, max: 60, step: 'any', value: num(r.discount_pct), class: 'narrow-input' });
+      const edit = inlineForm([lab('Status', status), lab('Commission %', cp), lab('Discount %', dp)], 'Save', async (d) => {
+        const c = Number(d.commission_pct), p = Number(d.discount_pct);
+        if (!(c >= 0 && c <= 50)) throw new Error('Commission must be between 0 and 50.');
+        if (!(p >= 0 && p <= 60)) throw new Error('Discount must be between 0 and 60.');
+        await api(`/api/admin/resellers/${q(r.user_id)}`, { status: d.status, commission_pct: c, discount_pct: p });
+      }, 'Saved.');
+      const free = inlineForm([
+        lab('Quantity', input('quantity', { type: 'number', min: 1, max: 100, value: 1, class: 'narrow-input' })),
+        lab('Plan', select('plan_id', planOptions(), plans[0]?.id)),
+        lab('Reason', input('note', { maxlength: 200, required: true })),
+      ], 'Give free licences', async (d) => {
+        const n = Math.floor(Number(d.quantity));
+        if (!(n >= 1 && n <= 100)) throw new Error('Quantity must be 1 to 100.');
+        if (!d.note) throw new Error('Give a reason.');
+        await api(`/api/admin/resellers/${q(r.user_id)}/credits`, { quantity: n, plan_id: d.plan_id, note: d.note });
+      }, 'Licences added.');
+      return [r.company ?? '', r.email ?? '', r.status ?? '', `${num(r.commission_pct)}%`, `${num(r.discount_pct)}%`, String(num(r.unused)), String(num(r.customers)), rupees(num(r.owed)), r.payout_details ?? '', date(r.created_at), h('div', {}, edit, free)];
+    });
+    mount(box, table(['Company', 'Email', 'Status', 'Commission', 'Discount', 'Unused', 'Customers', 'Owed', 'Payout details', 'Applied', 'Edit'], rows, 'No partners yet.'));
+  }
+
+  // ---------------- Commissions
+  async function commissions(box: Element) {
+    const list = h('div', { 'aria-live': 'polite' });
+    const st = select('status', [['pending', 'Pending'], ['paid', 'Paid'], ['void', 'Void'], ['all', 'All']], 'pending');
+    const f = h('form', { class: 'inline-form' }, lab('Status', st));
+    f.addEventListener('submit', (e) => e.preventDefault());
+    st.addEventListener('change', () => load());
+
+    async function load() {
+      try {
+        const res = await api(`/api/admin/commissions?status=${(st as HTMLSelectElement).value}`);
+        const items: any[] = res.commissions ?? [];
+        const boxes = new Map<string, HTMLInputElement>();
+        const totalEl = h('strong', {}, rupees(0));
+        const update = () => {
+          let t = 0;
+          for (const c of items) if (boxes.get(c.id)?.checked) t += num(c.amount);
+          totalEl.textContent = rupees(t);
+        };
+        const rows = items.map((c) => {
+          let cb: any = '';
+          if (c.status === 'pending') {
+            const el = h('input', { type: 'checkbox', 'aria-label': `Select commission for ${c.business_name || c.invoice_no || c.id}`, onchange: update }) as HTMLInputElement;
+            boxes.set(c.id, el); cb = el;
+          }
+          return [cb, date(c.created_at), c.company || c.reseller_email || '', c.business_name ?? '', c.invoice_no ?? '', rupees(num(c.amount)), pill(c.status ?? '', c.status === 'paid' ? 'ok' : c.status === 'void' ? 'bad' : ''), c.payout_details ?? '', c.payout_ref ?? ''];
+        });
+        const parts: any[] = [table(['', 'Date', 'Partner', 'Customer', 'Invoice', 'Amount', 'Status', 'Payout details', 'Payout ref'], rows, 'No commissions.')];
+        if (boxes.size) {
+          const o = h('span', { 'aria-live': 'polite' });
+          const ref = input('payout_ref', { required: true, maxlength: 100 });
+          const pf = h('form', { class: 'inline-form', novalidate: true }, h('p', {}, 'Selected total: ', totalEl),
+            lab('Payout reference (UTR / UPI ref)', ref), h('button', { class: 'btn sm primary', type: 'submit' }, 'Mark selected as paid'), o);
+          onSubmit(pf as HTMLFormElement, o, async (d) => {
+            const ids = [...boxes.entries()].filter(([, el]) => el.checked).map(([id]) => id);
+            if (!ids.length) throw new Error('Select at least one commission.');
+            if (!d.payout_ref) throw new Error('Enter the payout reference.');
+            await api('/api/admin/commissions/pay', { ids, payout_ref: d.payout_ref });
+            load();
+          });
+          parts.push(pf);
+        }
+        mount(list, parts);
+      } catch (e) { fail(list, e); }
+    }
+    mount(box, f, list);
+    await load();
+  }
+
+  // ---------------- Audit
+  async function audit(box: Element) {
+    const res = await api('/api/admin/audit');
+    mount(box, table(['Time', 'Who', 'Action', 'Target', 'Detail'],
+      (res.audit ?? []).map((a: any) => [date(a.at) + ' ' + (a.at ? new Date(a.at).toLocaleTimeString('en-IN') : ''), a.actor ?? '', a.action ?? '', a.target ?? '', typeof a.detail === 'string' ? a.detail : JSON.stringify(a.detail ?? '')]), 'Nothing recorded yet.'));
+  }
+
+  const TABS: [string, string, (b: Element) => Promise<void>][] = [
+    ['overview', 'Overview', overview], ['orders', 'Orders', orders], ['licences', 'Licences', licences],
+    ['partners', 'Partners', partners], ['commissions', 'Commissions', commissions], ['audit', 'Audit', audit],
+  ];
+
+  function build() {
+    const buttons: HTMLButtonElement[] = [];
+    const panels: HTMLElement[] = [];
+    function show(i: number, focus = false) {
+      buttons.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; panels[j].hidden = i !== j; });
+      if (focus) buttons[i].focus();
+      const panel = panels[i];
+      mount(panel, h('p', { class: 'muted' }, 'Loading…'));
+      TABS[i][2](panel).catch((e) => { if ((e as Error).message !== 'redirecting') fail(panel, e); });
+    }
+    TABS.forEach(([id, label], i) => {
+      const b = h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-controls': `panel-${id}`, 'aria-selected': 'false',
+        onclick: () => show(i),
+        onkeydown: (e: Event) => {
+          const k = (e as KeyboardEvent).key;
+          if (k === 'ArrowRight' || k === 'ArrowLeft') { e.preventDefault(); show((i + (k === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length, true); }
+          else if (k === 'Home') { e.preventDefault(); show(0, true); }
+          else if (k === 'End') { e.preventDefault(); show(TABS.length - 1, true); }
+        } }, label) as HTMLButtonElement;
+      buttons.push(b);
+      panels.push(h('div', { role: 'tabpanel', id: `panel-${id}`, 'aria-labelledby': `tab-${id}`, tabindex: 0, hidden: true }));
+    });
+    mount(root, h('div', { class: 'tabs', role: 'tablist', 'aria-label': 'Admin sections' }, buttons), panels);
+    show(0);
+  }
+
+  async function init() {
+    const me = await api('/api/me');
+    if (!me.isAdmin) { mount(root, h('p', {}, 'Admins only.')); return; }
+    try { plans = (await api('/api/plans')).plans ?? []; } catch { plans = []; }
+    build();
+  }
+  init().catch((e) => { if ((e as Error).message !== 'redirecting') notice(out, err(e), 'error'); });
+</script>

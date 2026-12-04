@@ -1,0 +1,295 @@
+import { describe, expect, it } from 'vitest';
+import { verifyLicence } from '../../utils/licence';
+import { hmacBase64 } from '../src/crypto';
+import { fulfil } from '../src/orders';
+import { indiaDate } from '../src/pricing';
+import {
+  buyAndPay,
+  buyer,
+  call,
+  env,
+  publicKey,
+  signIn,
+  uniqueEmail,
+} from './helpers';
+
+describe('buying a licence', () => {
+  it('issues a key the app accepts, with an invoice', async () => {
+    const email = uniqueEmail('buyer');
+    const cookie = await signIn(email);
+    const { orderId, total, pay } = await buyAndPay(cookie);
+    expect(total).toBe(707882);
+    expect(pay.data.result).toBe('fulfilled');
+
+    const { data } = await call('/api/me/licences', { cookie });
+    expect(data.licences).toHaveLength(1);
+    const licence = await verifyLicence(
+      data.licences[0].key,
+      await publicKey()
+    );
+    expect(licence.name).toBe('Sharma Traders');
+    expect(licence.email).toBe(email);
+    expect(licence.plan).toBe('Ledra (1 year)');
+    expect(licence.issued).toBe(indiaDate(Date.now()));
+
+    const orders = await call('/api/me/orders', { cookie });
+    expect(orders.data.orders[0].invoice_no).toMatch(/^LED\/\d\d-\d\d\/\d{5}$/);
+    const invoice = await call(`/invoice/${orderId}`, { cookie });
+    expect(invoice.status).toBe(200);
+    expect(invoice.data).toContain('TAX INVOICE');
+    expect(invoice.data).toContain('CGST @ 9%');
+    expect(invoice.data).toContain('7,078.82');
+  });
+
+  it('fulfils a payment exactly once, even when two confirmations race', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+    });
+    const paid = {
+      orderId: order.data.order_id,
+      amount: 707882,
+      currency: 'INR',
+      ref: 'P1',
+    };
+    const results = await Promise.all([
+      fulfil(env, paid, 't'),
+      fulfil(env, paid, 't'),
+      fulfil(env, paid, 't'),
+    ]);
+    expect(results.filter((r) => r === 'fulfilled')).toHaveLength(1);
+    const count = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM licences WHERE order_id = ?'
+    )
+      .bind(order.data.order_id)
+      .first<{ n: number }>();
+    expect(count?.n).toBe(1);
+    const invoices = await env.DB.prepare(
+      'SELECT invoice_no FROM orders WHERE invoice_no IS NOT NULL'
+    ).all<{
+      invoice_no: string;
+    }>();
+    const numbers = invoices.results.map((r) => r.invoice_no);
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it('refuses a payment of the wrong amount', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+    });
+    const r = await fulfil(
+      env,
+      { orderId: order.data.order_id, amount: 100, currency: 'INR', ref: 'X' },
+      't'
+    );
+    expect(r).toBe('mismatch');
+    expect(
+      (await call('/api/me/licences', { cookie })).data.licences
+    ).toHaveLength(0);
+  });
+
+  it('ignores prices sent by the browser', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: {
+        kind: 'licence',
+        plan_id: 'year',
+        ...buyer,
+        total: 100,
+        amount: 100,
+        quantity: 50,
+      },
+    });
+    expect(order.data.total).toBe(707882);
+  });
+
+  it('validates buyer details', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const bad = async (patch: Record<string, unknown>) =>
+      (
+        await call('/api/orders', {
+          cookie,
+          body: { kind: 'licence', plan_id: 'year', ...buyer, ...patch },
+        })
+      ).status;
+    expect(await bad({ phone: '12345' })).toBe(400);
+    expect(await bad({ state_code: '99' })).toBe(400);
+    expect(await bad({ gstin: '24AAAAA0000A1Z5' })).toBe(400); // GSTIN from another state
+    expect(await bad({ plan_id: 'lifetime' })).toBe(400);
+    expect(await bad({ kind: 'credits', quantity: 5 })).toBe(403); // not a partner
+    expect(await bad({ business_name: 'x'.repeat(500) })).toBe(400);
+  });
+
+  it('charges IGST outside the seller state and prints it', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const { orderId } = await buyAndPay(cookie, {
+      state_code: '24',
+      gstin: '24AAAAA0000A1Z5',
+    });
+    const invoice = await call(`/invoice/${orderId}`, { cookie });
+    expect(invoice.data).toContain('IGST @ 18%');
+    expect(invoice.data).toContain('24AAAAA0000A1Z5');
+  });
+
+  it('renews from the end of the current key, and only your own key', async () => {
+    const cookie = await signIn(uniqueEmail());
+    await buyAndPay(cookie);
+    const first = (await call('/api/me/licences', { cookie })).data.licences[0];
+    await buyAndPay(cookie, { kind: 'renewal', renew_licence_id: first.id });
+    const list = (await call('/api/me/licences', { cookie })).data.licences;
+    const renewed = list.find((l: any) => l.renews_id === first.id);
+    const year2 = await verifyLicence(renewed.key, await publicKey());
+    const start = new Date(`${first.expires_date}T00:00:00Z`);
+    start.setUTCDate(start.getUTCDate() + 1);
+    expect(year2.expires! > first.expires_date).toBe(true);
+    expect(list.find((l: any) => l.id === first.id).renewed_by).toBe(
+      renewed.id
+    );
+
+    // Renewing the old key again extends the newest one, never overlaps.
+    await buyAndPay(cookie, { kind: 'renewal', renew_licence_id: first.id });
+    const all = (await call('/api/me/licences', { cookie })).data.licences;
+    const third = all.find((l: any) => l.renews_id === renewed.id);
+    expect(third.expires_date > renewed.expires_date).toBe(true);
+
+    const other = await signIn(uniqueEmail());
+    const steal = await call('/api/orders', {
+      cookie: other,
+      body: {
+        kind: 'renewal',
+        plan_id: 'year',
+        renew_licence_id: first.id,
+        ...buyer,
+      },
+    });
+    expect(steal.status).toBe(400);
+  });
+
+  it("hides other people's orders and invoices", async () => {
+    const a = await signIn(uniqueEmail());
+    const { orderId } = await buyAndPay(a);
+    const b = await signIn(uniqueEmail());
+    expect((await call(`/invoice/${orderId}`, { cookie: b })).status).toBe(404);
+    expect((await call(`/api/orders/${orderId}`, { cookie: b })).status).toBe(
+      404
+    );
+    expect(
+      (await call(`/api/dev/pay/${orderId}`, { cookie: b, body: {} })).status
+    ).toBe(404);
+    expect((await call(`/invoice/${orderId}`)).status).toBe(401);
+  });
+
+  it('turns the pretend payment route off outside local development', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+    });
+    const res = await call(`/api/dev/pay/${order.data.order_id}`, {
+      cookie,
+      body: {},
+      env: { DEV_MODE: '' },
+    });
+    expect(res.status).toBe(404);
+    // And the fake provider cannot be used at all.
+    const order2 = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+      env: { DEV_MODE: '' },
+    });
+    expect(order2.status).toBe(500);
+  });
+});
+
+describe('Cashfree webhook', () => {
+  const cf = { PAYMENT_PROVIDER: 'cashfree' };
+
+  async function webhook(
+    orderId: string,
+    amountRupees: number,
+    opts: { secret?: string; tamper?: boolean } = {}
+  ) {
+    const body = JSON.stringify({
+      type: 'PAYMENT_SUCCESS_WEBHOOK',
+      data: {
+        order: {
+          order_id: orderId,
+          order_amount: amountRupees,
+          order_currency: 'INR',
+        },
+        payment: {
+          cf_payment_id: 5114910,
+          payment_status: 'SUCCESS',
+          payment_amount: amountRupees,
+          payment_currency: 'INR',
+        },
+      },
+    });
+    const ts = String(Date.now());
+    const signature = await hmacBase64(
+      ts + body,
+      opts.secret ?? 'test-cashfree-secret'
+    );
+    return call('/api/webhooks/cashfree', {
+      body: opts.tamper ? body.replace(String(amountRupees), '1') : body,
+      origin: null,
+      headers: { 'x-webhook-signature': signature, 'x-webhook-timestamp': ts },
+      env: cf,
+    });
+  }
+
+  async function openOrder() {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+    });
+    return { cookie, id: order.data.order_id as string };
+  }
+
+  it('issues the key on a genuine webhook, once', async () => {
+    const { cookie, id } = await openOrder();
+    const res = await webhook(id, 7078.82);
+    expect(res.status).toBe(200);
+    expect(res.data.result).toBe('fulfilled');
+    expect((await webhook(id, 7078.82)).data.result).toBe('already');
+    expect(
+      (await call('/api/me/licences', { cookie })).data.licences
+    ).toHaveLength(1);
+  });
+
+  it('rejects forged or altered webhooks', async () => {
+    const { cookie, id } = await openOrder();
+    expect((await webhook(id, 7078.82, { secret: 'guess' })).status).toBe(401);
+    expect((await webhook(id, 7078.82, { tamper: true })).status).toBe(401);
+    const unsigned = await call('/api/webhooks/cashfree', {
+      body: '{}',
+      origin: null,
+      env: cf,
+    });
+    expect(unsigned.status).toBe(401);
+    expect(
+      (await call('/api/me/licences', { cookie })).data.licences
+    ).toHaveLength(0);
+  });
+
+  it('does not issue a key for a short payment', async () => {
+    const { cookie, id } = await openOrder();
+    expect((await webhook(id, 1)).data.result).toBe('mismatch');
+    expect(
+      (await call('/api/me/licences', { cookie })).data.licences
+    ).toHaveLength(0);
+  });
+
+  it('only listens to the configured provider', async () => {
+    const res = await call('/api/webhooks/cashfree', {
+      body: '{}',
+      origin: null,
+    });
+    expect(res.status).toBe(404);
+  });
+});

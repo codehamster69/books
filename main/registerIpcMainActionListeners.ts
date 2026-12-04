@@ -10,15 +10,13 @@ import {
 import { autoUpdater } from 'electron-updater';
 import { constants } from 'fs';
 import fs from 'fs-extra';
+import os from 'os';
 import type { RequestInit } from 'node-fetch';
 import path from 'path';
 import { SelectFileOptions, SelectFileReturn } from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
-import {
-  DownloadedFile,
-  isStatementFile,
-} from '../importers/bank/downloads';
+import { DownloadedFile, isStatementFile } from '../importers/bank/downloads';
 import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
@@ -62,6 +60,29 @@ async function fetchTrialToken(machineId: string) {
   }
 }
 
+async function checkInLicence(info: { keyHash: string; machineId: string }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const response = await fetch(`${LICENCE_SERVER_URL}/api/app/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        key_hash: info.keyHash,
+        machine: info.machineId,
+        name: os.hostname().slice(0, 80),
+        version: app.getVersion(),
+      }),
+      signal: controller.signal,
+    });
+    return response.ok
+      ? ((await response.json()) as { token?: string }).token
+      : undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default function registerIpcMainActionListeners(main: Main) {
   // Licensing is off in development and tests unless explicitly turned on.
   const enforceLicence =
@@ -76,10 +97,12 @@ export default function registerIpcMainActionListeners(main: Main) {
       trialStores: enforceLicence ? systemTrialStores(machineId) : [],
       machineId,
       fetchTrialToken: LICENCE_SERVER_URL ? fetchTrialToken : undefined,
+      checkIn: LICENCE_SERVER_URL ? checkInLicence : undefined,
     });
     await manager.load();
     // In the background: never delays opening the app.
     void manager.syncTrialOnline().catch(() => undefined);
+    void manager.checkInOnline().catch(() => undefined);
     return manager;
   })().catch((error) => {
     emitMainProcessError(error);
@@ -100,7 +123,9 @@ export default function registerIpcMainActionListeners(main: Main) {
       if (!manager) {
         throw new Error('Licensing could not start; restart Ledra.');
       }
-      return { status: await manager.activate(key) };
+      const status = await manager.activate(key);
+      void manager.checkInOnline().catch(() => undefined);
+      return { status };
     } catch (error) {
       return { error: (error as Error).message };
     }

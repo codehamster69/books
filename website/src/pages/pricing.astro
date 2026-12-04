@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+const faqs = [
+  ['Will I get a GST invoice for my purchase?', 'Yes. Every purchase comes with a GST invoice for ₹5,999 plus 18% GST, which you can claim as input tax credit if you are registered. Invoices are also available to download from your account.'],
+  ['What happens when I renew?', 'A renewal extends from the end of your current term, not from the day you pay. Renewing early loses nothing.'],
+  ['How can I pay?', 'UPI, debit and credit cards, and netbanking, through our payment provider Cashfree.'],
+  ['Does the licence work on more than one computer?', 'The licence key is not tied to one computer, so you can move to a new computer or use it on your office computers. Each computer gets its own 30-day trial. You can see and manage your devices in your account.'],
+  ['What if I forget to renew?', 'You get a 15-day grace period where everything works as normal, with a reminder. After that Ledra becomes read-only. You can still open every company, view reports, print and export. Entering new vouchers resumes as soon as you renew.'],
+  ['What is your refund policy?', 'Contact us within 7 days of purchase. See the refunds page for details.'],
+];
+// TODO(Rohan): confirm the refund policy wording ("contact us within 7 days") before launch. It is a placeholder here and on /refunds.
+---
+<Base title="Pricing" description="One plan: Ledra at ₹5,999 per year per business plus 18% GST. All features, unlimited LAN users, updates included. 30-day free trial.">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Pricing</p>
+      <h1>One plan. Everything included.</h1>
+      <p class="lead">No tiers, no add-ons, no per-user charges.</p>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start;margin-bottom:3rem">
+      <div class="price-box">
+        <h2 style="font-size:1.3rem">Ledra</h2>
+        <p class="price">₹5,999 <small>per year, per business</small></p>
+        <p class="muted">plus 18% GST: <strong>₹7,078.82</strong> in total</p>
+        <ul class="ticks">
+          <li>All features, nothing held back</li>
+          <li>Unlimited users on your office network (LAN)</li>
+          <li>Updates and new compliance changes during the year</li>
+          <li>Your data stays on your computer</li>
+          <li>30-day free trial on each computer, no card</li>
+        </ul>
+        <div class="cta-row"><a class="btn primary" href="/buy">Buy Ledra</a><a class="btn" href="/download">Start free trial</a></div>
+      </div>
+      <div>
+        <div class="box">
+          <h3>If your licence lapses</h3>
+          <ol>
+            <li><strong>15 days of grace.</strong> Everything works as normal, with a reminder.</li>
+            <li><strong>Then read-only.</strong> You can always open, view, print and export your books. You are never locked out of your own data.</li>
+          </ol>
+        </div>
+        <div class="box" style="margin-top:1rem">
+          <h3>Are you an accountant or a reseller?</h3>
+          <p class="muted">Earn a commission on referrals, or buy licences in bulk at a partner price for your customers.</p>
+          <a class="btn sm" href="/resellers">See the partner programme</a>
+        </div>
+      </div>
+    </div>
+    <section class="narrow" style="padding-bottom:64px">
+      <h2>Questions</h2>
+      {faqs.map(([q, a]) => <details class="faq"><summary>{q}</summary><p>{a}</p></details>)}
+      <p style="margin-top:1.5rem">More answers in the <a href="/docs/help/faq/">FAQ</a>, or <a href="/support">contact support</a>.</p>
+    </section>
+  </div>
+</Base>

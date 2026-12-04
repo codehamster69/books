@@ -222,6 +222,70 @@ export async function verifyTrial(
   return record.started;
 }
 
+// ---------- online check-in replies from the key server ----------
+
+export const CHECKIN_PREFIX = 'LEDRACHECK1';
+
+/**
+ * The key server's answer when the app checks in with its licence: whether
+ * the licence has been withdrawn. Signed, so a fake server cannot withdraw a
+ * genuine key; a missing answer (offline) changes nothing.
+ */
+export interface CheckinRecord {
+  v: 1;
+  /** Licence id the answer is about. */
+  id: string;
+  /** Hashed machine id that asked. */
+  machine: string;
+  revoked: boolean;
+  /** ISO time of the answer. */
+  at: string;
+}
+
+export async function signCheckin(
+  record: CheckinRecord,
+  privateKey: CryptoKey
+): Promise<string> {
+  return signToken(CHECKIN_PREFIX, record, privateKey);
+}
+
+/** The server's answer for this licence and machine, or null if not genuine. */
+export async function verifyCheckin(
+  token: string,
+  licenceId: string,
+  machine: string,
+  publicKey: CryptoKey
+): Promise<CheckinRecord | null> {
+  const record = (await verifyToken(
+    CHECKIN_PREFIX,
+    token,
+    publicKey
+  )) as Partial<CheckinRecord> | null;
+  if (
+    !record ||
+    record.v !== 1 ||
+    record.id !== licenceId ||
+    record.machine !== machine ||
+    typeof record.revoked !== 'boolean' ||
+    typeof record.at !== 'string' ||
+    Number.isNaN(Date.parse(record.at))
+  ) {
+    return null;
+  }
+  return record as CheckinRecord;
+}
+
+/** SHA-256 of a normalised key, as hex: how the app names its key online. */
+export async function hashKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    encoder.encode(normalizeKey(key))
+  );
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0')
+  ).join('');
+}
+
 /**
  * The trial began at the earliest believable time any store remembers.
  * Times in the future (a wrong clock or an edited file) are ignored, so a

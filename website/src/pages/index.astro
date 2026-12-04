@@ -1,0 +1,83 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+const props = [
+  ['Works offline, on your computer', 'Ledra is a desktop app. No internet is needed to enter vouchers, print bills or read reports.'],
+  ['Your data stays on your machine', 'Your books live in a file on your own computer. We never receive them, and there is no cloud account to put them in.'],
+  ['GST-ready returns', 'GSTR-1, GSTR-3B, e-invoice and e-way bill files are made as the official offline upload files, ready for the government portals.'],
+  ['Import from Tally and Busy', 'Bring over your ledgers, items and vouchers from Tally’s XML export, or read Busy’s data files directly.'],
+  ['Keyboard-first, like Tally', 'F4 to F9 open Contra, Payment, Receipt, Journal, Sales and Purchase. Enter moves between fields. Your hands stay on the keys.'],
+  ['Never locked out', 'Even if a licence lapses, you can always open, view, print and export your books. Only new entries pause.'],
+];
+const features = [
+  ['GST', 'GSTR-1, GSTR-3B, GST Check, GSTR-2B matching, GSTR-9, e-invoice, e-way bill.'],
+  ['TDS and TCS', 'Deduct at bill booking, track challans, make Form 140 and Form 143 files.'],
+  ['Banking', 'Reconcile statements, track post-dated cheques, print cheques.'],
+  ['Billing', 'A no-code bill designer, UPI QR on bills, email and WhatsApp.'],
+  ['Reports', 'Balance Sheet, P&L, Trial Balance, Cash Flow, registers, all with drill-down.'],
+  ['Teams and trust', 'Share a company on your office network, with roles and an audit log.'],
+];
+---
+<Base title="Ledra" description="Desktop accounting software for Indian businesses. Switch from Tally or Busy without starting over, with GST, TDS, banking and reports in a clean, keyboard-first interface.">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">For Indian businesses and their accountants</p>
+        <h1>Leave Tally or Busy behind. Keep your books, your keys and your calm.</h1>
+        <p class="lead">Ledra imports your existing data and gives you a cleaner screen to work in, with the GST, TDS and banking work Indian businesses need.</p>
+        <div class="cta-row">
+          <a class="btn primary" href="/download">Download free trial</a>
+          <a class="btn" href="/pricing">See pricing</a>
+        </div>
+        <p class="trial-note">30-day free trial. No card needed. Windows, macOS and Linux.</p>
+      </div>
+      <Shot name="3-printview" alt="Ledra's Print View showing a GST tax invoice for a clothing shop, with the company logo, GSTIN, HSN code, CGST and SGST split, amount in words and a tax summary." caption="A GST invoice, ready to print or save as PDF." eager />
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Built for how you already work</h2>
+      <div class="grid" style="margin-top:1.5rem">
+        {props.map(([t, d]) => <div class="card"><h3>{t}</h3><p>{d}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>See it at work</h2>
+      <p class="lead">Screens from Ledra, using a sample company.</p>
+      <div class="grid" style="margin-top:1.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))">
+        <Shot name="drilldown-balance-sheet" alt="Balance Sheet report with a selected Cash row, showing three months of columns and Indian-style rupee amounts." caption="Balance Sheet: press Enter on any row to drill down to the ledger." />
+        <Shot name="2-designer-upi-copies" alt="The Bill Designer with bank and UPI settings on the left and a live invoice preview, marked Original for Recipient, on the right." caption="Bill Designer: change the look without code, see the bill live." />
+        <Shot name="c2-overdue" alt="Overdue Bills and Interest report listing parties, bill dates, days overdue, pending amount and interest at 18 percent." caption="Overdue bills with interest, per party or all together." />
+        <Shot name="export-to-tally" alt="Export to Tally screen: choose dates, prepare files, save a masters file and a transactions file, with numbered steps for importing into TallyPrime." caption="Send your CA a Tally file straight from Ledra." />
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <h2>Everything an Indian business needs</h2>
+      <div class="grid" style="margin-top:1.5rem">
+        {features.map(([t, d]) => <a class="card" href="/features"><h3>{t}</h3><p>{d}</p><span class="more">See features &rarr;</span></a>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
+      <div>
+        <h2>One plan, everything included</h2>
+        <p class="lead"><strong>₹5,999</strong> per year per business, plus 18% GST. All features, unlimited users on your office network, updates and compliance changes during the year.</p>
+        <div class="cta-row"><a class="btn primary" href="/pricing">See pricing</a></div>
+      </div>
+      <div class="box">
+        <h3>Try it first</h3>
+        <p class="muted">Start a 30-day free trial on your computer, with no card. Import your Tally or Busy data and check your numbers before you pay.</p>
+        <div class="cta-row" style="margin-top:1rem"><a class="btn primary" href="/download">Download Ledra</a></div>
+      </div>
+    </div>
+  </section>
+</Base>

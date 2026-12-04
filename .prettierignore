@@ -3,3 +3,8 @@
 **/dummy/*.json
 **/.github/ISSUE_TEMPLATE/*.yml
 **/patches/v0_21_0/*
+# Own tooling (Astro); see website/README.md
+website/
+licence-server/node_modules
+licence-server/package-lock.json
+licence-server/.wrangler

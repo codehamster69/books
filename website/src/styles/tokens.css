@@ -1,0 +1,45 @@
+/* Shared colour tokens for the marketing site and the docs. */
+:root {
+  --brand: #0e7c66;
+  --brand-strong: #0a5a4a;
+  --accent: #b9770e; /* amber, text-safe on light */
+  --bg: #fbfbf9;
+  --bg-soft: #f4f4f0;
+  --text: #1e293b;
+  --muted: #526071;
+  --line: #d9ddd8;
+  --line-strong: #aeb6b0;
+  --danger: #b52a2a;
+  --focus: #0e7c66;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --brand: #3cc4a3;
+    --brand-strong: #7fe0c8;
+    --accent: #f2b233;
+    --bg: #12171a;
+    --bg-soft: #181e22;
+    --text: #e6ebe8;
+    --muted: #9aa8a5;
+    --line: #2b3438;
+    --line-strong: #46524f;
+    --danger: #f08a8a;
+    --focus: #3cc4a3;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --brand: #3cc4a3;
+  --brand-strong: #7fe0c8;
+  --accent: #f2b233;
+  --bg: #12171a;
+  --bg-soft: #181e22;
+  --text: #e6ebe8;
+  --muted: #9aa8a5;
+  --line: #2b3438;
+  --line-strong: #46524f;
+  --danger: #f08a8a;
+  --focus: #3cc4a3;
+  color-scheme: dark;
+}

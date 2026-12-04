@@ -1,0 +1,177 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Partner dashboard" description="Ledra partner programme: referral commission, bulk licences and customer keys.">
+  <section class="wrap portal">
+    <h1>Partner dashboard</h1>
+    <p id="out" aria-live="polite"></p>
+    <div id="root"><p class="muted">Loading…</p></div>
+  </section>
+</Base>
+
+<script>
+  import { api, h, mount, notice, onSubmit, copy, rupees, date, day } from '../scripts/portal';
+  import { field, input, select, table, pill, licStatus, num, err } from '../scripts/ui';
+
+  const root = document.getElementById('root')!;
+  const out = document.getElementById('out')!;
+  let lastGiven: { business: string; key: string } | null = null;
+
+  function applyForm(me: any) {
+    const u = me.user ?? {};
+    const o = h('p', { 'aria-live': 'polite' });
+    const f = h('form', { class: 'form', novalidate: true },
+      field('Company or trade name', input('company', { required: true, maxlength: 120, value: u.business_name ?? '' })),
+      field('GSTIN (optional)', input('gstin', { maxlength: 15, value: u.gstin ?? '' })),
+      field('Mobile number', input('phone', { type: 'tel', required: true, maxlength: 10, inputmode: 'numeric', value: u.phone ?? '' })),
+      field('Payout details', input('payout_details', { required: true, maxlength: 200 }), 'UPI ID or bank account for commission payouts'),
+      field('About you and your customers', h('textarea', { name: 'note', rows: 4, maxlength: 600 })),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Apply to become a partner'));
+    onSubmit(f, o, async (d) => {
+      if (!d.company) throw new Error('Enter your company name.');
+      if (!/^[6-9][0-9]{9}$/.test(d.phone ?? '')) throw new Error('Enter a 10-digit mobile number starting with 6 to 9.');
+      if (!d.payout_details) throw new Error('Enter payout details.');
+      if (d.gstin && d.gstin.length !== 15) throw new Error('A GSTIN has 15 characters.');
+      await api('/api/reseller/apply', { ...d, gstin: (d.gstin ?? '').toUpperCase() });
+      mount(root, h('p', {}, "Thanks, your application is being reviewed. We'll email you."));
+    });
+    return h('div', {},
+      h('p', {}, 'The partner programme is for accountants, consultants and resellers who bring Ledra to clients.'),
+      h('ul', {},
+        h('li', {}, 'Earn commission on every sale made through your referral link.'),
+        h('li', {}, 'Buy licences in bulk at a partner price.'),
+        h('li', {}, 'Give licence keys to your customers yourself, and renew them later.')),
+      f, o);
+  }
+
+  function dash(data: any) {
+    const r = data.reseller;
+    const credits: any[] = data.credits ?? [];
+    const customers: any[] = data.customers ?? [];
+    const commissions: any[] = data.commissions ?? [];
+    const totals: any[] = data.totals ?? [];
+    const unused = credits.reduce((s, c) => s + num(c.available), 0);
+    const sum = (s: string) => num(totals.find((t) => t.status === s)?.amount);
+
+    // ---- Give a licence
+    const result = h('div', { 'aria-live': 'polite' });
+    const gOut = h('p', { 'aria-live': 'polite' });
+    const email = input('email', { type: 'email', required: true, maxlength: 254 }) as HTMLInputElement;
+    const biz = input('business_name', { required: true, maxlength: 120 }) as HTMLInputElement;
+    const renewable = customers.filter((c) => !c.revoked && !c.renewed_by && c.key !== null);
+    const renew = select('renew_licence_id', [['', 'No, this is a new customer'], ...renewable.map((c): [string, string] => [c.id, `${c.business_name} (${c.email})`])]) as HTMLSelectElement;
+    function lock() {
+      const c = renewable.find((x) => x.id === renew.value);
+      if (c) { email.value = c.email ?? ''; biz.value = c.business_name ?? ''; email.readOnly = true; }
+      else { email.readOnly = false; }
+    }
+    renew.addEventListener('change', lock);
+    const give = h('form', { class: 'form', novalidate: true },
+      field('Renew an existing customer key', renew),
+      field('Customer email', email),
+      field('Business name', biz),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Give licence'));
+    onSubmit(give as HTMLFormElement, gOut, async (d) => {
+      const res = await api('/api/reseller/allocate', {
+        email: d.email, business_name: d.business_name, ...(d.renew_licence_id ? { renew_licence_id: d.renew_licence_id } : {}),
+      });
+      const key = res.licence?.key ?? '';
+      lastGiven = { business: d.business_name, key };
+      showGiven();
+      setTimeout(refresh, 0);
+    });
+    function showGiven() {
+      if (!lastGiven) return;
+      const { business, key } = lastGiven;
+      mount(result, h('div', { class: 'box' },
+        h('p', {}, h('strong', {}, `Licence for ${business}`)),
+        h('textarea', { class: 'keybox', readonly: true, rows: 4, 'aria-label': 'New licence key' }, key),
+        h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', onclick: (e: Event) => copy(key, e.currentTarget as HTMLElement) }, 'Copy')),
+        h('p', { class: 'muted' }, "We've emailed it to the customer too.")));
+    }
+    showGiven();
+
+    function startRenew(id: string) {
+      renew.value = id; lock();
+      give.scrollIntoView({ block: 'center' });
+      biz.focus();
+    }
+
+    // ---- Buy
+    const qty = input('quantity', { type: 'number', min: 1, max: 200, value: 10, inputmode: 'numeric' }) as HTMLInputElement;
+    const buy = h('form', { class: 'inline-form', novalidate: true },
+      h('label', {}, 'Number of licences', qty),
+      h('button', { class: 'btn', type: 'submit' }, 'Buy licences'));
+    buy.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const n = Math.min(200, Math.max(1, Math.floor(num(qty.value)) || 1));
+      location.href = `/buy?partner=1&quantity=${n}`;
+    });
+
+    // ---- Payout
+    const pOut = h('p', { 'aria-live': 'polite' });
+    const payout = h('form', { class: 'form', novalidate: true },
+      field('Payout details', input('payout_details', { value: r.payout_details ?? '', required: true, maxlength: 200 }), 'UPI ID or bank account for commission payouts'),
+      h('button', { class: 'btn', type: 'submit' }, 'Save payout details'));
+    onSubmit(payout as HTMLFormElement, pOut, async (d) => {
+      if (!d.payout_details) throw new Error('Enter payout details.');
+      await api('/api/reseller/payout', { payout_details: d.payout_details });
+      notice(pOut, 'Payout details saved.', 'ok');
+    });
+
+    const link = r.referral_url ?? '';
+    return h('div', {},
+      h('div', { class: 'stat-row' },
+        h('div', { class: 'stat' }, h('b', {}, String(unused)), 'Unused licences'),
+        h('div', { class: 'stat' }, h('b', {}, String(customers.length)), 'Customers'),
+        h('div', { class: 'stat' }, h('b', {}, rupees(sum('pending'))), 'Commission pending'),
+        h('div', { class: 'stat' }, h('b', {}, rupees(sum('paid'))), 'Commission paid')),
+      h('h2', {}, 'Your referral link'),
+      link ? h('div', { class: 'row' },
+        h('input', { class: 'keybox', readonly: true, value: link, 'aria-label': 'Referral link', style: 'min-height:44px;width:min(100%,34rem)' }),
+        h('button', { class: 'btn sm', type: 'button', onclick: (e: Event) => copy(link, e.currentTarget as HTMLElement) }, 'Copy')) : h('p', { class: 'muted' }, 'Not available yet.'),
+      h('p', { class: 'muted' }, `Commission ${num(r.commission_pct)}%. Partner discount on bulk licences ${num(r.discount_pct)}%.`),
+
+      h('h2', {}, 'Give a licence'),
+      unused > 0 ? h('p', { class: 'muted' }, `You have ${unused} unused ${unused === 1 ? 'licence' : 'licences'}: ${credits.filter((c) => num(c.available)).map((c) => `${num(c.available)} × ${c.plan_name}`).join(', ')}.`)
+        : h('div', { class: 'notice' }, 'You have no unused licences. ', h('a', { class: 'btn sm primary', href: '/buy?partner=1&quantity=10' }, 'Buy licences')),
+      give, gOut, result,
+
+      h('h2', {}, 'Buy licences'),
+      h('p', { class: 'muted' }, 'Bulk licences at your partner price. You give them to customers above.'),
+      buy,
+
+      h('h2', {}, 'Customers'),
+      table(['Business', 'Email', 'Plan', 'Valid until', 'Status', 'Key', ''], customers.map((c) => {
+        const st = licStatus(c);
+        return [c.business_name ?? '', c.email ?? '', c.plan_name ?? '', c.expires_date ? day(c.expires_date) : 'No end date', pill(st.text, st.kind),
+          c.key ? h('button', { class: 'btn sm', type: 'button', 'aria-label': `Copy key for ${c.business_name}`, onclick: (e: Event) => copy(c.key, e.currentTarget as HTMLElement) }, 'Copy key') : '',
+          !c.revoked && !c.renewed_by && c.key ? h('button', { class: 'btn sm', type: 'button', 'aria-label': `Renew ${c.business_name}`, onclick: () => startRenew(c.id) }, 'Renew') : ''];
+      }), 'No customers yet.'),
+
+      h('h2', {}, 'Commission'),
+      table(['Date', 'Customer', 'Type', 'Amount', 'Status', 'Payout ref'], commissions.map((c) => [
+        date(c.created_at), c.business_name ?? '', c.kind ?? '', rupees(num(c.amount)),
+        pill(c.status ?? '', c.status === 'paid' ? 'ok' : c.status === 'void' ? 'bad' : ''), c.payout_ref ?? ''
+      ]), 'No commission yet.'),
+      payout, pOut);
+  }
+
+  async function refresh() {
+    const [me, data] = await Promise.all([api('/api/me'), api('/api/reseller')]);
+    const r = data.reseller;
+    if (!r || r.status === 'rejected') {
+      mount(root, r ? h('p', { class: 'notice notice-error' }, 'Your earlier application was not approved. You can apply again.') : null, applyForm(me));
+    } else if (r.status === 'pending') {
+      mount(root, h('p', {}, "Thanks, your application is being reviewed. We'll email you."));
+    } else if (r.status === 'suspended') {
+      mount(root, h('p', { class: 'notice notice-error' }, 'Your partner account is suspended. Write to support@ledra.in for details.'));
+    } else {
+      mount(root, dash(data));
+    }
+  }
+
+  refresh().catch((e) => {
+    if ((e as Error).message !== 'redirecting') notice(out, err(e), 'error');
+  });
+</script>

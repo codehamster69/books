@@ -3,11 +3,13 @@ import path from 'path';
 import {
   earliestTrialStart,
   getLicenceStatus,
+  hashKey,
   importPublicKey,
   LicencePayload,
   LicenceStatus,
   normalizeKey,
   readOnlyReason,
+  verifyCheckin,
   verifyLicence,
   verifyTrial,
 } from '../utils/licence';
@@ -16,6 +18,8 @@ import type { TrialStore } from './trialStores';
 interface StoredLicence {
   key?: string;
   trialStartedAt?: string;
+  /** Licence ids the key server said were withdrawn (signed answers). */
+  revoked?: string[];
 }
 
 export interface LicenceManagerOptions {
@@ -31,6 +35,15 @@ export interface LicenceManagerOptions {
   machineId?: string;
   /** Asks the key server for this machine's signed trial record. */
   fetchTrialToken?: (machineId: string) => Promise<string | undefined>;
+  /**
+   * Tells the key server which computer uses the key (shown in the
+   * customer's account) and returns its signed answer on whether the key
+   * has been withdrawn. Sends only the key's SHA-256, never the key.
+   */
+  checkIn?: (info: {
+    keyHash: string;
+    machineId: string;
+  }) => Promise<string | undefined>;
 }
 
 /**
@@ -112,6 +125,51 @@ export class LicenceManager {
     }
   }
 
+  /**
+   * Optional online check-in. A signed "withdrawn" answer makes the key
+   * read-only like an expired one; a later "not withdrawn" (say, a refund
+   * dispute that was settled) restores it. Offline changes nothing.
+   */
+  async checkInOnline(): Promise<void> {
+    const { machineId, checkIn } = this.#options;
+    const key = this.#stored.key;
+    const licence = this.#licence;
+    if (
+      !this.enforced ||
+      !this.#publicKey ||
+      !machineId ||
+      !checkIn ||
+      !key ||
+      !licence
+    ) {
+      return;
+    }
+    let token: string | undefined;
+    try {
+      token = await checkIn({ keyHash: await hashKey(key), machineId });
+    } catch {
+      return;
+    }
+    const answer = token
+      ? await verifyCheckin(token, licence.id, machineId, this.#publicKey)
+      : null;
+    if (!answer) {
+      return;
+    }
+    const revoked = new Set(this.#stored.revoked ?? []);
+    const had = revoked.has(licence.id);
+    if (answer.revoked === had) {
+      return;
+    }
+    if (answer.revoked) {
+      revoked.add(licence.id);
+    } else {
+      revoked.delete(licence.id);
+    }
+    this.#stored.revoked = [...revoked];
+    await this.#save();
+  }
+
   async #setTrialStart(candidates: (string | undefined | null)[]) {
     const start =
       earliestTrialStart(candidates, this.#now()) ?? this.#now().toISOString();
@@ -137,7 +195,10 @@ export class LicenceManager {
       trialStartedAt: this.#stored.trialStartedAt ?? this.#now().toISOString(),
       licence: this.#licence,
       keyError: this.#keyError,
-      revokedIds: this.#options.revokedIds,
+      revokedIds: [
+        ...(this.#options.revokedIds ?? []),
+        ...(this.#stored.revoked ?? []),
+      ],
     });
   }
 

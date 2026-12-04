@@ -1,0 +1,8 @@
+---
+interface Props { name: string; alt: string; caption?: string; eager?: boolean }
+const { name, alt, caption, eager = false } = Astro.props;
+---
+<figure class="shot">
+  <img src={`/screenshots/${name}.webp`} alt={alt} width="1440" height="900" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

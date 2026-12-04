@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Sign in" description="Sign in to manage your Ledra licences, devices and invoices.">
+  <section class="wrap narrow portal">
+    <h1>Sign in</h1>
+    <p class="muted">We email you a 6-digit code. No password to remember.</p>
+    <form id="email-form" class="form" novalidate>
+      <label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label>
+      <button class="btn primary" type="submit">Email me a code</button>
+    </form>
+    <form id="code-form" class="form" hidden novalidate>
+      <p id="sent-to" class="muted"></p>
+      <label>6-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label>
+      <label id="totp-field" hidden>Authenticator app code<input name="totp" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" /></label>
+      <div class="cta-row">
+        <button class="btn primary" type="submit">Sign in</button>
+        <button class="btn" type="button" id="restart">Use another email</button>
+      </div>
+    </form>
+    <p id="out" aria-live="polite"></p>
+  </section>
+</Base>
+
+<script>
+  import { api, ApiError, notice, onSubmit, safeNext } from '../scripts/portal';
+
+  const emailForm = document.getElementById('email-form') as HTMLFormElement;
+  const codeForm = document.getElementById('code-form') as HTMLFormElement;
+  const totpField = document.getElementById('totp-field')!;
+  const out = document.getElementById('out')!;
+  const next = new URLSearchParams(location.search).get('next');
+  let email = '';
+
+  onSubmit(emailForm, out, async (data) => {
+    email = data.email.toLowerCase();
+    const res = await api<{ devCode?: string }>('/api/auth/start', { email });
+    emailForm.hidden = true;
+    codeForm.hidden = false;
+    document.getElementById('sent-to')!.textContent = `We sent a code to ${email}. It works for 10 minutes.`;
+    const input = codeForm.elements.namedItem('code') as HTMLInputElement;
+    if (res.devCode) input.value = res.devCode; // local development only
+    input.focus();
+  });
+
+  onSubmit(codeForm, out, async (data) => {
+    try {
+      const res = await api<{ isAdmin: boolean }>('/api/auth/verify', {
+        email,
+        code: data.code,
+        ...(data.totp ? { totp: data.totp } : {}),
+      });
+      location.href = safeNext(next, res.isAdmin ? '/admin' : '/account');
+    } catch (error) {
+      if (error instanceof ApiError && error.data.needTotp) {
+        totpField.hidden = false;
+        (totpField.querySelector('input') as HTMLInputElement).focus();
+      }
+      throw error;
+    }
+  });
+
+  document.getElementById('restart')!.addEventListener('click', () => {
+    codeForm.hidden = true;
+    totpField.hidden = true;
+    emailForm.hidden = false;
+    codeForm.reset();
+    notice(out, '', 'info');
+  });
+</script>

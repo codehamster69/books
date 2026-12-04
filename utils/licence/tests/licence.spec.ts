@@ -12,7 +12,9 @@ import {
   GRACE_DAYS,
   importPublicKey,
   LicencePayload,
+  hashKey,
   readOnlyReason,
+  signCheckin,
   signLicence,
   signTrial,
   TRIAL_DAYS,
@@ -399,5 +401,74 @@ test('online trial record: earliest wins, forged or foreign ones ignored', async
   await manager.load();
   await manager.syncTrialOnline();
   t.equal(manager.status().state, 'trial', 'offline: local records only');
+  await fs.remove(folder);
+});
+
+test('online check-in: signed withdrawals apply, forged ones do not', async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'ledra-checkin-'));
+  const { privateKey, publicKey } = await keyPair();
+  const machine = 'm_abcdefghijklmnop';
+  const now = new Date('2026-12-20T00:00:00Z');
+  const key = await signLicence(
+    payload({ issued: '2026-12-01', expires: '2027-11-30' }),
+    privateKey
+  );
+  const answer = (revoked: boolean, signer = privateKey, id = 'pay_TEST123') =>
+    signCheckin({ v: 1, id, machine, revoked, at: now.toISOString() }, signer);
+
+  let sent: { keyHash: string; machineId: string } | undefined;
+  const make = (reply: () => Promise<string | undefined>) =>
+    new LicenceManager({
+      folder,
+      publicKey,
+      now: () => now,
+      machineId: machine,
+      checkIn: (info) => {
+        sent = info;
+        return reply();
+      },
+    });
+
+  let manager = make(() => answer(false));
+  await manager.load();
+  await manager.activate(key);
+  await manager.checkInOnline();
+  t.equal(sent?.keyHash, await hashKey(key), 'sends only the key hash');
+  t.equal(manager.status().state, 'active', 'not withdrawn');
+
+  const other = await keyPair();
+  manager = make(() => answer(true, other.privateKey));
+  await manager.load();
+  await manager.checkInOnline();
+  t.equal(manager.status().state, 'active', 'forged withdrawal ignored');
+
+  manager = make(() => answer(true, privateKey, 'pay_OTHER'));
+  await manager.load();
+  await manager.checkInOnline();
+  t.equal(manager.status().state, 'active', 'answer about another key ignored');
+
+  manager = make(() => answer(true));
+  await manager.load();
+  await manager.checkInOnline();
+  // A withdrawn key counts for nothing: back to the trial (or read-only).
+  t.equal(
+    manager.status().keyError,
+    'This licence key has been withdrawn.',
+    'genuine withdrawal applies'
+  );
+
+  manager = make(() => Promise.reject(new Error('offline')));
+  await manager.load();
+  await manager.checkInOnline();
+  t.equal(
+    manager.status().keyError,
+    'This licence key has been withdrawn.',
+    'withdrawal remembered offline'
+  );
+
+  manager = make(() => answer(false));
+  await manager.load();
+  await manager.checkInOnline();
+  t.equal(manager.status().state, 'active', 'reinstated key works again');
   await fs.remove(folder);
 });

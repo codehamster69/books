@@ -1,107 +1,131 @@
-# Ledra licence keys and payments
+# Ledra website, licence portal and key server
 
-Ledra is paid: a licence key unlocks changes to the books. Keys are checked
-**offline** inside the app, so customers never depend on a server being up.
+One Cloudflare Worker serves everything at one address:
 
-## How it fits together
+- the product site and docs (static files built from `../website`),
+- the licence portal: `/login`, `/buy`, `/account`, `/reseller`, `/admin`
+  (pages in `../website/src/pages`, API in `src/`),
+- what the desktop app calls: `/trial` and `/api/app/checkin`.
 
-1. A customer pays on the payment provider's page (UPI, cards, netbanking).
-2. The provider calls this Worker's `/webhook`. The Worker checks the
-   provider's signature, picks the plan by the amount paid, signs a key with
-   the private Ed25519 key and emails it (if email is set up).
-3. Anyone can also get their key again at `https://<worker>/key` by entering
-   the payment ID and the email they paid with. The same payment always gives
-   the same key, so the Worker needs no database.
-4. In Ledra: Settings > Licence > paste the key > Activate.
+Data lives in Cloudflare D1 (SQLite). On the free plan this costs nothing at
+Ledra's scale (100,000 requests a day, 5 GB of D1).
 
-Key format: `LEDRA1.<payload>.<signature>`, payload is JSON
-`{ v, id, name, email, plan, issued, expires }`. See `utils/licence/index.ts`.
+## How a sale works
 
-### Payment providers
+1. The customer signs in with a code sent to their email (no passwords).
+2. On `/buy` they enter business name, state, mobile and an optional GSTIN.
+   The Worker prices the order itself (plan price + GST, CGST/SGST inside
+   the seller's state, IGST outside) and opens a Cashfree order for exactly
+   that amount.
+3. Cashfree's checkout takes UPI, cards or netbanking, then:
+   - Cashfree calls `/api/webhooks/cashfree` (signature checked with the
+     secret key), and
+   - the customer's browser returns to `/account?order=…`, which also asks
+     Cashfree directly, in case the webhook is slow.
+4. Whichever arrives first fulfils the order, **exactly once**: invoice
+   number (`LED/26-27/00001`, restarting each financial year), a signed
+   key, commission for the referring partner, and an email with the key.
+   A payment for any other amount issues nothing and is logged.
+5. The key and a printable GST invoice are in the customer's account.
 
-The provider is a setting (`PAYMENT_PROVIDER` in `wrangler.toml`). Each one is
-a small file in `src/providers/` that checks its webhook signature and looks
-payments up; the licence rules don't change. Razorpay is built in. Adding
-another (e.g. Cashfree) means one new file there.
+Renewals start the day after the current key ends, so renewing early loses
+nothing. Keys are the same offline `LEDRA1.…` keys the app has always
+checked (`utils/licence/index.ts`); the server signs them with the private
+key, the app verifies with the public key.
 
-### One trial per computer
+## Partners (resellers)
 
-The trial start is remembered in several places, and the earliest one wins:
-`licence.json` in the app's data folder, plus the macOS keychain and
-`~/Library/Preferences/.ledra-trial` on a Mac, the per-user registry and
-`%LOCALAPPDATA%\.ledra\trial` on Windows, or two hidden files in the home
-folder on Linux. Deleting the app's data folder or reinstalling doesn't
-restart the trial, and a cleared store is written back. Dates in the future
-are ignored, so editing a record can only shorten the trial.
+- Anyone signed in can apply at `/reseller`. You approve them in `/admin`
+  and set two numbers per partner: **commission %** (on the pre-GST price of
+  sales through their link `/r/<code>`, including the customer's later
+  renewals) and **partner discount %** (for buying licences in bulk).
+- Bulk licences are "credits": unused until the partner gives one to a
+  customer, which signs a key in the customer's name and emails it.
+- Commission is recorded as pending. You pay it yourself (UPI or bank) and
+  mark it paid in `/admin` with the reference. Withdrawing a key voids its
+  unpaid commission.
 
-Optional online check: with `LICENCE_SERVER_URL` set in
-`utils/licence/keys.ts` and the `TRIALS` KV namespace set up, the app sends a
-hashed machine id (never the raw id) to `/trial` in the background. The
-server answers with a signed record of when it first saw that machine, so
-even a wiped computer gets one trial. Offline, the app uses its local records.
+## Admin
 
-### What the app does
+`/admin` is for emails listed in `ADMIN_EMAILS`. With `ADMIN_TOTP_SECRET`
+set, admins also need the 6-digit code from an authenticator app (strongly
+advised). Admin sessions last 12 hours. Everything an admin does is in the
+audit log.
 
-| State | Can change books | When |
-|---|---|---|
-| Trial | yes | first 30 days on a computer |
-| Active | yes | valid key, up to and including its expiry date |
-| Grace | yes, with a banner | 15 days after expiry |
-| Trial ended / Expired | **no, read-only** | after that |
+From the console: sales and GST collected this month and financial year,
+orders and invoices, search keys, see each key's computers, withdraw or
+restore keys (refunds), issue keys by hand (bank transfer, cash, free
+keys), approve partners and set their rates, give partners free licences,
+and mark commission paid.
 
-Read-only still opens every company, all reports, printing and export. Only
-writes are refused (one check in `DatabaseManager`'s write guard), so nobody
-is ever locked out of their own data. Development and test runs skip
-licensing unless `LEDRA_ENFORCE_LICENCE=1` is set. While
-`LICENCE_PUBLIC_KEY` in `utils/licence/keys.ts` is empty, licensing is off in
-every build.
+## Devices and withdrawn keys
 
-Renewals: put a "Existing licence key (for renewal)" field named `renew_key`
-on the Payment Page. A renewal's year starts where the old key ends.
-
-Refunds and chargebacks: add the payment ID to `REVOKED_LICENCE_IDS` in
-`utils/licence/keys.ts`; it takes effect when that customer updates the app.
+With `LICENCE_SERVER_URL` set in `utils/licence/keys.ts`, the app checks in
+when it starts and when a key is entered. It sends the key's SHA-256 (never
+the key), a hashed machine id, the computer's name and the app version. The
+customer sees these computers in their account. The answer says whether the
+key has been withdrawn, signed with the licence key, so nobody can fake a
+withdrawal. Offline, nothing changes. Keys aren't tied to one computer.
 
 ## One-time setup (Rohan)
 
-1. **Signing key.** On your own computer:
+Everything below is one-off; afterwards a push to `master` can deploy.
+
+1. **Signing key** (on your own computer, never in chat or the cloud):
    `node licence-server/scripts/generate-keypair.mjs ~/ledra-licence-private.key`
    Paste the printed public key into `utils/licence/keys.ts`. Back up the
-   private key file offline (e.g. a USB drive and a password manager). Never
-   commit it or paste it in chat.
-2. **Payment provider.** Create the account (KYC) and a payment page with
-   fields `business_name` (and optionally `renew_key`). For Razorpay: create
-   API keys and a webhook to `https://<worker>/webhook` for
-   `payment.captured`, with its own secret.
-3. **Cloudflare Worker** (free plan is enough):
-   ```
-   cd licence-server
+   private key offline.
+2. **Domain.** Buy it (e.g. `ledra.in`) and add it to Cloudflare.
+3. **Cloudflare** (free account):
+   ```sh
+   cd licence-server && npm ci
+   npx wrangler login
+   npx wrangler d1 create ledra        # paste the id into wrangler.toml
+   npm run db:migrate
+   (cd ../website && npm ci && npm run build)
    npx wrangler deploy
    npx wrangler secret put LICENCE_PRIVATE_KEY   # contents of the key file
    npx wrangler secret put LICENCE_PUBLIC_KEY
-   # plus the provider's secrets, e.g. for Razorpay:
-   npx wrangler secret put RAZORPAY_KEY_ID
-   npx wrangler secret put RAZORPAY_KEY_SECRET
-   npx wrangler secret put RAZORPAY_WEBHOOK_SECRET
+   npx wrangler secret put SESSION_SECRET        # openssl rand -hex 32
+   npx wrangler secret put ADMIN_TOTP_SECRET     # optional, base32
    ```
-   For the online trial check, create the KV namespace
-   (`npx wrangler kv namespace create TRIALS`), add it to `wrangler.toml`, and
-   set `LICENCE_SERVER_URL` in `utils/licence/keys.ts`.
-   Set the real plans and prices (in paise) in `PLANS` in `wrangler.toml`.
-   The amount paid must match a plan exactly, including GST if the page
-   charges it.
-4. **Email (optional).** A Resend account with a verified domain; set
-   `RESEND_API_KEY` and `MAIL_FROM`. Without it, customers use the `/key` page
-   (link it from the Payment Page's success message).
-5. Set `LICENCE_BUY_URL` in `utils/licence/keys.ts` to the Payment Page link.
+   Then add the domain as a Custom Domain of the `ledra` Worker.
+4. **`wrangler.toml` [vars]:** `SITE_URL`, `ADMIN_EMAILS` (your email),
+   `SELLER` (legal name, GSTIN, state code, address, email: printed on every
+   invoice), `PLANS` (price in paise before GST), `MAIL_FROM`.
+5. **Email:** a Resend account with the domain verified;
+   `npx wrangler secret put RESEND_API_KEY`. Sign-in codes need this.
+6. **Cashfree:** finish KYC, then in the dashboard create API keys and a
+   webhook to `https://<domain>/api/webhooks/cashfree` for payment success.
+   ```sh
+   npx wrangler secret put CASHFREE_APP_ID
+   npx wrangler secret put CASHFREE_SECRET_KEY
+   ```
+   Test with `CASHFREE_ENV = "sandbox"` first, then switch to `"production"`.
+7. **App:** set `LICENCE_SERVER_URL` and `LICENCE_BUY_URL`
+   (`https://<domain>/buy`) in `utils/licence/keys.ts`.
 
-Manual keys (cash sales, partners, free keys):
+Manual keys without the portal still work:
 `node licence-server/scripts/issue-key.mjs ~/ledra-licence-private.key --name "Firm" --expires 2027-12-31`
+(those keys don't show in anyone's account).
+
+## Developing
+
+```sh
+cd licence-server && npm ci
+npm test              # Workers runtime + D1, 40+ tests incl. races and forgery
+npm run typecheck
+cp .dev.vars.example .dev.vars   # local secrets, never committed
+npm run db:migrate:local
+(cd ../website && npm run build) && npm run dev
+```
+
+With `DEV_MODE=1` and `PAYMENT_PROVIDER=fake` (only on localhost) the
+sign-in code is shown on screen and payments are pretend.
 
 ## Limits, honestly
 
 Ledra is AGPL, so the source is public and anyone can build a copy without
-the check. Keys are not tied to a computer (that would need an online
-activation server). The licensee's name is shown in the app, which
-discourages sharing. The trial records stop casual resets; someone who
-finds and clears every store (and blocks the online check) can still reset it. What customers pay for is reliable, quick updates.
+the check. Keys are not tied to a computer. The licensee's name is shown in
+the app, which discourages sharing. What customers pay for is reliable,
+quick compliance updates.

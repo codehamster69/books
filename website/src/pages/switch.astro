@@ -1,0 +1,84 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+const map = [
+  ['F4', 'Contra', 'F4 Contra'],
+  ['F5', 'Payment', 'F5 Payment'],
+  ['F6', 'Receipt', 'F6 Receipt'],
+  ['F7', 'Journal', 'F7 Journal'],
+  ['F8', 'Sales', 'F8 Sales'],
+  ['F9', 'Purchase', 'F9 Purchase'],
+  ['Ctrl+F8', 'Credit Note', 'Ctrl+F8 Credit Note'],
+  ['Ctrl+F9', 'Debit Note', 'Ctrl+F9 Debit Note'],
+];
+---
+<Base title="Switch from Tally or Busy" description="How to move from Tally or Busy to Ledra: what comes across, how the keyboard shortcuts map, and what is different.">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Switch</p>
+      <h1>Moving from Tally or Busy</h1>
+      <p class="lead">You can try your own data in Ledra during the free trial, and keep working in your old software until you are sure.</p>
+    </div>
+    <div class="prose narrow" style="padding-bottom:48px">
+      <h2>Step by step</h2>
+      <ol class="steps">
+        <li><strong>Install Ledra and start the trial.</strong> It is free for 30 days on each computer. See <a href="/download">Download</a>.</li>
+        <li><strong>Create a company</strong> with the same financial year start as your old books.</li>
+        <li><strong>Import your data.</strong><br />
+          <em>From Tally:</em> export your masters and vouchers as XML from Tally, then use Ledra's Import from Tally. <br />
+          <em>From Busy:</em> point Ledra at the company data folder, or at a Busy backup file. No export step is needed.</li>
+        <li><strong>Check the numbers.</strong> Compare the Trial Balance in Ledra with the one in your old software for the same dates. Ledra's Tally import also shows a reconciliation of ledger differences.</li>
+        <li><strong>Set up GST and your bill layout</strong>, then enter a few vouchers.</li>
+        <li><strong>Move over when you are comfortable.</strong> Your CA can still get a Tally file from Ledra at any time.</li>
+      </ol>
+      <p><a href="/docs/moving/from-tally/">Tally guide</a> &middot; <a href="/docs/moving/from-busy/">Busy guide</a> &middot; <a href="/docs/moving/export-to-tally/">Export to Tally</a></p>
+
+      <h2>What comes across</h2>
+      <div class="scroll-x">
+      <table class="t">
+        <thead><tr><th></th><th>From Tally</th><th>From Busy</th></tr></thead>
+        <tbody>
+          <tr><th>How</th><td>Tally's XML export of masters, then vouchers</td><td>Read directly from the company data folder or a Busy backup file</td></tr>
+          <tr><th>Ledgers and groups</th><td>Yes, with opening balances</td><td>Yes</td></tr>
+          <tr><th>Vouchers</th><td>Yes. A voucher type Ledra cannot map is brought in as a Journal Entry and listed for you to review</td><td>Yes</td></tr>
+          <tr><th>Items</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th>Check</th><td>Reconciliation report of ledger differences</td><td>Compare Trial Balances</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="small muted" style="margin-top:.75rem">Every business keeps its data differently. Always compare the Trial Balance after an import, and tell us if something does not match.</p>
+    </div>
+  </div>
+  <section class="band">
+    <div class="wrap">
+      <h2>Keyboard shortcuts you already know</h2>
+      <p class="lead">Ledra uses the same function keys for the vouchers you enter most.</p>
+      <div class="scroll-x" style="margin-top:1.25rem;max-width:560px">
+      <table class="t">
+        <thead><tr><th>Key</th><th>Opens</th></tr></thead>
+        <tbody>{map.map(([k, v]) => <tr><td><kbd>{k}</kbd></td><td>{v}</td></tr>)}</tbody>
+      </table>
+      </div>
+      <p style="margin-top:1rem">Enter moves to the next field and adds a table row when needed. Shift+Enter goes back. Esc closes a dropdown or goes back a screen. <a href="/docs/getting-started/keyboard-shortcuts/">All shortcuts</a>.</p>
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start">
+      <div class="prose">
+        <h2>What is different</h2>
+        <ul>
+          <li><strong>It is a modern interface, not a clone.</strong> The menu is a sidebar: Sales, Purchases, Reports, GST, TDS and Setup. Use the search box at the top to jump anywhere.</li>
+          <li><strong>Invoices are first-class.</strong> Sales and purchase invoices have their own screens with items, taxes and payment tracking. Payments are set against bills.</li>
+          <li><strong>Credit and debit notes</strong> are entered with Ctrl+F8 and Ctrl+F9, as journal-style entries.</li>
+          <li><strong>Returns are made as offline upload files</strong> for the portals. Ledra does not file for you.</li>
+          <li><strong>Licence rules differ from Tally's:</strong> a lapsed licence turns Ledra read-only; it never hides your data.</li>
+          <li><strong>Not everything is identical.</strong> If you rely on a Tally feature you do not see here, <a href="/support">ask us</a> before you switch.</li>
+        </ul>
+      </div>
+      <Shot name="export-to-tally" alt="Export to Tally screen with masters and transactions file buttons and numbered import steps for TallyPrime." caption="Moving is not a one-way door: export back to Tally any time." />
+    </div>
+  </section>
+  <section class="band">
+    <div class="wrap"><div class="cta-row" style="margin-top:0"><a class="btn primary" href="/download">Start the 30-day trial</a><a class="btn" href="/docs/moving/from-tally/">Read the migration guide</a></div></div>
+  </section>
+</Base>

@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+const rel = 'https://github.com/codehamster69/books/releases/latest';
+---
+<Base title="Download" description="Download Ledra for Windows, macOS or Linux. Free 30-day trial, then enter your licence key in Settings, Licence.">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Download</p>
+      <h1>Download Ledra</h1>
+      <p class="lead">Free for 30 days, with no card. Then enter your licence key in <strong>Settings &gt; Licence</strong>.</p>
+      <div class="cta-row">
+        <a class="btn primary" href={rel}>Windows</a>
+        <a class="btn primary" href={rel}>macOS</a>
+        <a class="btn primary" href={rel}>Linux</a>
+      </div>
+      <p class="trial-note">All three buttons open the latest release page on GitHub for now. Pick the file for your system from the list there.</p>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));padding-bottom:48px">
+      <div class="box">
+        <h2 style="font-size:1.3rem">System requirements</h2>
+        <ul>
+          <li><strong>Windows:</strong> Windows 10 or later, 64-bit.</li>
+          <li><strong>macOS:</strong> a recent macOS on an Intel or Apple silicon Mac.</li>
+          <li><strong>Linux:</strong> a recent 64-bit distribution with a desktop.</li>
+          <li><strong>Memory and disk:</strong> 4 GB RAM or more is comfortable. The app needs a few hundred MB; your books are small files.</li>
+          <li><strong>Internet:</strong> needed to download Ledra and to fetch files from the government portals yourself. Daily work is offline.</li>
+        </ul>
+        <p class="small muted">Exact minimum versions will be confirmed with the first public release.</p>
+      </div>
+      <div class="box">
+        <h2 style="font-size:1.3rem">After you install</h2>
+        <ol>
+          <li>Open Ledra and create your company, or import from Tally or Busy.</li>
+          <li>Use it free for 30 days.</li>
+          <li><a href="/buy">Buy a licence</a>, then paste the key in Settings &gt; Licence.</li>
+        </ol>
+        <p><a href="/docs/getting-started/install/">Install guide</a> &middot; <a href="/docs/getting-started/licence-and-trial/">Licence and trial</a></p>
+      </div>
+    </div>
+  </div>
+</Base>
