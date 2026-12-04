@@ -47,9 +47,9 @@ key, the app verifies with the public key.
 
 ## Admin
 
-`/admin` is for emails listed in `ADMIN_EMAILS`. With `ADMIN_TOTP_SECRET`
-set, admins also need the 6-digit code from an authenticator app (strongly
-advised). Admin sessions last 12 hours. Everything an admin does is in the
+`/admin` is for emails listed in `ADMIN_EMAILS`, and they also need the
+6-digit code from an authenticator app (`ADMIN_TOTP_SECRET`); without that
+secret, admin sign-in is refused. Each authenticator code works once. Admin sessions last 12 hours. Everything an admin does is in the
 audit log.
 
 From the console: sales and GST collected this month and financial year,
@@ -87,7 +87,7 @@ Everything below is one-off; afterwards a push to `master` can deploy.
    npx wrangler secret put LICENCE_PRIVATE_KEY   # contents of the key file
    npx wrangler secret put LICENCE_PUBLIC_KEY
    npx wrangler secret put SESSION_SECRET        # openssl rand -hex 32
-   npx wrangler secret put ADMIN_TOTP_SECRET     # optional, base32
+   npx wrangler secret put ADMIN_TOTP_SECRET     # base32; add the same secret to your authenticator app
    ```
    Then add the domain as a Custom Domain of the `ledra` Worker.
 4. **`wrangler.toml` [vars]:** `SITE_URL`, `ADMIN_EMAILS` (your email),
@@ -101,7 +101,10 @@ Everything below is one-off; afterwards a push to `master` can deploy.
    npx wrangler secret put CASHFREE_APP_ID
    npx wrangler secret put CASHFREE_SECRET_KEY
    ```
-   Test with `CASHFREE_ENV = "sandbox"` first, then switch to `"production"`.
+   Test with `CASHFREE_ENV = "sandbox"` and `ALLOW_SANDBOX = "1"` first
+   (test payments then issue real keys, so withdraw them afterwards), then
+   set `"production"` and remove `ALLOW_SANDBOX`. The portal refuses orders
+   in sandbox mode, or while `SELLER` has no name, GSTIN or state code.
 7. **App:** set `LICENCE_SERVER_URL` and `LICENCE_BUY_URL`
    (`https://<domain>/buy`) in `utils/licence/keys.ts`.
 

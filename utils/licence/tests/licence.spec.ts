@@ -413,10 +413,24 @@ test('online check-in: signed withdrawals apply, forged ones do not', async (t) 
     payload({ issued: '2026-12-01', expires: '2027-11-30' }),
     privateKey
   );
-  const answer = (revoked: boolean, signer = privateKey, id = 'pay_TEST123') =>
-    signCheckin({ v: 1, id, machine, revoked, at: now.toISOString() }, signer);
-
-  let sent: { keyHash: string; machineId: string } | undefined;
+  let sent: { keyHash: string; machineId: string; nonce: string } | undefined;
+  let lastToken: string | undefined;
+  const answer = async (
+    revoked: boolean,
+    signer = privateKey,
+    id = 'pay_TEST123'
+  ) =>
+    (lastToken = await signCheckin(
+      {
+        v: 1,
+        id,
+        machine,
+        nonce: sent!.nonce,
+        revoked,
+        at: now.toISOString(),
+      },
+      signer
+    ));
   const make = (reply: () => Promise<string | undefined>) =>
     new LicenceManager({
       folder,
@@ -447,6 +461,11 @@ test('online check-in: signed withdrawals apply, forged ones do not', async (t) 
   await manager.checkInOnline();
   t.equal(manager.status().state, 'active', 'answer about another key ignored');
 
+  manager = make(() => answer(false));
+  await manager.load();
+  await manager.checkInOnline();
+  const oldNotRevoked = lastToken;
+
   manager = make(() => answer(true));
   await manager.load();
   await manager.checkInOnline();
@@ -464,6 +483,15 @@ test('online check-in: signed withdrawals apply, forged ones do not', async (t) 
     manager.status().keyError,
     'This licence key has been withdrawn.',
     'withdrawal remembered offline'
+  );
+
+  manager = make(() => Promise.resolve(oldNotRevoked));
+  await manager.load();
+  await manager.checkInOnline();
+  t.equal(
+    manager.status().keyError,
+    'This licence key has been withdrawn.',
+    'an old recorded answer cannot undo a withdrawal'
   );
 
   manager = make(() => answer(false));

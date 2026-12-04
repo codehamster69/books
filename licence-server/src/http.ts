@@ -82,7 +82,14 @@ export function checkSameOrigin(request: Request, url: URL) {
 export function text(
   body: Record<string, unknown>,
   name: string,
-  opts: { min?: number; max: number; pattern?: RegExp; label?: string }
+  opts: {
+    min?: number;
+    max: number;
+    pattern?: RegExp;
+    label?: string;
+    /** Allow line breaks (addresses, notes). Other control characters never. */
+    multiline?: boolean;
+  }
 ): string {
   const raw = body[name];
   const value = typeof raw === 'string' ? raw.trim() : raw == null ? '' : null;
@@ -98,6 +105,13 @@ export function text(
   }
   if (value.length > opts.max) {
     throw new HttpError(400, `${label} is too long.`);
+  }
+  // Keeps headers, emails and invoices free of injected lines.
+  const control = opts.multiline
+    ? /[\u0000-\u0009\u000b-\u001f\u007f]/
+    : /[\u0000-\u001f\u007f]/;
+  if (control.test(value)) {
+    throw new HttpError(400, `${label} has characters that aren't allowed.`);
   }
   if (value && opts.pattern && !opts.pattern.test(value)) {
     throw new HttpError(400, `${label} is not valid.`);

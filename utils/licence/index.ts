@@ -237,6 +237,8 @@ export interface CheckinRecord {
   id: string;
   /** Hashed machine id that asked. */
   machine: string;
+  /** Random value the app sent, so an old answer can't be replayed. */
+  nonce: string;
   revoked: boolean;
   /** ISO time of the answer. */
   at: string;
@@ -252,8 +254,7 @@ export async function signCheckin(
 /** The server's answer for this licence and machine, or null if not genuine. */
 export async function verifyCheckin(
   token: string,
-  licenceId: string,
-  machine: string,
+  expected: { id: string; machine: string; nonce: string },
   publicKey: CryptoKey
 ): Promise<CheckinRecord | null> {
   const record = (await verifyToken(
@@ -264,8 +265,10 @@ export async function verifyCheckin(
   if (
     !record ||
     record.v !== 1 ||
-    record.id !== licenceId ||
-    record.machine !== machine ||
+    record.id !== expected.id ||
+    record.machine !== expected.machine ||
+    !expected.nonce ||
+    record.nonce !== expected.nonce ||
     typeof record.revoked !== 'boolean' ||
     typeof record.at !== 'string' ||
     Number.isNaN(Date.parse(record.at))

@@ -293,3 +293,52 @@ describe('Cashfree webhook', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('production safety', () => {
+  it('refuses orders when the seller is not set up or Cashfree is in test mode', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const body = { kind: 'licence', plan_id: 'year', ...buyer };
+    const noSeller = await call('/api/orders', {
+      cookie,
+      body,
+      env: {
+        DEV_MODE: '',
+        PAYMENT_PROVIDER: 'cashfree',
+        CASHFREE_ENV: 'production',
+        SELLER: '{"name":"","gstin":"","state_code":""}',
+      },
+    });
+    expect(noSeller.status).toBe(500);
+    const sandbox = await call('/api/orders', {
+      cookie,
+      body,
+      env: {
+        DEV_MODE: '',
+        PAYMENT_PROVIDER: 'cashfree',
+        CASHFREE_ENV: 'sandbox',
+      },
+    });
+    expect(sandbox.status).toBe(500);
+    const count = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM orders WHERE user_id = (SELECT id FROM users WHERE email = ?)'
+    )
+      .bind((await call('/api/me', { cookie })).data.user.email)
+      .first<{ n: number }>();
+    expect(count?.n).toBe(0);
+  });
+
+  it('prints invoices as they were when sold', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const { orderId } = await buyAndPay(cookie);
+    const later = await call(`/invoice/${orderId}`, {
+      cookie,
+      env: {
+        SELLER:
+          '{"name":"Renamed Co","gstin":"29AAAAA0000A1Z5","state_code":"29","address":"x","email":"x@y.z"}',
+        GST_RATE: '28',
+      },
+    });
+    expect(later.data).not.toContain('Renamed Co');
+    expect(later.data).toContain('CGST @ 9%');
+  });
+});

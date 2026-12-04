@@ -155,4 +155,75 @@ describe('sign-in', () => {
     expect(good.status).toBe(200);
     expect(good.data.isAdmin).toBe(true);
   });
+
+  it('caps wrong guesses per email even across new codes', async () => {
+    const email = uniqueEmail();
+    for (let round = 0; round < 3; round++) {
+      await env.DB.prepare(
+        "DELETE FROM rate_limits WHERE key LIKE 'start-%'"
+      ).run();
+      const start = await call('/api/auth/start', { body: { email } });
+      const wrong = start.data.devCode === '000000' ? '111111' : '000000';
+      for (let i = 0; i < 4; i++) {
+        await call('/api/auth/verify', { body: { email, code: wrong } });
+      }
+    }
+    await env.DB.prepare(
+      "DELETE FROM rate_limits WHERE key LIKE 'start-%'"
+    ).run();
+    const start = await call('/api/auth/start', { body: { email } });
+    const right = await call('/api/auth/verify', {
+      body: { email, code: start.data.devCode },
+    });
+    expect(right.status).toBe(429);
+  });
+
+  it('refuses admin sign-in without an authenticator outside development', async () => {
+    const email = 'admin@example.com';
+    await env.DB.prepare('DELETE FROM rate_limits').run();
+    const base = 'https://ledra.example';
+    // Codes aren't shown there, so plant a known one.
+    await call('/api/auth/start', { body: { email }, base });
+    const { codeHash } = await import('./probe-helpers');
+    await env.DB.prepare('UPDATE login_codes SET code_hash = ? WHERE email = ?')
+      .bind(await codeHash(email, '123456'), email)
+      .run();
+    const res = await call('/api/auth/verify', {
+      body: { email, code: '123456' },
+      base,
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it('accepts each authenticator code only once', async () => {
+    const secret = 'JBSWY3DPEHPK3PXP';
+    const withTotp = { ADMIN_TOTP_SECRET: secret };
+    const email = 'admin@example.com';
+    const totp = await totpAt(secret, Math.floor(Date.now() / 30000));
+    await env.DB.prepare('DELETE FROM counters WHERE name LIKE ?')
+      .bind('totp:%')
+      .run();
+    await env.DB.prepare('DELETE FROM rate_limits').run();
+    const first = await call('/api/auth/start', { body: { email } });
+    const ok = await call('/api/auth/verify', {
+      body: { email, code: first.data.devCode, totp },
+      env: withTotp,
+    });
+    expect(ok.status).toBe(200);
+    const second = await call('/api/auth/start', { body: { email } });
+    const replay = await call('/api/auth/verify', {
+      body: { email, code: second.data.devCode, totp },
+      env: withTotp,
+    });
+    expect(replay.status).toBe(401);
+  });
+
+  it('refuses control characters in names', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const res = await call('/api/me', {
+      cookie,
+      body: { business_name: 'Shop\r\nBcc: x@y.z' },
+    });
+    expect(res.status).toBe(400);
+  });
 });

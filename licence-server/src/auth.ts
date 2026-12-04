@@ -14,7 +14,14 @@ import {
   sameText,
   sha256,
 } from './crypto';
-import { audit, ensureUser, getReseller, rateLimit, User } from './db';
+import {
+  audit,
+  checkLimit,
+  ensureUser,
+  getReseller,
+  rateLimit,
+  User,
+} from './db';
 import { sendMail, mails } from './email';
 import { adminEmails, Env, isDev } from './env';
 import { email as readEmail, HttpError, json, readJson, text } from './http';
@@ -24,6 +31,7 @@ const CODE_ATTEMPTS = 5;
 const SESSION_TTL = 30 * 86_400_000;
 const ADMIN_SESSION_TTL = 12 * 3_600_000;
 const REF_COOKIE = 'ledra_ref';
+const MAX_FAILS_PER_HOUR = 10;
 
 export interface Session {
   user: User;
@@ -97,6 +105,10 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
   });
   const now = Date.now();
   await rateLimit(env.DB, `verify-ip:${clientIp(request)}`, 60, 3600, now);
+  // Wrong guesses count per email across codes, so asking for new codes
+  // doesn't give an attacker more tries.
+  const failKey = `verify-fail:${email}`;
+  await checkLimit(env.DB, failKey, MAX_FAILS_PER_HOUR, 3600, now);
 
   // Use up one attempt atomically before checking, so parallel guesses
   // cannot get more than CODE_ATTEMPTS tries at a code.
@@ -113,10 +125,19 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
     'That code is wrong or has expired. Ask for a new one.'
   );
   if (!row || !sameText(row.code_hash, await codeHash(env, email, code))) {
+    await rateLimit(env.DB, failKey, 1e9, 3600, now);
     throw wrong;
   }
 
   const isAdmin = adminEmails(env).includes(email);
+  if (isAdmin && !env.ADMIN_TOTP_SECRET && !isDev(env, url)) {
+    // Fail closed: the admin console never runs on an email code alone.
+    await audit(env.DB, email, 'admin.no_totp_configured');
+    throw new HttpError(
+      403,
+      'Admin sign-in needs ADMIN_TOTP_SECRET to be set on the server.'
+    );
+  }
   if (isAdmin && env.ADMIN_TOTP_SECRET) {
     const totp = typeof body.totp === 'string' ? body.totp.trim() : '';
     if (!totp) {
@@ -130,8 +151,21 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
         needTotp: true,
       });
     }
-    if (!(await checkTotp(env.ADMIN_TOTP_SECRET, totp, now))) {
+    const step = await checkTotp(env.ADMIN_TOTP_SECRET, totp, now);
+    // Each authenticator code works once: it must be newer than the last.
+    const used =
+      step < 0
+        ? null
+        : await env.DB.prepare(
+            `INSERT INTO counters (name, value) VALUES (?1, ?2)
+       ON CONFLICT (name) DO UPDATE SET value = ?2 WHERE value < ?2
+       RETURNING value`
+          )
+            .bind(`totp:${email}`, step)
+            .first<{ value: number }>();
+    if (!used) {
       await audit(env.DB, email, 'admin.totp_failed');
+      await rateLimit(env.DB, failKey, 1e9, 3600, now);
       throw new HttpError(401, 'The authenticator code is wrong.', {
         needTotp: true,
       });

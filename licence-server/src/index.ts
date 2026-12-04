@@ -28,7 +28,7 @@ import {
   startSignIn,
   verifySignIn,
 } from './auth';
-import { audit, Order } from './db';
+import { audit, Order, rateLimit } from './db';
 import { Env, isDev } from './env';
 import { checkSameOrigin, HttpError, json } from './http';
 import { createOrder, fulfil, publicOrder } from './orders';
@@ -127,6 +127,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
     // The customer's browser returns here after paying: ask the provider
     // too, in case the webhook is late.
     const session = await requireSession(request, env, url);
+    await rateLimit(env.DB, `poll:${session.user.id}`, 120, 3600);
     let order = await env.DB.prepare(
       'SELECT * FROM orders WHERE id = ? AND user_id = ?'
     )

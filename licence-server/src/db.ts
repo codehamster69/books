@@ -58,6 +58,8 @@ export interface Order {
   payment_ref: string;
   claim: string | null;
   invoice_no: string | null;
+  seller_json: string;
+  gst_rate: number | null;
   paid_at: number | null;
   created_at: number;
 }
@@ -127,6 +129,26 @@ export async function rateLimit(
     .bind(key, now, cutoff)
     .first<{ count: number }>();
   if ((row?.count ?? 0) > max) {
+    throw new HttpError(
+      429,
+      'Too many attempts. Please wait a few minutes and try again.'
+    );
+  }
+}
+
+/** Throws 429 if `key` has already been used `max` times in the window. */
+export async function checkLimit(
+  db: D1Database,
+  key: string,
+  max: number,
+  windowSec: number,
+  now = Date.now()
+) {
+  const row = await db
+    .prepare('SELECT count FROM rate_limits WHERE key = ? AND window_start > ?')
+    .bind(key, now - windowSec * 1000)
+    .first<{ count: number }>();
+  if ((row?.count ?? 0) >= max) {
     throw new HttpError(
       429,
       'Too many attempts. Please wait a few minutes and try again.'

@@ -4,7 +4,7 @@
  */
 import type { Session } from './auth';
 import { randomId } from './crypto';
-import { audit, ensureUser, getReseller, Licence } from './db';
+import { Licence, audit, ensureUser, getReseller, rateLimit } from './db';
 import { mails, sendMail } from './email';
 import type { Env } from './env';
 import {
@@ -20,6 +20,7 @@ import { insertLicenceIf, makeLicence, publicLicence } from './licences';
 import { indiaDate, term } from './pricing';
 
 export async function apply(request: Request, env: Env, session: Session) {
+  await rateLimit(env.DB, `apply:${session.user.id}`, 5, 86_400);
   const body = await readJson(request);
   const company = text(body, 'company', {
     min: 2,
@@ -79,11 +80,27 @@ export async function updatePayout(
     max: 300,
     label: 'Payout details',
   });
+  await rateLimit(env.DB, `payout:${session.user.id}`, 5, 86_400);
+  const before = await getReseller(env.DB, session.user.id);
+  if (!before) {
+    throw new HttpError(404, 'Apply to the partner programme first.');
+  }
   await env.DB.prepare(
     'UPDATE resellers SET payout_details = ? WHERE user_id = ?'
   )
     .bind(payout, session.user.id)
     .run();
+  // A trail, so a payout to changed details can always be traced.
+  await audit(
+    env.DB,
+    session.user.email,
+    'reseller.payout_changed',
+    session.user.id,
+    {
+      from: before.payout_details,
+      to: payout,
+    }
+  );
   return json({ ok: true });
 }
 
@@ -130,7 +147,17 @@ export async function dashboard(env: Env, session: Session) {
         r.status === 'approved' ? `${env.SITE_URL}/r/${r.code}` : null,
     },
     credits: credits.results,
-    customers: (customers.results as unknown as Licence[]).map(publicLicence),
+    // Keys are shown only for licences the partner gave out themselves;
+    // customers who bought through the referral link keep theirs private.
+    customers:
+      r.status === 'approved'
+        ? (customers.results as unknown as Licence[]).map((l) => {
+            const view = publicLicence(l);
+            return l.source === 'reseller'
+              ? view
+              : { ...view, key: null, revoke_reason: '' };
+          })
+        : [],
     commissions: commissions.results,
     totals: totals.results,
   });

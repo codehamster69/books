@@ -46,10 +46,16 @@ export function toLogin(): never {
 
 /** Only same-site paths are followed after sign-in. */
 export function safeNext(value: string | null, fallback = '/account'): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) {
+  if (!value) return fallback;
+  try {
+    // Resolve the way the browser will (it strips tabs and newlines), then
+    // insist on our own origin.
+    const url = new URL(value, location.origin);
+    if (url.origin !== location.origin) return fallback;
+    return url.pathname + url.search + url.hash;
+  } catch {
     return fallback;
   }
-  return value;
 }
 
 type Child = Node | string | number | null | undefined | false | Child[];

@@ -43,6 +43,7 @@ export interface LicenceManagerOptions {
   checkIn?: (info: {
     keyHash: string;
     machineId: string;
+    nonce: string;
   }) => Promise<string | undefined>;
 }
 
@@ -144,14 +145,21 @@ export class LicenceManager {
     ) {
       return;
     }
+    // A fresh random value the server must sign back: an old recorded
+    // answer can't be replayed to undo a withdrawal.
+    const nonce = crypto.randomUUID();
     let token: string | undefined;
     try {
-      token = await checkIn({ keyHash: await hashKey(key), machineId });
+      token = await checkIn({ keyHash: await hashKey(key), machineId, nonce });
     } catch {
       return;
     }
     const answer = token
-      ? await verifyCheckin(token, licence.id, machineId, this.#publicKey)
+      ? await verifyCheckin(
+          token,
+          { id: licence.id, machine: machineId, nonce },
+          this.#publicKey
+        )
       : null;
     if (!answer) {
       return;

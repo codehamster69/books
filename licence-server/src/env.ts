@@ -38,6 +38,8 @@ export interface Env {
   SELLER: string;
   /** Up to 3 letters at the start of invoice numbers, e.g. "LED". */
   INVOICE_PREFIX: string;
+  /** "1" lets a sandbox payment provider issue keys (testing only). */
+  ALLOW_SANDBOX?: string;
   /** "1" only on a developer's machine: shows sign-in codes on screen. */
   DEV_MODE?: string;
 }

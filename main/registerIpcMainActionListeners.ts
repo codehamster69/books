@@ -60,7 +60,11 @@ async function fetchTrialToken(machineId: string) {
   }
 }
 
-async function checkInLicence(info: { keyHash: string; machineId: string }) {
+async function checkInLicence(info: {
+  keyHash: string;
+  machineId: string;
+  nonce: string;
+}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -70,6 +74,7 @@ async function checkInLicence(info: { keyHash: string; machineId: string }) {
       body: JSON.stringify({
         key_hash: info.keyHash,
         machine: info.machineId,
+        nonce: info.nonce,
         name: os.hostname().slice(0, 80),
         version: app.getVersion(),
       }),

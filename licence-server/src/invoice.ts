@@ -1,15 +1,25 @@
 /** Printable GST tax invoice for a paid order. */
 import type { Order } from './db';
 import { escapeHtml as e } from './http';
-import { amountInWords, gstRate, rupees, seller, STATES } from './pricing';
+import {
+  amountInWords,
+  gstRate,
+  rupees,
+  Seller,
+  seller,
+  STATES,
+} from './pricing';
 import type { Env } from './env';
 
 /** SAC for licensing the right to use computer software. */
 const SAC = '997331';
 
 export function invoiceHtml(env: Env, o: Order): string {
-  const s = seller(env);
-  const rate = gstRate(env);
+  // What was true when the order was placed (older orders: current settings).
+  const s: Seller = o.seller_json
+    ? (JSON.parse(o.seller_json) as Seller)
+    : seller(env);
+  const rate = o.gst_rate ?? gstRate(env);
   const intra = o.igst === 0 && o.cgst + o.sgst > 0;
   const date = new Date((o.paid_at ?? o.created_at) + 5.5 * 3_600_000)
     .toISOString()

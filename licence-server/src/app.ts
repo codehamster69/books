@@ -65,6 +65,10 @@ export async function checkin(request: Request, env: Env) {
   if (typeof machine !== 'string' || !MACHINE.test(machine)) {
     return new Response('bad machine id', { status: 400 });
   }
+  const nonce = b.nonce;
+  if (typeof nonce !== 'string' || !MACHINE.test(nonce)) {
+    return new Response('bad nonce', { status: 400 });
+  }
   const name = typeof b.name === 'string' ? b.name.slice(0, 80) : '';
   const version = typeof b.version === 'string' ? b.version.slice(0, 20) : '';
   await rateLimit(env.DB, `checkin:${ip(request)}`, 120, 3600);
@@ -92,6 +96,7 @@ export async function checkin(request: Request, env: Env) {
       v: 1,
       id: licence.id,
       machine,
+      nonce,
       revoked: !!licence.revoked_at,
       at: new Date(now).toISOString(),
     },

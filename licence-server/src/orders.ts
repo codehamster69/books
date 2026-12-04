@@ -6,9 +6,9 @@
  */
 import type { Session } from './auth';
 import { randomId, randomToken } from './crypto';
-import { audit, getReseller, Licence, Order } from './db';
+import { audit, getReseller, Licence, Order, rateLimit } from './db';
 import { mails, sendMail } from './email';
-import { Env } from './env';
+import { Env, isDev } from './env';
 import { GSTIN, HttpError, int, PHONE, readJson, text } from './http';
 import { insertLicenceIf, makeLicence, NewLicence } from './licences';
 import {
@@ -35,6 +35,27 @@ export async function createOrder(
   session: Session,
   provider: PaymentProvider
 ) {
+  const live = !isDev(env, url);
+  const s = seller(env);
+  if (live) {
+    // Fail closed: never take money that can't be invoiced properly, and
+    // never issue real keys for test-mode payments by accident.
+    if (!s.name || !s.gstin || !STATES[s.state_code]) {
+      throw new Error(
+        'SELLER (name, GSTIN, state code) must be set before taking orders.'
+      );
+    }
+    if (
+      provider.name === 'cashfree' &&
+      env.CASHFREE_ENV !== 'production' &&
+      env.ALLOW_SANDBOX !== '1'
+    ) {
+      throw new Error(
+        'CASHFREE_ENV is not "production" (set ALLOW_SANDBOX=1 to test).'
+      );
+    }
+  }
+  await rateLimit(env.DB, `order:${session.user.id}`, 20, 3600);
   const body = await readJson(request);
   const kind = body.kind;
   if (kind !== 'licence' && kind !== 'renewal' && kind !== 'credits') {
@@ -120,15 +141,8 @@ export async function createOrder(
     }
   }
 
-  const s = seller(env);
-  const q = quote(
-    plan,
-    quantity,
-    discount,
-    gstRate(env),
-    s.state_code,
-    state_code
-  );
+  const rate = gstRate(env);
+  const q = quote(plan, quantity, discount, rate, s.state_code, state_code);
   const id = randomId('LD', 18);
   const now = Date.now();
 
@@ -136,8 +150,8 @@ export async function createOrder(
     env.DB.prepare(
       `INSERT INTO orders (id, user_id, kind, plan_id, plan_name, months, quantity, unit_price, taxable,
          cgst, sgst, igst, total, renew_licence_id, referrer_id, email, business_name, gstin, state_code,
-         phone, address, provider, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         phone, address, provider, seller_json, gst_rate, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       id,
       user.id,
@@ -161,6 +175,8 @@ export async function createOrder(
       phone,
       address,
       provider.name,
+      JSON.stringify(s),
+      rate,
       now
     ),
     // Remember the details for next time.

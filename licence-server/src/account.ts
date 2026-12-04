@@ -69,17 +69,15 @@ export async function myLicences(env: Env, session: Session) {
   )
     .bind(session.user.id)
     .all<Licence>();
-  const ids = results.map((l) => l.id);
-  const devices = ids.length
+  const devices = results.length
     ? (
         await env.DB.prepare(
           `SELECT licence_id, machine, name, app_version, first_seen, last_seen FROM devices
-           WHERE hidden_at IS NULL AND licence_id IN (${ids
-             .map(() => '?')
-             .join(',')})
-           ORDER BY last_seen DESC`
+           WHERE hidden_at IS NULL
+             AND licence_id IN (SELECT id FROM licences WHERE owner_id = ?)
+           ORDER BY last_seen DESC LIMIT 1000`
         )
-          .bind(...ids)
+          .bind(session.user.id)
           .all<{ licence_id: string }>()
       ).results
     : [];

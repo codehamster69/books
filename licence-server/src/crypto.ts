@@ -119,21 +119,26 @@ export async function totpAt(secret: string, step: number): Promise<string> {
   return String(bin % 1_000_000).padStart(6, '0');
 }
 
-/** Accepts the current code and one step either side (clock drift). */
+/**
+ * Accepts the current code and one step either side (clock drift).
+ * Returns the matching time step, or -1.
+ */
 export async function checkTotp(
   secret: string,
   code: string,
   nowMs: number
-): Promise<boolean> {
+): Promise<number> {
   if (!/^\d{6}$/.test(code)) {
-    return false;
+    return -1;
   }
   const step = Math.floor(nowMs / 30_000);
-  let ok = false;
+  let found = -1;
   for (const s of [step - 1, step, step + 1]) {
-    ok = sameText(await totpAt(secret, s), code) || ok;
+    if (sameText(await totpAt(secret, s), code)) {
+      found = s;
+    }
   }
-  return ok;
+  return found;
 }
 
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {

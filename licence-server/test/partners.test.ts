@@ -78,6 +78,8 @@ describe('partners', () => {
     expect(dash.commissions[0].amount).toBe(59990); // 10% of Rs 5,999
     expect(dash.commissions[0].status).toBe('pending');
     expect(dash.customers).toHaveLength(1);
+    // A referred customer's key stays private to the customer.
+    expect(dash.customers[0].key).toBeNull();
 
     // Admin pays it out.
     const list = await call('/api/admin/commissions', { cookie: p.admin });

@@ -34,16 +34,18 @@ describe('desktop app endpoints', () => {
     const key_hash = await hashKey(licence.key);
 
     const res = await call('/api/app/checkin', {
-      body: { key_hash, machine, name: "Rohan's laptop", version: '1.0.0' },
+      body: {
+        key_hash,
+        machine,
+        nonce: 'n-first-0123456789',
+        name: "Rohan's laptop",
+        version: '1.0.0',
+      },
       origin: null,
     });
     expect(res.data.known).toBe(true);
-    const ok = await verifyCheckin(
-      res.data.token,
-      licence.id,
-      machine,
-      await publicKey()
-    );
+    const n1 = { id: licence.id, machine, nonce: 'n-first-0123456789' };
+    const ok = await verifyCheckin(res.data.token, n1, await publicKey());
     expect(ok?.revoked).toBe(false);
 
     let mine = (await call('/api/me/licences', { cookie })).data.licences[0];
@@ -77,15 +79,11 @@ describe('desktop app endpoints', () => {
     });
     expect(revoked.status).toBe(200);
     const after = await call('/api/app/checkin', {
-      body: { key_hash, machine },
+      body: { key_hash, machine, nonce: 'n-second-0123456789' },
       origin: null,
     });
-    const record = await verifyCheckin(
-      after.data.token,
-      licence.id,
-      machine,
-      await publicKey()
-    );
+    const n2 = { id: licence.id, machine, nonce: 'n-second-0123456789' };
+    const record = await verifyCheckin(after.data.token, n2, await publicKey());
     expect(record?.revoked).toBe(true);
     expect((await call('/api/revoked')).data.revoked).toContain(licence.id);
     // The withdrawn key is no longer shown to the customer.
@@ -96,16 +94,19 @@ describe('desktop app endpoints', () => {
     expect(
       await verifyCheckin(
         after.data.token,
-        'LOTHER',
-        machine,
+        { ...n2, id: 'LOTHER' },
         await publicKey()
       )
+    ).toBeNull();
+    // An old answer (other nonce) cannot be replayed.
+    expect(
+      await verifyCheckin(res.data.token, n2, await publicKey())
     ).toBeNull();
   });
 
   it('ignores keys it does not know', async () => {
     const res = await call('/api/app/checkin', {
-      body: { key_hash: 'a'.repeat(64), machine },
+      body: { key_hash: 'a'.repeat(64), machine, nonce: 'n-0123456789abcdef' },
       origin: null,
     });
     expect(res.data).toEqual({ known: false });
