@@ -208,8 +208,8 @@ export abstract class Invoice extends Transactional {
    * The tax template a line should use given this invoice's place of supply.
    * Regional models override this (India switches CGST + SGST and IGST).
    */
-  async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
-    return tax;
+  getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
+    return Promise.resolve(tax);
   }
 
   get isReturn(): boolean {
