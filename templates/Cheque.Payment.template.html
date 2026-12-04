@@ -1,0 +1,122 @@
+<main
+  class="bg-white"
+  :style="{
+    position: 'relative',
+    width: '203.2mm',
+    height: '93.2mm',
+    fontFamily: print.font,
+    color: '#000',
+    overflow: 'hidden',
+  }"
+>
+  <div
+    :style="{
+      position: 'absolute',
+      left: doc.cheque.offsetX + 'mm',
+      top: doc.cheque.offsetY + 'mm',
+      width: '203.2mm',
+      height: '93.2mm',
+    }"
+  >
+    <!-- A/C Payee crossing -->
+    <div
+      v-if="doc.cheque.acPayee"
+      :style="{
+        position: 'absolute',
+        left: '6mm',
+        top: '5mm',
+        transform: 'rotate(-30deg)',
+        borderTop: '0.4mm solid #000',
+        borderBottom: '0.4mm solid #000',
+        padding: '0.5mm 3mm',
+        fontSize: '9pt',
+        fontWeight: '600',
+        letterSpacing: '0.5mm',
+      }"
+    >
+      A/C PAYEE
+    </div>
+
+    <!-- Date: DDMMYYYY boxes -->
+    <div
+      :style="{
+        position: 'absolute',
+        left: '155mm',
+        top: '7mm',
+        display: 'flex',
+      }"
+    >
+      <span
+        v-for="(digit, i) in doc.cheque.dateDigits"
+        :key="i"
+        :style="{
+          width: '5mm',
+          textAlign: 'center',
+          fontSize: '12pt',
+          fontFamily: 'monospace',
+        }"
+        >{{ digit }}</span
+      >
+    </div>
+
+    <!-- Payee -->
+    <div
+      :style="{
+        position: 'absolute',
+        left: '22mm',
+        top: '18mm',
+        width: '140mm',
+        fontSize: '12pt',
+        fontWeight: '600',
+        whiteSpace: 'nowrap',
+        overflow: 'hidden',
+      }"
+    >
+      {{ doc.cheque.payee }}
+    </div>
+
+    <!-- Amount in words: first line starts after "Rupees" on the leaf -->
+    <div
+      :style="{
+        position: 'absolute',
+        left: '10mm',
+        top: '26.5mm',
+        width: '140mm',
+        textIndent: '22mm',
+        lineHeight: '8mm',
+        fontSize: '11pt',
+      }"
+    >
+      {{ doc.cheque.words }}
+    </div>
+
+    <!-- Amount in figures -->
+    <div
+      :style="{
+        position: 'absolute',
+        left: '160mm',
+        top: '34mm',
+        width: '38mm',
+        fontSize: '13pt',
+        fontWeight: '600',
+        fontFamily: 'monospace',
+      }"
+    >
+      {{ doc.cheque.figures }}
+    </div>
+
+    <!-- Signatory -->
+    <div
+      :style="{
+        position: 'absolute',
+        left: '140mm',
+        top: '62mm',
+        width: '58mm',
+        textAlign: 'center',
+        fontSize: '9pt',
+      }"
+    >
+      {{ t`For` }} {{ print.companyName }}
+    </div>
+  </div>
+</main>

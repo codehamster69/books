@@ -15,6 +15,8 @@ import {
   PendingPurchaseOrders,
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
+import { OverdueBills } from './OverdueBills/OverdueBills';
+import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
@@ -32,10 +34,12 @@ export const reports = {
   TrialBalance,
   OutstandingReceivables,
   OutstandingPayables,
+  OverdueBills,
   PartyStatement,
   SalesRegister,
   PurchaseRegister,
   BankReconciliation,
+  PostDatedCheques,
   GSTR1,
   GSTR2,
   GSTR3B,

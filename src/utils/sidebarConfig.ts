@@ -240,6 +240,16 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
         label: t`Party Statement`,
         name: 'party-statement',
         route: '/report/PartyStatement',
