@@ -60,7 +60,7 @@ export interface TallyImportResult {
 }
 
 // [India chart group, default account type for its Tally descendants]
-const reservedGroups = new Map<string, [string, AccountType?]>([
+export const reservedGroups = new Map<string, [string, AccountType?]>([
   ['Capital Account', ['Capital Account', 'Equity']],
   ['Reserves & Surplus', ['Reserves and Surplus', 'Equity']],
   ['Loans (Liability)', ['Loans (Liabilities)']],

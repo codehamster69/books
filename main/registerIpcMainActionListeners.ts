@@ -38,7 +38,19 @@ import {
 } from './helpers';
 import { saveHtmlAsPdf } from './saveHtmlAsPdf';
 import { initScheduler } from './initSheduler';
+import { LanManager } from './lan';
+import { isLanPath } from '../backend/lan/protocol';
 import { LicenceManager } from './licence';
+import {
+  EmailAttachment,
+  EmailMessage,
+  getSmtpSettings,
+  saveSharePdf,
+  saveSmtpSettings,
+  sendEmail,
+  SmtpSettings,
+  testSmtp,
+} from './email';
 import {
   LICENCE_PUBLIC_KEY,
   LICENCE_SERVER_URL,
@@ -90,6 +102,58 @@ export default function registerIpcMainActionListeners(main: Main) {
   let licence: LicenceManager | undefined;
   void licenceReady.then((manager) => (licence = manager));
   databaseManager.licenceWriteDenial = () => licence?.writeDenial() ?? null;
+
+  ipcMain.handle(IPC_ACTIONS.GET_SMTP_SETTINGS, () => getSmtpSettings());
+  ipcMain.handle(
+    IPC_ACTIONS.SAVE_SMTP_SETTINGS,
+    (_, settings: SmtpSettings, password?: string) =>
+      saveSmtpSettings(settings, password)
+  );
+  ipcMain.handle(IPC_ACTIONS.TEST_SMTP, async () => await testSmtp());
+  ipcMain.handle(
+    IPC_ACTIONS.SEND_EMAIL,
+    async (_, message: EmailMessage) => await sendEmail(message, app)
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.SAVE_SHARE_PDF,
+    async (_, attachment: EmailAttachment) =>
+      await saveSharePdf(attachment, app, PRODUCT_NAME)
+  );
+
+  const lan = new LanManager(main, () => licence?.writeDenial() ?? null);
+  app.on('before-quit', () => {
+    void lan.shutdown();
+  });
+  const lanAction =
+    <A extends unknown[]>(action: (...args: A) => Promise<unknown>) =>
+    async (_: unknown, ...args: A) =>
+      await getErrorHandledReponse(async () => await action(...args));
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_STATUS,
+    lanAction(() => lan.status())
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_START_SHARING,
+    lanAction((port?: number) => lan.startSharing(port))
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_STOP_SHARING,
+    lanAction(() => lan.stopSharing())
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_NEW_CODE,
+    lanAction(() => lan.newCode())
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_ADD_CONNECTION,
+    lanAction((host: string, port: number, code: string) =>
+      lan.addConnection(host, port, code)
+    )
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.LAN_REMOVE_CONNECTION,
+    lanAction((dbPath: string) => Promise.resolve(lan.removeConnection(dbPath)))
+  );
 
   const unenforced = { state: 'unenforced', writable: true } as const;
   ipcMain.handle(IPC_ACTIONS.GET_LICENCE_STATUS, async () => {
@@ -175,6 +239,9 @@ export default function registerIpcMainActionListeners(main: Main) {
   });
 
   ipcMain.handle(IPC_ACTIONS.CHECK_DB_ACCESS, async (_, filePath: string) => {
+    if (isLanPath(filePath)) {
+      return lan.hasConnection(filePath);
+    }
     try {
       await fs.access(filePath, constants.W_OK | constants.R_OK);
     } catch {
@@ -445,8 +512,8 @@ export default function registerIpcMainActionListeners(main: Main) {
   });
 
   ipcMain.handle(IPC_ACTIONS.GET_DB_LIST, async () => {
-    const files = await setAndGetCleanedConfigFiles();
-    return await getConfigFilesWithModified(files);
+    const files = await setAndGetCleanedConfigFiles(lan);
+    return await getConfigFilesWithModified(files, lan);
   });
 
   ipcMain.handle(IPC_ACTIONS.GET_ENV, async () => {
@@ -482,7 +549,14 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_CREATE,
     async (_, dbPath: string, countryCode: string) => {
       return await getErrorHandledReponse(async () => {
-        return await databaseManager.createNewDatabase(dbPath, countryCode);
+        await lan.leaveRemote();
+        await lan.onLocalCompanyClosing();
+        const code = await databaseManager.createNewDatabase(
+          dbPath,
+          countryCode
+        );
+        await lan.onLocalCompanyOpened();
+        return code;
       });
     }
   );
@@ -491,7 +565,16 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_CONNECT,
     async (_, dbPath: string, countryCode?: string) => {
       return await getErrorHandledReponse(async () => {
-        return await databaseManager.connectToDatabase(dbPath, countryCode);
+        if (isLanPath(dbPath)) {
+          return await lan.connectRemote(dbPath);
+        }
+        await lan.leaveRemote();
+        const code = await databaseManager.connectToDatabase(
+          dbPath,
+          countryCode
+        );
+        await lan.onLocalCompanyOpened();
+        return code;
       });
     }
   );
@@ -499,7 +582,13 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.DB_CALL,
     async (_, method: DatabaseMethod, ...args: unknown[]) => {
+      if (lan.isRemote) {
+        return await lan.forward('call', method, args);
+      }
       return await getErrorHandledReponse(async () => {
+        if (method === 'close') {
+          await lan.onLocalCompanyClosing();
+        }
         return await databaseManager.call(method, ...args);
       });
     }
@@ -508,8 +597,16 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.DB_BESPOKE,
     async (_, method: string, ...args: unknown[]) => {
+      if (lan.isRemote && method !== 'runTallyImport') {
+        return await lan.forward('bespoke', method, args);
+      }
       return await getErrorHandledReponse(async () => {
         if (method === 'runTallyImport') {
+          if (lan.isRemote) {
+            throw new Error(
+              'Import from Tally on the computer that shares this company.'
+            );
+          }
           const [dbPath, masters, vouchers, options] = args as [
             string,
             Parameters<typeof runTallyImport>[1],
@@ -530,6 +627,9 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.DB_AUTH,
     async (_, method: string, ...args: unknown[]) => {
+      if (lan.isRemote) {
+        return await lan.forward('auth', method, args);
+      }
       return await getErrorHandledReponse(async () => {
         return await databaseManager.callAuth(method, ...args);
       });
@@ -537,6 +637,9 @@ export default function registerIpcMainActionListeners(main: Main) {
   );
 
   ipcMain.handle(IPC_ACTIONS.DB_SCHEMA, async () => {
+    if (lan.isRemote) {
+      return await lan.forward('schema', undefined, []);
+    }
     return await getErrorHandledReponse(() => {
       return databaseManager.getSchemaMap();
     });

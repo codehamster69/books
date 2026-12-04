@@ -1,0 +1,41 @@
+{
+  "name": "BillOfMaterials",
+  "label": "Bill of Materials",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "BOM Name",
+      "fieldtype": "Data",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "item",
+      "label": "Finished Item",
+      "fieldtype": "Link",
+      "target": "Item",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Makes Quantity",
+      "fieldtype": "Float",
+      "default": 1,
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "items",
+      "label": "Raw Materials",
+      "fieldtype": "Table",
+      "target": "BillOfMaterialsItem",
+      "required": true,
+      "edit": true,
+      "section": "Raw Materials"
+    }
+  ],
+  "quickEditFields": ["item", "quantity"],
+  "keywordFields": ["name", "item"]
+}

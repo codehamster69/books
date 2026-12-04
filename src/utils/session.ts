@@ -1,4 +1,4 @@
-import type { Role, UserSession } from 'backend/database/users';
+import type { CustomRole, Role, UserSession } from 'backend/database/users';
 import { reactive } from 'vue';
 
 /** Same list as backend/database/users.ts, which the renderer cannot import. */
@@ -50,6 +50,22 @@ const allowed: Record<SessionAction, Role[]> = {
   reports: ['Admin', 'Accountant', 'Viewer'],
 };
 
+/** Mirrors customRoleDoctypes in backend/database/users.ts. */
+export const customRoleDoctypes = [
+  'SalesInvoice',
+  'PurchaseInvoice',
+  'Payment',
+  'JournalEntry',
+  'SalesQuote',
+  'SalesOrder',
+  'PurchaseOrder',
+  'Shipment',
+  'PurchaseReceipt',
+  'StockMovement',
+  'Party',
+  'Item',
+];
+
 /** Mirrors dataEntryVouchers in backend/database/users.ts. */
 const dataEntryVouchers = new Set([
   'SalesInvoice',
@@ -73,6 +89,10 @@ export function can(action: SessionAction, schemaName?: string): boolean {
   }
 
   const role = session.user?.role;
+  const custom = session.user?.permissions;
+  if (role && custom) {
+    return canCustom(custom, action, schemaName);
+  }
   if (!role || !allowed[action].includes(role)) {
     return false;
   }
@@ -83,6 +103,32 @@ export function can(action: SessionAction, schemaName?: string): boolean {
     return dataEntryVouchers.has(schemaName);
   }
   return true;
+}
+
+/** Mirrors checkCustomWrite in backend/database/users.ts. */
+function canCustom(
+  role: CustomRole,
+  action: SessionAction,
+  schemaName?: string
+): boolean {
+  switch (action) {
+    case 'create':
+    case 'edit':
+    case 'delete':
+      return schemaName
+        ? role.doctypes.includes(schemaName) ||
+            (schemaName === 'Address' && role.doctypes.includes('Party'))
+        : role.doctypes.length > 0;
+    case 'setup':
+      return role.doctypes.length > 0;
+    case 'submit':
+    case 'cancel':
+      return role.canSubmit;
+    case 'reports':
+      return role.reports;
+    default:
+      return false;
+  }
 }
 
 /** The backend's own message, without IPC or error-class prefixes. */

@@ -40,7 +40,7 @@ function getTdsSidebar(): SidebarRoot[] {
 
   return [
     {
-      label: t`TDS`,
+      label: t`TDS / TCS`,
       name: 'tds',
       icon: 'percentage',
       route: '/report/TdsDeductions',
@@ -60,6 +60,22 @@ function getTdsSidebar(): SidebarRoot[] {
           label: t`TDS Return (Form 140)`,
           name: 'tds-return',
           route: '/tds-return',
+        },
+        {
+          label: t`TCS Collections`,
+          name: 'tcs-collections',
+          route: '/report/TcsCollections',
+        },
+        {
+          label: t`TCS Challans`,
+          name: 'tcs-challans',
+          route: '/list/TcsChallan',
+          schemaName: 'TcsChallan',
+        },
+        {
+          label: t`TCS Return (Form 143)`,
+          name: 'tcs-return',
+          route: '/tcs-return',
         },
       ],
     },
@@ -95,9 +111,25 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GSTR3B',
         },
         {
+          label: t`GSTR-9 Annual`,
+          name: 'gstr9',
+          route: '/report/GSTR9',
+        },
+        {
+          label: t`CMP-08`,
+          name: 'cmp08',
+          route: '/report/CMP08',
+          hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
           label: t`GST Check`,
           name: 'gst-check',
           route: '/report/GstCheck',
+        },
+        {
+          label: t`ITC-04 Job Work`,
+          name: 'itc-04',
+          route: '/report/ITC04',
         },
         {
           label: t`E-invoice & E-way Bill`,
@@ -133,6 +165,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'stock-movement',
           route: '/list/StockMovement',
           schemaName: 'StockMovement',
+        },
+        {
+          label: t`Bill of Materials`,
+          name: 'bill-of-materials',
+          route: '/list/BillOfMaterials',
+          schemaName: 'BillOfMaterials',
         },
         {
           label: t`Shipment`,
@@ -230,6 +268,33 @@ function getReportSidebar() {
         route: '/report/TrialBalance',
       },
       {
+        label: t`Cash Flow`,
+        name: 'cash-flow',
+        route: '/report/CashFlow',
+      },
+      {
+        label: t`Funds Flow`,
+        name: 'funds-flow',
+        route: '/report/FundsFlow',
+      },
+      {
+        label: t`Ratio Analysis`,
+        name: 'ratio-analysis',
+        route: '/report/RatioAnalysis',
+      },
+      {
+        label: t`Cost Centre Summary`,
+        name: 'cost-center-summary',
+        route: '/report/CostCenterSummary',
+        hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+      },
+      {
+        label: t`Budget vs Actual`,
+        name: 'budget-vs-actual',
+        route: '/report/BudgetVsActual',
+        hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',
@@ -238,6 +303,31 @@ function getReportSidebar() {
         label: t`Outstanding Payables`,
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
+      },
+      {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
+        label: t`Party Statement`,
+        name: 'party-statement',
+        route: '/report/PartyStatement',
+      },
+      {
+        label: t`Sales Register`,
+        name: 'sales-register',
+        route: '/report/SalesRegister',
+      },
+      {
+        label: t`Purchase Register`,
+        name: 'purchase-register',
+        route: '/report/PurchaseRegister',
       },
       {
         label: t`Pending Sales Orders`,
@@ -399,6 +489,11 @@ function getCompleteSidebar(): SidebarConfig {
           schemaName: 'JournalEntry',
         },
         {
+          label: t`Forex Revaluation`,
+          name: 'forex-revaluation',
+          route: '/forex-revaluation',
+        },
+        {
           label: t`Party`,
           name: 'party',
           route: '/list/Party',
@@ -440,6 +535,20 @@ function getCompleteSidebar(): SidebarConfig {
           route: '/chart-of-accounts',
         },
         {
+          label: t`Cost Centres`,
+          name: 'cost-centers',
+          route: '/list/CostCenter',
+          schemaName: 'CostCenter',
+          hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+        },
+        {
+          label: t`Budgets`,
+          name: 'budgets',
+          route: '/list/Budget',
+          schemaName: 'Budget',
+          hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+        },
+        {
           label: t`Tax Templates`,
           name: 'taxes',
           route: '/list/Tax',
@@ -455,6 +564,11 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Import from Tally`,
           name: 'import-from-tally',
           route: '/import-from-tally',
+        },
+        {
+          label: t`Export to Tally`,
+          name: 'export-to-tally',
+          route: '/export-to-tally',
         },
         {
           label: t`Import from Busy`,

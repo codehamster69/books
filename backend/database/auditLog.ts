@@ -9,6 +9,7 @@ import {
   DEFAULT_MONEY_SCALE,
 } from 'utils/exactMoney';
 import type { ExactDecimal } from 'utils/exactMoney';
+import { currentClient } from './requestContext';
 
 export type AuditAction =
   | 'insert'
@@ -40,11 +41,27 @@ const genesisHash = '0'.repeat(64);
 const anchorName = 'audit started';
 const batchSize = 1000;
 const osUser = getAuditUser();
-let auditUser = osUser;
+const auditUsers = new Map<string, string>();
 
-/** The signed-in Ledra user, or the OS user when the company has no users. */
+/**
+ * The signed-in Ledra user of the current client (this window, or a computer
+ * on the LAN), or the OS user when the company has no users.
+ */
 export function setAuditUser(username?: string): void {
-  auditUser = username || osUser;
+  if (username) {
+    auditUsers.set(currentClient(), username);
+  } else {
+    auditUsers.delete(currentClient());
+  }
+}
+
+/** Forget every client's user, as when the company is closed. */
+export function clearAuditUsers(): void {
+  auditUsers.clear();
+}
+
+function getCurrentAuditUser(): string {
+  return auditUsers.get(currentClient()) ?? osUser;
 }
 const actions = new Set<AuditAction>([
   'insert',
@@ -110,7 +127,7 @@ async function writeAuditRow(
     name: String(seq),
     seq,
     timestamp: new Date().toISOString(),
-    user: auditUser,
+    user: getCurrentAuditUser(),
     schemaName,
     docName,
     action,

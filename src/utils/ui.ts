@@ -2,6 +2,7 @@
  * Utils to do UI stuff such as opening dialogs, toasts, etc.
  * Basically anything that may directly or indirectly import a Vue file.
  */
+import { isLanPath } from 'utils/lanPath';
 import { can } from 'src/utils/session';
 import { t } from 'fyo';
 import { PRODUCT_NAME } from 'utils/brand';
@@ -1077,6 +1078,11 @@ export function showExportInFolder(message: string, filePath: string) {
 }
 
 export async function deleteDb(filePath: string) {
+  if (isLanPath(filePath)) {
+    // Only forget the connection; the books are on the other computer.
+    await ipc.lan.removeConnection(filePath);
+    return;
+  }
   const { error } = await ipc.deleteFile(filePath);
 
   if (error?.code === 'EBUSY') {

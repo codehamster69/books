@@ -40,10 +40,24 @@
       "section": "Default"
     },
     {
+      "fieldname": "dueDate",
+      "label": "Due Date",
+      "fieldtype": "Date",
+      "section": "Default"
+    },
+    {
       "fieldname": "priceList",
       "label": "Price List",
       "fieldtype": "Link",
       "target": "PriceList",
+      "section": "Default"
+    },
+    {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
       "section": "Default"
     },
     {
