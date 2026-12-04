@@ -1,0 +1,35 @@
+/* Map Starlight's variables onto the Ledra tokens. */
+:root {
+  --sl-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', Arial, sans-serif;
+  --sl-color-accent: var(--brand);
+  --sl-color-accent-high: var(--brand-strong);
+  --sl-color-accent-low: var(--bg-soft);
+  --sl-color-bg: var(--bg);
+  --sl-color-bg-nav: var(--bg);
+  --sl-color-bg-sidebar: var(--bg);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline-shade: var(--line);
+  --sl-color-text: var(--text);
+  --sl-color-white: var(--text);
+  --sl-color-gray-1: var(--text);
+  --sl-color-gray-2: var(--text);
+  --sl-color-gray-3: var(--muted);
+  --sl-color-gray-4: var(--muted);
+  --sl-color-gray-5: var(--line);
+  --sl-color-gray-6: var(--bg-soft);
+  --sl-color-black: var(--bg);
+}
+/* Border-first: no filled highlights in the sidebar */
+.sidebar-content a[aria-current='page'] {
+  background: transparent;
+  color: var(--brand);
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+.sl-markdown-content :not(a) > code { background: transparent; border: 1px solid var(--line); }
+.site-title { font-weight: 600; }
+.site-title img { border-radius: 6px; }
+.sl-markdown-content table { border: 1px solid var(--line); }
+.sl-markdown-content th { background: transparent; border-bottom: 1px solid var(--line-strong); }
+.sl-markdown-content td, .sl-markdown-content th { border: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

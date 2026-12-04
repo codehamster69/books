@@ -73,5 +73,8 @@ module.exports = {
     'postcss.config.js',
     'src/components/**/*.vue', // Incrementally fix these
     'electron-builder.ts',
+    // Own packages with their own tsconfig and CI job (.github/workflows/site.yml).
+    'website',
+    'licence-server',
   ],
 };

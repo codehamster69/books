@@ -1,0 +1,178 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Your account" description="Your Ledra licence keys, devices, invoices and details.">
+  <section class="wrap portal">
+    <h1>Your account</h1>
+    <p id="who" class="muted"></p>
+    <div id="order-status" aria-live="polite"></div>
+    <p id="out" aria-live="polite"></p>
+
+    <section class="block" aria-labelledby="h-lic">
+      <h2 id="h-lic">Licences</h2>
+      <div id="licences"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-inv">
+      <h2 id="h-inv">Invoices</h2>
+      <div id="invoices"><p class="muted">Loading…</p></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-det">
+      <h2 id="h-det">Your details</h2>
+      <form id="details" class="form" novalidate></form>
+      <p id="details-out" aria-live="polite"></p>
+    </section>
+
+    <section class="block" aria-labelledby="h-par">
+      <h2 id="h-par">Partner programme</h2>
+      <div id="partner"></div>
+    </section>
+
+    <section class="block">
+      <div class="row" id="more"></div>
+    </section>
+  </section>
+</Base>
+
+<script>
+  import { api, h, mount, notice, onSubmit, copy, rupees, date } from '../scripts/portal';
+  import { field, input, select, table, pill, licStatus, err, type Lic } from '../scripts/ui';
+
+  const out = document.getElementById('out')!;
+  const params = new URLSearchParams(location.search);
+
+  async function watchOrder(id: string) {
+    const box = document.getElementById('order-status')!;
+    notice(box, 'Confirming your payment…', 'info');
+    for (let i = 0; i < 10; i++) {
+      try {
+        const res = await api('/api/orders/' + encodeURIComponent(id));
+        if (res.order?.status === 'paid') {
+          notice(box, 'Payment received. Your key is below.', 'ok');
+          loadLicences();
+          loadInvoices();
+          return;
+        }
+        if (res.order?.status === 'cancelled') {
+          notice(box, 'This payment was cancelled. You have not been charged.', 'error');
+          return;
+        }
+      } catch (e) {
+        if (i === 9) break;
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    notice(box, `We haven't received the payment confirmation yet. If money was taken, it will appear here within a few minutes; write to support@ledra.in with the order id ${id}.`, 'info');
+  }
+
+  function deviceList(l: Lic, reload: () => void) {
+    const devs = l.devices ?? [];
+    if (!devs.length) return h('p', { class: 'muted' }, 'No computers have used this key yet.');
+    return h('div', {},
+      h('h4', {}, 'Computers using this key'),
+      h('ul', {}, devs.map((d) => h('li', {},
+        `${d.name || 'Unnamed computer'}, Ledra ${d.app_version || 'unknown'}, last seen ${date(d.last_seen) || 'never'} `,
+        h('button', { class: 'btn sm', type: 'button', 'aria-label': `Remove ${d.name || 'computer'} from list`, onclick: async (ev: Event) => {
+          const b = ev.currentTarget as HTMLButtonElement;
+          b.disabled = true;
+          try { await api('/api/me/devices/hide', { licence_id: l.id, machine: d.machine }); reload(); }
+          catch (e) { b.disabled = false; notice(out, err(e), 'error'); }
+        } }, 'Remove from list')))),
+      h('p', { class: 'hint muted' }, "Your key isn't tied to one computer. This list shows computers that used it recently; a removed computer reappears if it uses the key again."));
+  }
+
+  function licCard(l: Lic) {
+    const st = licStatus(l);
+    const canRenew = !l.revoked && l.key !== null && !l.renewed_by && !!l.expires_date;
+    const ta = h('textarea', { class: 'keybox', readonly: true, rows: 4, 'aria-label': `Licence key for ${l.business_name || 'business'}` }, l.key ?? '');
+    const cbtn = h('button', { class: 'btn sm', type: 'button', onclick: (ev: Event) => copy(l.key ?? '', ev.currentTarget as HTMLElement) }, 'Copy');
+    return h('article', { class: 'lic' },
+      h('h3', {}, l.business_name || 'Licence'),
+      h('div', { class: 'row' }, h('span', {}, l.plan_name || ''), pill(st.text, st.kind)),
+      l.revoked && l.revoke_reason ? h('p', { class: 'muted' }, `Reason: ${l.revoke_reason}`) : null,
+      l.key
+        ? [ta, h('div', { class: 'row' }, cbtn, canRenew ? h('a', { class: 'btn sm primary', href: `/buy?renew=${encodeURIComponent(l.id)}` }, 'Renew') : null),
+           h('p', { class: 'hint muted' }, 'How to use: open Ledra > Settings > Licence > paste.')]
+        : h('p', { class: 'muted' }, 'This key has been withdrawn. Write to support@ledra.in if you think this is a mistake.'),
+      l.key ? deviceList(l, loadLicences) : null);
+  }
+
+  async function loadLicences() {
+    const box = document.getElementById('licences')!;
+    try {
+      const res = await api('/api/me/licences');
+      const list: Lic[] = res.licences ?? [];
+      if (!list.length) {
+        mount(box, h('p', {}, 'No licences yet.'), h('div', { class: 'row' },
+          h('a', { class: 'btn primary', href: '/buy' }, 'Buy Ledra'),
+          h('a', { class: 'btn', href: '/download' }, 'Download Ledra')));
+        return;
+      }
+      mount(box, list.map(licCard));
+    } catch (e) { mount(box, h('p', { class: 'notice notice-error' }, err(e))); }
+  }
+
+  async function loadInvoices() {
+    const box = document.getElementById('invoices')!;
+    try {
+      const res = await api('/api/me/orders');
+      const rows = (res.orders ?? []).map((o: any) => [
+        date(o.paid_at || o.created_at),
+        o.invoice_no || '',
+        `${o.plan_name || ''}${o.quantity > 1 ? ` × ${o.quantity}` : ''}${o.business_name ? ', ' + o.business_name : ''}`,
+        rupees(o.total ?? 0),
+        h('a', { href: `/invoice/${encodeURIComponent(o.id)}`, target: '_blank', rel: 'noopener' }, 'View / print'),
+      ]);
+      mount(box, table(['Date', 'Invoice no.', 'Item', 'Total', ''], rows, 'No invoices yet. They appear here after payment.'));
+    } catch (e) { mount(box, h('p', { class: 'notice notice-error' }, err(e))); }
+  }
+
+  async function init() {
+    const [me, plans] = await Promise.all([api('/api/me'), api('/api/plans').catch(() => ({ states: {} }))]);
+    const u = me.user ?? {};
+    document.getElementById('who')!.textContent = u.email ? `Signed in as ${u.email}` : '';
+    const states: Record<string, string> = plans.states ?? {};
+
+    const dOut = document.getElementById('details-out')!;
+    const f = document.getElementById('details') as HTMLFormElement;
+    mount(f,
+      field('Name', input('name', { value: u.name ?? '', maxlength: 100, autocomplete: 'name' })),
+      field('Business name', input('business_name', { value: u.business_name ?? '', maxlength: 120, autocomplete: 'organization' })),
+      h('div', { class: 'form-row' },
+        field('Mobile number', input('phone', { type: 'tel', value: u.phone ?? '', maxlength: 10, inputmode: 'numeric', autocomplete: 'tel-national' })),
+        field('GSTIN', input('gstin', { value: u.gstin ?? '', maxlength: 15, autocomplete: 'off' }))),
+      field('State', select('state_code', [['', 'Select state'], ...Object.entries(states)], u.state_code ?? '')),
+      field('Address', h('textarea', { name: 'address', rows: 3, maxlength: 300 }, u.address ?? '')),
+      h('button', { class: 'btn primary', type: 'submit' }, 'Save details'));
+    onSubmit(f, dOut, async (d) => {
+      if (d.phone && !/^[6-9][0-9]{9}$/.test(d.phone)) throw new Error('Enter a 10-digit mobile number starting with 6 to 9.');
+      if (d.gstin && d.gstin.length !== 15) throw new Error('A GSTIN has 15 characters.');
+      await api('/api/me', { ...d, gstin: (d.gstin ?? '').toUpperCase() });
+      notice(dOut, 'Details saved.', 'ok');
+    });
+
+    const r = me.reseller;
+    mount(document.getElementById('partner')!,
+      r === 'approved' ? [h('p', {}, 'You are an approved partner.'), h('a', { class: 'btn', href: '/reseller' }, 'Partner dashboard')]
+      : r === 'pending' ? h('p', {}, 'Application under review.')
+      : r === 'suspended' ? h('p', {}, 'Your partner account is suspended. Write to support@ledra.in.')
+      : [h('p', { class: 'muted' }, 'Earn commission on referrals and buy licences in bulk at a partner price.'), h('a', { class: 'btn', href: '/reseller' }, 'Become a partner')]);
+
+    mount(document.getElementById('more')!,
+      me.isAdmin ? h('a', { class: 'btn', href: '/admin' }, 'Admin') : null,
+      h('button', { class: 'btn', type: 'button', onclick: async () => {
+        try { await api('/api/auth/logout', {}); } catch { /* leave anyway */ }
+        location.href = '/';
+      } }, 'Sign out'));
+
+    loadLicences();
+    loadInvoices();
+    const order = params.get('order');
+    if (order) watchOrder(order);
+  }
+
+  init().catch((e) => {
+    if ((e as Error).message !== 'redirecting') notice(out, err(e), 'error');
+  });
+</script>

@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import Shot from '../components/Shot.astro';
+type S = { name: string; alt: string; caption: string };
+const groups: { id: string; title: string; intro: string; items: string[]; docs?: [string, string]; shots?: S[] }[] = [
+  {
+    id: 'gst', title: 'GST',
+    intro: 'Ledra prepares your returns as the official offline upload files, and checks your books for mistakes before you generate them.',
+    items: [
+      '<strong>GSTR-1 and GSTR-3B</strong> from your sales and purchase vouchers.',
+      '<strong>GST Check</strong>, in the spirit of Tally’s: finds return errors inside the app, and each error links to the voucher to fix, before you generate the upload file.',
+      '<strong>GSTR-2B import and matching</strong>: load the JSON from the portal and see what matches your purchase books and what does not.',
+      '<strong>GSTR-9</strong> annual return, and <strong>CMP-08</strong> for composition dealers.',
+      '<strong>E-invoice</strong>: make the IRN JSON to upload to the IRP, then import the IRP’s response so the IRN, acknowledgement and QR code print on the bill.',
+      '<strong>E-way bill</strong> bulk JSON for the portal.',
+      '<strong>GST rules as dated data files</strong>: rates, limits and states are plain data with a date. Ledra warns you when the rules were last updated too long ago, and a compliance update watcher tracks official notices for us.',
+    ],
+    docs: ['/docs/gst/setup/', 'Read the GST guides'],
+  },
+  {
+    id: 'tds', title: 'TDS and TCS',
+    intro: 'Deduct at the time you book the bill, pay with a challan, and produce the quarterly file. These files are generated for upload through the official utility; Ledra does not file for you and is not a certified return-filing tool.',
+    items: [
+      '<strong>TDS deducted at bill booking</strong> on purchase bills, with sections kept as data.',
+      '<strong>TDS challans</strong> that pay pending deductions.',
+      '<strong>Form 140</strong> quarterly file, the Income-tax Act 2025 replacement for the old 26Q, in Protean’s format. Validate it with Protean’s utility and upload.',
+      '<strong>TCS on sales</strong>, <strong>TCS challans</strong> and the <strong>Form 143</strong> file.',
+    ],
+    docs: ['/docs/tds/tds-setup/', 'Read the TDS and TCS guides'],
+  },
+  {
+    id: 'banking', title: 'Banking',
+    intro: 'Keep bank balances honest and cheques under control.',
+    items: [
+      '<strong>Bank reconciliation</strong> against statements, with suggested matches.',
+      '<strong>Import bank statements</strong> from CSV or Excel; lines you already imported are skipped.',
+      '<strong>Post-dated cheques</strong>, tracked until they clear.',
+      '<strong>Cheque printing</strong> on CTS-2010 cheques, with A/C Payee crossing and the amount in words.',
+    ],
+    docs: ['/docs/daily/bank-reconciliation/', 'Read about bank reconciliation'],
+    shots: [{ name: 'p1-cheque', alt: 'Print View of a cheque payment: A/C Payee crossing, date, payee name, amount in words and figures, and a For company line.', caption: 'Cheque printing: the payee, date and amount in words are filled for you.' }],
+  },
+  {
+    id: 'billing', title: 'Billing',
+    intro: 'Design the bill you want to hand over, with no code, and send it from the same screen.',
+    items: [
+      '<strong>No-code bill designer</strong>: GST invoice, Original/Duplicate/Triplicate copies, letterhead, your logo and colour, UPI QR code on the bill, and dot-matrix printing.',
+      '<strong>Invoice rounding</strong> to the nearest rupee when you want it.',
+      '<strong>Send bills by email</strong> through your own email account (SMTP), and <strong>by WhatsApp</strong>.',
+    ],
+    docs: ['/docs/daily/bill-designer/', 'Read about the Bill Designer'],
+    shots: [
+      { name: '2-designer-upi-copies', alt: 'Bill Designer with settings on the left and a live preview of a tax invoice on the right.', caption: 'The Bill Designer, with bank details, UPI and a live preview.' },
+      { name: '2b-dotmatrix', alt: 'The same invoice shown as monospaced dot-matrix text, 80 columns wide.', caption: 'The same bill for a dot-matrix printer.' },
+      { name: 's4-email-modal', alt: 'Send by Email dialog with To, Cc, Subject and Message fields; the bill is attached as a PDF.', caption: 'Send the bill by email as a PDF.' },
+      { name: 's6-whatsapp-modal', alt: 'Send on WhatsApp dialog with a phone number and a prefilled message.', caption: 'WhatsApp opens with your message ready.' },
+      { name: 's2-email-test', alt: 'Email settings with buttons for Gmail, Outlook and Zoho Mail, SMTP server fields and a Save and Test Connection button.', caption: 'Email settings: use your own account, and test the connection.' },
+    ],
+  },
+  {
+    id: 'credit', title: 'Credit control',
+    intro: 'Know who owes you, how late they are, and what the delay costs.',
+    items: [
+      '<strong>Credit days and credit limits</strong> per party.',
+      '<strong>Overdue bills and interest</strong>, per party or for everyone.',
+      '<strong>Bill-wise references</strong>, so every payment is set against the bill it clears.',
+    ],
+    docs: ['/docs/reports/overview/', 'Read about reports'],
+    shots: [{ name: 'c2-overdue', alt: 'Overdue Bills and Interest report with party, bill, due date, days overdue, pending amount, interest percent and interest.', caption: 'Overdue Bills and Interest.' }],
+  },
+  {
+    id: 'inventory', title: 'Inventory and orders',
+    intro: 'For traders and small manufacturers.',
+    items: [
+      '<strong>Sales and purchase orders</strong> with fulfilment, so you can see what is still pending.',
+      '<strong>Batches with expiry</strong>.',
+      '<strong>Party price lists</strong>.',
+      '<strong>Bills of materials</strong>, and <strong>job work</strong> with ITC-04.',
+    ],
+    docs: ['/docs/daily/inventory-and-orders/', 'Read about inventory and orders'],
+  },
+  {
+    id: 'reports', title: 'Reports',
+    intro: 'Every report can be exported to Excel, and most let you drill down to the voucher behind a number.',
+    items: [
+      '<strong>Balance Sheet and Profit and Loss</strong> with drill-down to the ledger.',
+      '<strong>Trial Balance, Cash Flow, Funds Flow and Ratio Analysis</strong>.',
+      '<strong>Sales and purchase registers</strong> and <strong>party statements</strong>.',
+      '<strong>Cost centres and budgets against actuals</strong>, and <strong>forex revaluation</strong>.',
+      '<strong>Export any report or list to Excel</strong>.',
+    ],
+    docs: ['/docs/reports/overview/', 'Read about each report'],
+    shots: [
+      { name: 'drilldown-balance-sheet', alt: 'Balance Sheet with three monthly columns and a highlighted Cash row.', caption: 'Balance Sheet.' },
+      { name: 'drilldown-ledger', alt: 'General Ledger for the Cash account listing payments with running balance and linked voucher numbers.', caption: 'Drill down to the ledger, then to the voucher.' },
+      { name: 'trial-balance-fixed', alt: 'Trial Balance with opening, debit, credit and closing columns grouped by account type.', caption: 'Trial Balance.' },
+      { name: 'cashflow', alt: 'Cash Flow report with operating, investing and financing sections.', caption: 'Cash Flow.' },
+      { name: 'funds-flow', alt: 'Funds Flow report showing sources and application of funds and working capital changes.', caption: 'Funds Flow.' },
+      { name: 'ratio-analysis', alt: 'Ratio Analysis report with principal groups and key ratios, each with a plain explanation.', caption: 'Ratio Analysis explains each ratio in plain words.' },
+      { name: 'r1-sales-register', alt: 'Sales Register listing bills with taxable value, CGST, IGST and SGST.', caption: 'Sales Register.' },
+      { name: 'r2-party-statement', alt: 'Party Statement for one customer with invoices, payments and a running balance in Dr and Cr.', caption: 'Party Statement.' },
+    ],
+  },
+  {
+    id: 'migration', title: 'Migration',
+    intro: 'You should not have to retype years of data.',
+    items: [
+      '<strong>Import from Tally</strong> using Tally’s XML export.',
+      '<strong>Import directly from Busy’s data files</strong>, with no export step.',
+      '<strong>Export to Tally</strong> for your CA, who may still work in Tally.',
+    ],
+    docs: ['/switch', 'How switching works'],
+    shots: [{ name: 'export-to-tally', alt: 'Export to Tally screen with date range and two buttons to save a masters file and a transactions file.', caption: 'Export to Tally: masters first, then transactions.' }],
+  },
+  {
+    id: 'entry', title: 'Fast data entry',
+    intro: 'Built for people who type all day.',
+    items: [
+      '<strong>Tally-style keyboard shortcuts</strong>: F4 Contra, F5 Payment, F6 Receipt, F7 Journal, F8 Sales, F9 Purchase.',
+      '<strong>Voice entry and bill scanning</strong> run fully on your computer: the e-invoice QR code is read locally, and OCR reads printed bills. There is no cloud AI and no data leaves the machine. Both create drafts for you to check before posting.',
+    ],
+    docs: ['/docs/daily/voice-and-scan/', 'Read about voice entry and scanning'],
+  },
+  {
+    id: 'teams', title: 'Teams and trust',
+    intro: 'Share the work, and keep a record of it.',
+    items: [
+      '<strong>LAN multi-user</strong>: share a company with other computers in your office.',
+      '<strong>Custom roles and permissions</strong>, so staff see only what they should.',
+      '<strong>Tamper-evident audit log</strong> and <strong>backups</strong>.',
+      '<strong>Regional languages</strong>: Hindi, Gujarati, Marathi and Tamil. These translations are new and are being reviewed by native speakers, so you may still find rough wording. Tell us and we will fix it.',
+    ],
+    docs: ['/docs/security/lan-multi-user/', 'Read about teams and security'],
+  },
+];
+---
+<Base title="Features" description="Everything in Ledra: GST returns, e-invoice, TDS and TCS, banking, bill designer, credit control, inventory, reports, migration and multi-user.">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Features</p>
+      <h1>All of it, in one plan</h1>
+      <p class="lead">No add-on modules and no per-feature pricing. Everything below is included.</p>
+      <ul class="toc" aria-label="Jump to a group">
+        {groups.map((g) => <li><a href={`#${g.id}`}>{g.title}</a></li>)}
+      </ul>
+    </div>
+  </div>
+  {groups.map((g, i) => (
+    <section class="fgroup" id={g.id}>
+      <div class="wrap">
+        <div class={`fgroup-grid${g.shots ? ' has-shot' : ''}${i % 2 ? ' flip' : ''}`}>
+          <div>
+            <h2>{g.title}</h2>
+            <p class="muted">{g.intro}</p>
+            <ul>{g.items.map((it) => <li set:html={it} />)}</ul>
+            {g.docs && <p><a href={g.docs[0]}>{g.docs[1]} &rarr;</a></p>}
+          </div>
+          {g.shots && <div class="shots-col">{g.shots.map((s) => <Shot {...s} />)}</div>}
+        </div>
+      </div>
+    </section>
+  ))}
+  <section class="band">
+    <div class="wrap">
+      <h2>Try it on your own books</h2>
+      <p class="lead">30-day free trial, no card needed.</p>
+      <div class="cta-row"><a class="btn primary" href="/download">Download Ledra</a><a class="btn" href="/pricing">Pricing</a></div>
+    </div>
+  </section>
+</Base>

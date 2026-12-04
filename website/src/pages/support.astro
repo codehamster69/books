@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+// TODO(Rohan): confirm the support email address and create the mailbox before launch.
+const email = 'support@ledra.in';
+---
+<Base title="Support" description="Get help with Ledra: read the docs, report an issue on GitHub, or email support.">
+  <div class="wrap">
+    <div class="page-head">
+      <p class="eyebrow">Support</p>
+      <h1>We are here to help</h1>
+      <p class="lead">Start with the docs, which cover most questions. If you are stuck, write to us.</p>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));padding-bottom:48px">
+      <a class="card" href="/docs/"><h3>Read the docs</h3><p>Step-by-step guides for business owners and accountants.</p><span class="more">Open docs &rarr;</span></a>
+      <a class="card" href="/docs/help/faq/"><h3>FAQ and troubleshooting</h3><p>Licence, trial, imports, GST files and more.</p><span class="more">Open FAQ &rarr;</span></a>
+      <a class="card" href={`mailto:${email}`}><h3>Email us</h3><p>{email}</p><span class="more">Write to support &rarr;</span></a>
+      <a class="card" href="https://github.com/codehamster69/books/issues"><h3>Report an issue</h3><p>Found a bug or want a feature? Open an issue on GitHub. Please do not post your books or personal data there.</p><span class="more">GitHub issues &rarr;</span></a>
+    </div>
+    <div class="box narrow" style="margin-bottom:64px">
+      <h2 style="font-size:1.2rem">When you write, please include</h2>
+      <ul style="margin-bottom:0">
+        <li>Your Ledra version (shown in the app) and your operating system.</li>
+        <li>What you were doing, and what you expected.</li>
+        <li>For licence questions: the email you bought with. Never send your private data files unless we ask.</li>
+      </ul>
+    </div>
+  </div>
+</Base>

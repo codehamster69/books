@@ -46,7 +46,6 @@
     "regional/**/*.ts",
     "reports/**/*.ts",
     "utils/**/*.ts",
-    "licence-server/**/*.ts",
     "tests/**/*.ts",
     "dummy/**/*.ts",
     "jobs/**/*.ts",
