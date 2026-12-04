@@ -5,6 +5,7 @@ export type Lic = {
   id: string; key?: string | null; business_name?: string; email?: string; plan_name?: string;
   issued_date?: string; expires_date?: string | null; source?: string; renewed_by?: string | null;
   renews_id?: string | null; revoked?: boolean; revoke_reason?: string; devices?: any[];
+  max_devices?: number; devices_active?: number; removals_left?: number;
 };
 
 /** A labelled input: the label wraps the control. */

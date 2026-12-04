@@ -6,7 +6,7 @@
  *
  * While this is empty, licensing is off and every build is fully usable.
  */
-export const LICENCE_PUBLIC_KEY = '';
+export const LICENCE_PUBLIC_KEY = 'ao1aSg6gnqyEPoBv4gSU_FITZOoqqQ72KvrtOS-G2Tk';
 
 /**
  * Ids of keys withdrawn after a refund or chargeback. The list ships with
@@ -18,8 +18,9 @@ export const REVOKED_LICENCE_IDS: readonly string[] = [];
 export const LICENCE_BUY_URL = 'https://ledra.hokora.xyz/buy';
 
 /**
- * The licence server (licence-server/, served by the website, e.g. https://ledra.hokora.xyz).
- * Used for the online trial and device check-in; empty skips both. Set it
- * once the server has its signing key and database (README.md).
+ * The licence server (licence-server/, served by the website). Used for the
+ * online trial and for activating keys: with it set, a key works on a
+ * computer only after the server gives that computer a seat (see SEAT_DAYS
+ * in index.ts). Empty skips both.
  */
-export const LICENCE_SERVER_URL = '';
+export const LICENCE_SERVER_URL = 'https://ledra.hokora.xyz';

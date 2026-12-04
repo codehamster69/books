@@ -8,6 +8,45 @@ import { importPrivateKey, randomId } from './crypto.js';
 import type { Licence } from './db.js';
 import type { Env } from './env.js';
 
+/** Computers a key may be active on at once, unless the admin sets more. */
+export const DEFAULT_MAX_DEVICES = 3;
+/**
+ * A computer keeps its seat this long after its last check-in. The app
+ * stops trusting its own seat after the same time offline, so an older
+ * seat is free for another computer.
+ */
+export const SEAT_DAYS = 30;
+/** Computers a customer may remove from one key in SEAT_DAYS. */
+export const REMOVALS_PER_MONTH = 3;
+
+/**
+ * A key and its renewals (each renewal is a new key with renews_id set):
+ * they share one set of seats, so an old key that hasn't ended yet can't
+ * add computers beyond the limit next to its renewal.
+ */
+export async function keyFamily(db: Db, id: string): Promise<string[]> {
+  const ids = new Set<string>([id]);
+  let back: string | null = id;
+  for (let i = 0; back && i < 50; i++) {
+    const row: { renews_id: string | null } | null = await db
+      .prepare('SELECT renews_id FROM licences WHERE id = ?')
+      .bind(back)
+      .first();
+    back = row?.renews_id ?? null;
+    if (back) ids.add(back);
+  }
+  let forward: string | null = id;
+  for (let i = 0; forward && i < 50; i++) {
+    const row: { renewed_by: string | null } | null = await db
+      .prepare('SELECT renewed_by FROM licences WHERE id = ?')
+      .bind(forward)
+      .first();
+    forward = row?.renewed_by ?? null;
+    if (forward) ids.add(forward);
+  }
+  return [...ids];
+}
+
 export interface NewLicence {
   id: string;
   key: string;
@@ -135,5 +174,6 @@ export function publicLicence(l: Licence) {
     renews_id: l.renews_id,
     revoked: !!l.revoked_at,
     revoke_reason: l.revoked_at ? l.revoke_reason : '',
+    max_devices: l.max_devices ?? DEFAULT_MAX_DEVICES,
   };
 }

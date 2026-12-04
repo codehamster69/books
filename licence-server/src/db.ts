@@ -83,6 +83,7 @@ export interface Licence {
   note: string;
   revoked_at: number | null;
   revoke_reason: string;
+  max_devices: number;
   created_at: number;
 }
 

@@ -122,8 +122,12 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       return account.updateMe(request, env, session);
     if (method === 'GET' && pathname === '/api/me/licences')
       return account.myLicences(env, session);
-    if (method === 'POST' && pathname === '/api/me/devices/hide')
-      return account.hideDevice(request, env, session);
+    if (
+      method === 'POST' &&
+      (pathname === '/api/me/devices/remove' ||
+        pathname === '/api/me/devices/hide')
+    )
+      return account.removeDevice(request, env, session);
     if (method === 'GET' && pathname === '/api/me/orders')
       return account.myOrders(env, session);
   }
@@ -244,6 +248,16 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       method === 'POST'
     )
       return admin.resendKey(env, session, m[1]);
+    if (
+      (m = p.match(/^\/licences\/([A-Za-z0-9]{6,40})\/devices\/remove$/)) &&
+      method === 'POST'
+    )
+      return admin.removeDevice(request, env, session, m[1]);
+    if (
+      (m = p.match(/^\/licences\/([A-Za-z0-9]{6,40})\/limit$/)) &&
+      method === 'POST'
+    )
+      return admin.setDeviceLimit(request, env, session, m[1]);
     if (method === 'GET' && p === '/resellers') return admin.listResellers(env);
     if (
       (m = p.match(/^\/resellers\/([A-Za-z0-9]{6,40})$/)) &&

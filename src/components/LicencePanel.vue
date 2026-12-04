@@ -31,7 +31,7 @@
     </dl>
 
     <p v-if="status?.keyError" class="text-sm text-red-600 dark:text-red-400">
-      {{ t`The saved key was not accepted: ${status.keyError}` }}
+      {{ status.keyError }}
     </p>
 
     <form

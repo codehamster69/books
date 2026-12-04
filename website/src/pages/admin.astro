@@ -77,6 +77,28 @@ import Base from '../layouts/Base.astro';
     const list = h('div', { 'aria-live': 'polite' });
     const qi = input('q', { type: 'search', placeholder: 'Email, business, key' });
 
+    async function showDevices(l: any, slot: HTMLElement) {
+      const r = await api(`/api/admin/licences/${q(l.id)}/devices`);
+      const ds: any[] = r.devices ?? [];
+      const max = input('max_devices', { type: 'number', min: 1, max: 100, value: num(l.max_devices) || 3, class: 'narrow-input' });
+      const msg = h('p', { class: 'muted', 'aria-live': 'polite' });
+      mount(slot,
+        ds.length ? h('ul', {}, ds.map((d) => h('li', {},
+          `${d.name || 'Unnamed'}, v${d.app_version || '?'}, first ${date(d.first_seen)}, last ${date(d.last_seen)} `,
+          d.hidden_at ? '(removed) ' : d.active ? '(using a seat) ' : '(idle, not counted) ',
+          d.hidden_at ? null : btn('Remove', async (ev) => {
+            const bb = ev.currentTarget as HTMLButtonElement; bb.disabled = true;
+            try { await api(`/api/admin/licences/${q(l.id)}/devices/remove`, { machine: d.machine }); await showDevices(l, slot); }
+            catch (er) { bb.disabled = false; msg.textContent = err(er); }
+          })))) : h('p', { class: 'muted' }, 'No devices.'),
+        inlineForm([lab('Computers allowed at once', max)], 'Save limit', async (dd) => {
+          const r2 = await api(`/api/admin/licences/${q(l.id)}/limit`, { max_devices: Number(dd.max_devices) });
+          l.max_devices = r2.max_devices;
+          msg.textContent = `Limit set to ${r2.max_devices}.`;
+        }),
+        msg);
+    }
+
     function actions(l: any) {
       const slot = h('div', {});
       const cell = h('div', {}, h('div', { class: 'row' }, ...[
@@ -100,11 +122,8 @@ import Base from '../layouts/Base.astro';
           const b = e.currentTarget as HTMLButtonElement;
           if (slot.dataset.mode === 'devices') { slot.dataset.mode = ''; mount(slot); return; }
           slot.dataset.mode = 'devices'; b.disabled = true;
-          try {
-            const r = await api(`/api/admin/licences/${q(l.id)}/devices`);
-            const ds: any[] = r.devices ?? [];
-            mount(slot, ds.length ? h('ul', {}, ds.map((d) => h('li', {}, `${d.name || 'Unnamed'}, v${d.app_version || '?'}, first ${date(d.first_seen)}, last ${date(d.last_seen)}${d.hidden_at ? ' (hidden by customer)' : ''}`))) : h('p', { class: 'muted' }, 'No devices.'));
-          } catch (er) { mount(slot, h('p', { class: 'notice notice-error' }, err(er))); }
+          try { await showDevices(l, slot); }
+          catch (er) { mount(slot, h('p', { class: 'notice notice-error' }, err(er))); }
           finally { b.disabled = false; }
         }),
         l.revoked

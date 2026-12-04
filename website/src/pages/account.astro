@@ -68,18 +68,22 @@ import Base from '../layouts/Base.astro';
 
   function deviceList(l: Lic, reload: () => void) {
     const devs = l.devices ?? [];
-    if (!devs.length) return h('p', { class: 'muted' }, 'No computers have used this key yet.');
+    const max = l.max_devices ?? 3;
+    const left = l.removals_left ?? 0;
+    const rule = h('p', { class: 'hint muted' },
+      `This key works on up to ${max} computer${max === 1 ? '' : 's'} at a time. People in your office who connect to your main computer over the network don't count. To move to a new computer, remove one you no longer use, then enter the key on the new one. You can remove ${left} more computer${left === 1 ? '' : 's'} this month; a computer that hasn't opened Ledra online for 30 days frees its place by itself.`);
+    if (!devs.length) return h('div', {}, h('p', { class: 'muted' }, 'No computers have used this key yet.'), rule);
     return h('div', {},
-      h('h4', {}, 'Computers using this key'),
+      h('h4', {}, `Computers using this key (${l.devices_active ?? 0} of ${max})`),
       h('ul', {}, devs.map((d) => h('li', {},
-        `${d.name || 'Unnamed computer'}, Ledra ${d.app_version || 'unknown'}, last seen ${date(d.last_seen) || 'never'} `,
-        h('button', { class: 'btn sm', type: 'button', 'aria-label': `Remove ${d.name || 'computer'} from list`, onclick: async (ev: Event) => {
+        `${d.name || 'Unnamed computer'}, Ledra ${d.app_version || 'unknown'}, last seen ${date(d.last_seen) || 'never'}${d.active ? '' : ' (idle, not counted)'} `,
+        h('button', { class: 'btn sm', type: 'button', disabled: left < 1, 'aria-label': `Remove ${d.name || 'computer'} from this key`, onclick: async (ev: Event) => {
           const b = ev.currentTarget as HTMLButtonElement;
           b.disabled = true;
-          try { await api('/api/me/devices/hide', { licence_id: l.id, machine: d.machine }); reload(); }
+          try { await api('/api/me/devices/remove', { licence_id: l.id, machine: d.machine }); reload(); }
           catch (e) { b.disabled = false; notice(out, err(e), 'error'); }
-        } }, 'Remove from list')))),
-      h('p', { class: 'hint muted' }, "Your key isn't tied to one computer. This list shows computers that used it recently; a removed computer reappears if it uses the key again."));
+        } }, 'Remove')))),
+      rule);
   }
 
   function licCard(l: Lic) {
