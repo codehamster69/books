@@ -245,6 +245,11 @@ function getReportSidebar() {
         route: '/report/OverdueBills',
       },
       {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
         label: t`Pending Sales Orders`,
         name: 'pending-sales-orders',
         route: '/report/PendingSalesOrders',
