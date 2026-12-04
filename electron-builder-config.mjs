@@ -60,6 +60,11 @@ const appBuilderConfig = {
       },
     ],
   },
+  // The installer and the portable app need different names, or one
+  // overwrites the other in the release.
+  portable: {
+    artifactName: '${productName}-v${version}-windows-${arch}-portable.${ext}',
+  },
   nsis: {
     oneClick: false,
     perMachine: false,

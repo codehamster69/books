@@ -21,6 +21,10 @@ on:
         description: 'Mark the release as a pre-release'
         type: boolean
         default: false
+      replace_files:
+        description: 'If the release already exists, replace its files instead of failing'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -88,7 +92,10 @@ jobs:
 
   publish:
     needs: build
-    if: ${{ inputs.publish }}
+    # Runs even if one build was cancelled (GitHub's Apple-silicon runners are
+    # sometimes out of capacity); whatever built gets published, and the
+    # missing files can be added later with replace_files.
+    if: ${{ !cancelled() && inputs.publish }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,6 +110,12 @@ jobs:
           cd files
           arm=latest-mac-mac-arm64.yml
           x64=latest-mac-mac-x64.yml
+          if [ ! -f "$arm" ] || [ ! -f "$x64" ]; then
+            echo "::warning::A Mac build is missing; publishing without merging latest-mac.yml"
+            for f in "$arm" "$x64"; do [ -f "$f" ] && mv "$f" latest-mac.yml; done
+            ls -la
+            exit 0
+          fi
           # Keep arm64's header and append x64's entries to its files: list.
           awk '/^files:/{f=1;next} /^[a-z]/{f=0} f' "$x64" > x64-entries
           awk -v extra="$(cat x64-entries)" '
@@ -120,6 +133,10 @@ jobs:
           version=$(node -p "require('./package.json').version")
           tag="v$version"
           if gh release view "$tag" >/dev/null 2>&1; then
+            if [ "${{ inputs.replace_files }}" = "true" ]; then
+              gh release upload "$tag" files/* --clobber
+              exit 0
+            fi
             echo "Release $tag already exists. Bump the version in package.json first." >&2
             exit 1
           fi
