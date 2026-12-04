@@ -14,6 +14,7 @@ import {
   LicencePayload,
   hashKey,
   readOnlyReason,
+  SEAT_DAYS,
   signCheckin,
   signLicence,
   signTrial,
@@ -427,6 +428,9 @@ test('online check-in: signed withdrawals apply, forged ones do not', async (t) 
         machine,
         nonce: sent!.nonce,
         revoked,
+        active: !revoked,
+        max: 3,
+        used: 1,
         at: now.toISOString(),
       },
       signer
@@ -498,5 +502,125 @@ test('online check-in: signed withdrawals apply, forged ones do not', async (t) 
   await manager.load();
   await manager.checkInOnline();
   t.equal(manager.status().state, 'active', 'reinstated key works again');
+  await fs.remove(folder);
+});
+
+async function errorOf(p: Promise<unknown>): Promise<string> {
+  try {
+    await p;
+    return '';
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
+test('seats: activation needs the server, a free seat and this computer', async (t) => {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'ledra-seat-'));
+  const { privateKey, publicKey } = await keyPair();
+  const machine = 'm_abcdefghijklmnop';
+  let now = new Date('2026-12-20T00:00:00Z');
+  const key = await signLicence(
+    payload({ issued: '2026-12-01', expires: '2027-11-30' }),
+    privateKey
+  );
+  let seatFree = true;
+  let online = true;
+  const make = (machineId = machine) =>
+    new LicenceManager({
+      folder,
+      publicKey,
+      now: () => now,
+      machineId,
+      checkIn: async (info) => {
+        if (!online) throw new Error('offline');
+        return signCheckin(
+          {
+            v: 1,
+            id: 'pay_TEST123',
+            machine: info.machineId,
+            nonce: info.nonce,
+            revoked: false,
+            active: seatFree,
+            max: 3,
+            used: 3,
+            at: now.toISOString(),
+          },
+          privateKey
+        );
+      },
+    });
+
+  let manager = make();
+  await manager.load();
+  online = false;
+  t.match(
+    await errorOf(manager.activate(key)),
+    /could not reach the licence server/,
+    'offline activation is refused'
+  );
+  online = true;
+  seatFree = false;
+  t.match(
+    await errorOf(manager.activate(key)),
+    /already in use on 3 computers/,
+    'no free seat: refused with the reason'
+  );
+  t.notEqual(manager.status().state, 'active', 'still not licensed');
+
+  seatFree = true;
+  await manager.activate(key);
+  t.equal(manager.status().state, 'active', 'free seat: active');
+
+  manager = make();
+  await manager.load();
+  t.equal(manager.status().state, 'active', 'seat survives a restart offline');
+
+  // licence.json copied to another computer: the seat is not for it.
+  manager = make('m_someothercomputer1');
+  await manager.load();
+  t.match(
+    manager.status().keyError ?? '',
+    /confirm this licence key online/,
+    'a copied licence file does not license another computer'
+  );
+
+  // Offline for longer than SEAT_DAYS.
+  online = false;
+  now = new Date(now.getTime() + (SEAT_DAYS + 1) * 86_400_000);
+  manager = make();
+  await manager.load();
+  await manager.checkInOnline();
+  t.match(
+    manager.status().keyError ?? '',
+    /for 30 days/,
+    'a seat runs out after a month offline'
+  );
+
+  // Turning the clock back does not bring it back.
+  const later = now;
+  now = new Date('2026-12-21T00:00:00Z');
+  manager = make();
+  await manager.load();
+  t.notEqual(manager.status().state, 'active', 'clock turned back: still out');
+  now = later;
+
+  // Back online: the check-in renews the seat.
+  online = true;
+  await manager.checkInOnline();
+  t.equal(manager.status().state, 'active', 'reconnecting renews the seat');
+
+  // The owner removed this computer and gave the seat to another one.
+  seatFree = false;
+  await manager.checkInOnline();
+  t.match(
+    manager.status().keyError ?? '',
+    /already in use on 3 computers/,
+    'a removed computer loses its seat at the next check-in'
+  );
+  t.match(
+    manager.writeDenial() ?? '',
+    /already in use/,
+    'and says why when a change is refused'
+  );
   await fs.remove(folder);
 });

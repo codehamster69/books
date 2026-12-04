@@ -63,14 +63,25 @@ restore keys (refunds), issue keys by hand (bank transfer, cash, free
 keys), approve partners and set their rates, give partners free licences,
 and mark commission paid.
 
-## Devices and withdrawn keys
+## Devices, the computer limit and withdrawn keys
 
-With `LICENCE_SERVER_URL` set in `utils/licence/keys.ts`, the app checks in
-when it starts and when a key is entered. It sends the key's SHA-256 (never
-the key), a hashed machine id, the computer's name and the app version. The
-customer sees these computers in their account. The answer says whether the
-key has been withdrawn, signed with the licence key, so nobody can fake a
-withdrawal. Offline, nothing changes. Keys aren't tied to one computer.
+A key works on up to `max_devices` computers at once (3 by default; the
+admin can change it per key, and renewals keep it). The app activates a
+key only with a signed "seat" answer from `/api/app/checkin`, bound to the
+key, the computer's hashed id and a fresh nonce, and it checks in at start
+and every 6 hours. A seat lasts 30 days from the last check-in (`SEAT_DAYS`
+in `utils/licence/index.ts` and `src/licences.ts`): after that the app asks
+to reconnect, and the server frees the seat. A key and its renewals share
+one set of seats.
+
+Customers see their computers in their account and can remove 3 a month
+(`REMOVALS_PER_MONTH`); the admin can remove any number. Office computers
+that connect to the main computer over the LAN use its licence and need no
+seat. The check-in sends the key's SHA-256 (never the key), a hashed
+machine id, the computer's name and the app version. The answer also says
+whether the key has been withdrawn. Keys made by hand with
+`scripts/issue-key.mjs` aren't on file, so they can't be activated; issue
+keys from the admin console.
 
 ## One-time setup
 

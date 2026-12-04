@@ -126,6 +126,12 @@ export default function registerIpcMainActionListeners(main: Main) {
     // In the background: never delays opening the app.
     void manager.syncTrialOnline().catch(() => undefined);
     void manager.checkInOnline().catch(() => undefined);
+    // Keep this computer's seat fresh while the app stays open for days.
+    if (LICENCE_SERVER_URL) {
+      setInterval(() => {
+        void manager.checkInOnline().catch(() => undefined);
+      }, 6 * 60 * 60 * 1000).unref();
+    }
     return manager;
   })().catch((error) => {
     emitMainProcessError(error);
@@ -152,7 +158,7 @@ export default function registerIpcMainActionListeners(main: Main) {
       await saveSharePdf(attachment, app, PRODUCT_NAME)
   );
 
-  const lan = new LanManager(main, () => licence?.writeDenial() ?? null);
+  const lan = new LanManager(main);
   app.on('before-quit', () => {
     void lan.shutdown();
   });

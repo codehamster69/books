@@ -7,8 +7,11 @@ import {
   importPublicKey,
   LicencePayload,
   LicenceStatus,
+  CheckinRecord,
   normalizeKey,
   readOnlyReason,
+  seatLimitMessage,
+  seatProblem,
   verifyCheckin,
   verifyLicence,
   verifyTrial,
@@ -20,6 +23,18 @@ interface StoredLicence {
   trialStartedAt?: string;
   /** Licence ids the key server said were withdrawn (signed answers). */
   revoked?: string[];
+  /** The key server's latest signed answer for this key on this computer. */
+  seat?: { token: string; nonce: string };
+  /** Latest time this app has seen, so a clock turned back is noticed. */
+  clock?: string;
+  /** Used only where the computer's own id can't be read. */
+  fallbackMachine?: string;
+}
+
+/** A verified check-in answer and what to store to re-check it later. */
+interface ServerReply {
+  answer: CheckinRecord;
+  seat: { token: string; nonce: string };
 }
 
 export interface LicenceManagerOptions {
@@ -36,9 +51,11 @@ export interface LicenceManagerOptions {
   /** Asks the key server for this machine's signed trial record. */
   fetchTrialToken?: (machineId: string) => Promise<string | undefined>;
   /**
-   * Tells the key server which computer uses the key (shown in the
-   * customer's account) and returns its signed answer on whether the key
-   * has been withdrawn. Sends only the key's SHA-256, never the key.
+   * Asks the key server for a seat for this computer on the key (see
+   * SEAT_DAYS) and returns its signed answer, which also says whether the
+   * key has been withdrawn. Sends only the key's SHA-256, never the key.
+   * Throws when the server can't be reached; undefined when it has no
+   * answer (a key it doesn't know). Without it, keys need no seat.
    */
   checkIn?: (info: {
     keyHash: string;
@@ -60,6 +77,7 @@ export class LicenceManager {
   #licence?: LicencePayload;
   #keyError?: string;
   #publicKey?: CryptoKey;
+  #seat?: CheckinRecord;
 
   constructor(options: LicenceManagerOptions) {
     this.#options = options;
@@ -75,6 +93,31 @@ export class LicenceManager {
 
   #now() {
     return this.#options.now?.() ?? new Date();
+  }
+
+  /** Now, but never earlier than a time this app has already seen. */
+  #clockNow(): Date {
+    const now = this.#now();
+    const seen = Date.parse(this.#stored.clock ?? '');
+    return !Number.isNaN(seen) && seen > now.getTime() ? new Date(seen) : now;
+  }
+
+  #rememberClock(): boolean {
+    const now = this.#clockNow().toISOString();
+    if (now === this.#stored.clock) {
+      return false;
+    }
+    this.#stored.clock = now;
+    return true;
+  }
+
+  get #machine(): string | undefined {
+    return this.#options.machineId ?? this.#stored.fallbackMachine;
+  }
+
+  /** Keys need a seat only when there is a key server to give one. */
+  get #seatsRequired(): boolean {
+    return this.enforced && !!this.#options.checkIn;
   }
 
   async load(): Promise<void> {
@@ -93,12 +136,31 @@ export class LicenceManager {
       )
     );
     await this.#setTrialStart([this.#stored.trialStartedAt, ...remembered]);
+    if (!this.#options.machineId && !this.#stored.fallbackMachine) {
+      this.#stored.fallbackMachine = crypto.randomUUID().replace(/-/g, '');
+      await this.#save();
+    }
+    if (this.#rememberClock()) {
+      await this.#save();
+    }
     if (this.#stored.key) {
       try {
         this.#licence = await verifyLicence(this.#stored.key, this.#publicKey);
       } catch (error) {
         this.#keyError = (error as Error).message;
       }
+    }
+    if (this.#licence && this.#stored.seat && this.#machine) {
+      this.#seat =
+        (await verifyCheckin(
+          this.#stored.seat.token,
+          {
+            id: this.#licence.id,
+            machine: this.#machine,
+            nonce: this.#stored.seat.nonce,
+          },
+          this.#publicKey
+        )) ?? undefined;
     }
   }
 
@@ -127,33 +189,26 @@ export class LicenceManager {
   }
 
   /**
-   * Optional online check-in. A signed "withdrawn" answer makes the key
-   * read-only like an expired one; a later "not withdrawn" (say, a refund
-   * dispute that was settled) restores it. Offline changes nothing.
+   * Asks the key server about `key` on this computer. Returns its signed,
+   * verified answer, or null when it gave none; throws when unreachable.
    */
-  async checkInOnline(): Promise<void> {
-    const { machineId, checkIn } = this.#options;
-    const key = this.#stored.key;
-    const licence = this.#licence;
-    if (
-      !this.enforced ||
-      !this.#publicKey ||
-      !machineId ||
-      !checkIn ||
-      !key ||
-      !licence
-    ) {
-      return;
+  async #askServer(
+    key: string,
+    licence: LicencePayload
+  ): Promise<ServerReply | null> {
+    const machineId = this.#machine;
+    const { checkIn } = this.#options;
+    if (!checkIn || !machineId || !this.#publicKey) {
+      return null;
     }
     // A fresh random value the server must sign back: an old recorded
-    // answer can't be replayed to undo a withdrawal.
+    // answer can't be replayed.
     const nonce = crypto.randomUUID();
-    let token: string | undefined;
-    try {
-      token = await checkIn({ keyHash: await hashKey(key), machineId, nonce });
-    } catch {
-      return;
-    }
+    const token = await checkIn({
+      keyHash: await hashKey(key),
+      machineId,
+      nonce,
+    });
     const answer = token
       ? await verifyCheckin(
           token,
@@ -161,21 +216,46 @@ export class LicenceManager {
           this.#publicKey
         )
       : null;
-    if (!answer) {
+    return answer && token ? { answer, seat: { token, nonce } } : null;
+  }
+
+  /**
+   * Checks in with the key server: renews this computer's seat (or learns
+   * it was removed) and whether the key was withdrawn. A signed
+   * "withdrawn" answer makes the key read-only; a later "not withdrawn"
+   * (say, a settled refund dispute) restores it. Offline changes nothing
+   * until the seat runs out after SEAT_DAYS.
+   */
+  async checkInOnline(): Promise<void> {
+    const key = this.#stored.key;
+    const licence = this.#licence;
+    if (!this.enforced || !key || !licence) {
       return;
     }
+    let reply: ServerReply | null;
+    try {
+      reply = await this.#askServer(key, licence);
+    } catch {
+      return;
+    }
+    if (!reply) {
+      return;
+    }
+    this.#applyAnswer(licence, reply);
+    this.#rememberClock();
+    await this.#save();
+  }
+
+  #applyAnswer(licence: LicencePayload, reply: ServerReply) {
     const revoked = new Set(this.#stored.revoked ?? []);
-    const had = revoked.has(licence.id);
-    if (answer.revoked === had) {
-      return;
-    }
-    if (answer.revoked) {
+    if (reply.answer.revoked) {
       revoked.add(licence.id);
     } else {
       revoked.delete(licence.id);
     }
     this.#stored.revoked = [...revoked];
-    await this.#save();
+    this.#stored.seat = reply.seat;
+    this.#seat = reply.answer;
   }
 
   async #setTrialStart(candidates: (string | undefined | null)[]) {
@@ -210,9 +290,14 @@ export class LicenceManager {
     if (!this.enforced) {
       return { state: 'unenforced', writable: true };
     }
+    const now = this.#clockNow();
     return getLicenceStatus({
-      now: this.#now(),
-      trialStartedAt: this.#stored.trialStartedAt ?? this.#now().toISOString(),
+      now,
+      seatProblem:
+        this.#licence && this.#seatsRequired
+          ? seatProblem(this.#seat, this.#licence.id, this.#machine, now)
+          : undefined,
+      trialStartedAt: this.#stored.trialStartedAt ?? now.toISOString(),
       licence: this.#licence,
       keyError: this.#keyError,
       revokedIds: [
@@ -238,9 +323,39 @@ export class LicenceManager {
     if (this.#options.revokedIds?.includes(licence.id)) {
       throw new Error('This licence key has been withdrawn.');
     }
+    let reply: ServerReply | null = null;
+    if (this.#seatsRequired) {
+      // Activation is confirmed by the key server, which counts the
+      // computers using the key.
+      try {
+        reply = await this.#askServer(normalized, licence);
+      } catch {
+        throw new Error(
+          'Ledra could not reach the licence server to activate this key. Check the internet connection and try again.'
+        );
+      }
+      if (!reply) {
+        throw new Error(
+          'This licence key could not be confirmed online. Contact Ledra support with your purchase email.'
+        );
+      }
+      if (reply.answer.revoked) {
+        throw new Error('This licence key has been withdrawn.');
+      }
+      if (reply.answer.active !== true) {
+        throw new Error(seatLimitMessage(reply.answer));
+      }
+    }
     this.#licence = licence;
     this.#keyError = undefined;
     this.#stored.key = normalized;
+    if (reply) {
+      this.#applyAnswer(licence, reply);
+    } else {
+      delete this.#stored.seat;
+      this.#seat = undefined;
+    }
+    this.#rememberClock();
     await this.#save();
     return this.status();
   }
@@ -248,7 +363,9 @@ export class LicenceManager {
   async remove(): Promise<LicenceStatus> {
     this.#licence = undefined;
     this.#keyError = undefined;
+    this.#seat = undefined;
     delete this.#stored.key;
+    delete this.#stored.seat;
     if (this.enforced) {
       await this.#save();
     }

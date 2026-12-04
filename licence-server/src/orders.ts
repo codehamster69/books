@@ -369,6 +369,14 @@ export async function fulfil(
           )
           .bind(licence.id, renewsId, ...guardArgs)
       );
+      // A renewal keeps any computer limit the admin set on the old key.
+      statements.push(
+        db
+          .prepare(
+            'UPDATE licences SET max_devices = (SELECT max_devices FROM licences WHERE id = ?) WHERE id = ?'
+          )
+          .bind(renewsId, licence.id)
+      );
     }
     if (order.referrer_id) {
       const r = await getReseller(db, order.referrer_id);

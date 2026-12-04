@@ -187,4 +187,24 @@ export const MIGRATIONS: { name: string; statements: string[] }[] = [
 )`,
     ],
   },
+  {
+    name: "0004_device_limit",
+    statements: [
+      // How many computers may use a key at once. A computer holds a seat
+      // while it is not removed (devices.hidden_at IS NULL) and has checked
+      // in within the last SEAT_DAYS; older seats free themselves, because
+      // the app stops trusting its own seat after that long offline.
+      `ALTER TABLE licences ADD COLUMN max_devices INTEGER NOT NULL DEFAULT 3`,
+      // Computers removed from a key, so customers can be held to a few
+      // removals a month and can't rotate one key around many people.
+      `CREATE TABLE device_removals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  licence_id TEXT NOT NULL REFERENCES licences(id),
+  machine TEXT NOT NULL,
+  by TEXT NOT NULL,
+  at INTEGER NOT NULL
+)`,
+      `CREATE INDEX device_removals_licence ON device_removals (licence_id, at)`,
+    ],
+  },
 ];

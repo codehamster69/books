@@ -16,7 +16,12 @@ import {
   readJson,
   text,
 } from './http.js';
-import { insertLicenceIf, makeLicence, publicLicence } from './licences.js';
+import {
+  DEFAULT_MAX_DEVICES,
+  insertLicenceIf,
+  makeLicence,
+  publicLicence,
+} from './licences.js';
 import { indiaDate, term } from './pricing.js';
 
 export async function apply(request: Request, env: Env, session: Session) {
@@ -274,6 +279,7 @@ export async function allocate(request: Request, env: Env, session: Session) {
       renewed_by: null,
       revoked_at: null,
       revoke_reason: '',
+      max_devices: DEFAULT_MAX_DEVICES,
       created_at: now,
     }),
   });
