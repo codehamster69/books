@@ -38,6 +38,8 @@ const masters: BusyRow[] = [
   master(1009, 2, 'Office Rent Paid', 125),
   master(1010, 2, 'Capital Fund', 101),
   master(1011, 2, 'Mehta Steel', 117),
+  master(1012, 2, 'SGST Input @9%', 118),
+  master(1013, 2, 'CGST Output (RCM)', 118),
   master(2001, 8, 'Pcs.'),
   master(2002, 8, 'Kgs.'),
   master(3001, 5, 'Hardware'),
@@ -181,7 +183,7 @@ const year2024: BusyYear = {
   lines: [
     ledgerLine(1, 1, 1004, -500),
     ledgerLine(1, 2, 1005, -45),
-    ledgerLine(1, 3, 1006, -45),
+    ledgerLine(1, 3, 1012, -45),
     ledgerLine(1, 4, 1011, 590),
     {
       VchCode: 1,
@@ -223,6 +225,21 @@ test('convertBusy maps Busy masters onto the Tally import shapes', (t) => {
   t.deepEqual(ledger('Asha Traders').address, ['12 Market Road']);
   t.equal(ledger('Asha Traders').phone, '9000000000');
   t.equal(ledger('Asha Traders').incomeTaxNumber, 'ABCDE1234F');
+
+  t.equal(
+    out.ledgers.filter((l) => l.name === 'SGST').length,
+    1,
+    'split GST ledgers become one Ledra tax account'
+  );
+  t.equal(ledger('SGST').closingBalance, '45.00', 'their balances add up');
+  t.equal(ledger('SGST').parent, 'Duties & Taxes');
+  t.notOk(ledger('SGST Input @9%'));
+  t.ok(ledger('CGST Output (RCM)'), 'reverse-charge ledgers stay separate');
+  t.ok(
+    out.warnings?.includes(
+      'Busy GST ledgers "SGST", "SGST Input @9%" were imported into Ledra\'s SGST account'
+    )
+  );
 
   t.deepEqual(out.units, [
     { name: 'Pcs.', decimalPlaces: 0 },

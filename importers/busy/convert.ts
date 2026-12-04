@@ -106,7 +106,23 @@ const voucherTypes = new Map<number, string>([
   [19, 'Payment'],
 ]);
 
+const dutiesAndTaxes = 118;
 const cashOrBank = new Set([111, 112, 128]);
+
+/**
+ * Ledra keeps one CGST, SGST and IGST account for input and output tax, and
+ * builds invoices on them. Busy companies often split these ("CGST Output",
+ * "Input IGST 18%"); importing them into Ledra's accounts lets GST bills
+ * become real invoices instead of journals. UTGST is posted as SGST.
+ */
+function gstAccount(name: string): string | undefined {
+  // Cess, reverse charge, and GST TDS/TCS are separate liabilities.
+  if (/cess|rcm|reverse|tds|tcs/i.test(name)) return undefined;
+  const match = /(?:^|[^a-z])(cgst|sgst|utgst|igst)(?![a-z])/i.exec(name);
+  if (!match) return undefined;
+  const tax = match[1].toUpperCase();
+  return tax === 'UTGST' ? 'SGST' : tax;
+}
 const revenueGroups = new Set([purchaseGroup, saleGroup, 124, 125, 126, 127]);
 
 function num(value: unknown): number {
@@ -213,13 +229,31 @@ export function convertBusy(data: BusyCompanyData): BusyConversion {
   const profitAndLoss = ofType(MasterType.Ledger).filter(
     (row) => num(row.ParentGrp) === profitAndLossGroup
   );
+  const mergedTaxLedgers = new Map<string, string[]>();
   for (const row of ofType(MasterType.Ledger)) {
+    const taxAccount =
+      rootGroup(num(row.ParentGrp)) === dutiesAndTaxes
+        ? gstAccount(text(row.Name))
+        : undefined;
+    if (taxAccount) {
+      const names = mergedTaxLedgers.get(taxAccount) ?? [];
+      mergedTaxLedgers.set(taxAccount, [...names, text(row.Name)]);
+    }
     ledgerNames.set(
       num(row.Code),
       profitAndLoss.length === 1 && row === profitAndLoss[0]
         ? 'Profit & Loss A/c'
-        : text(row.Name)
+        : taxAccount ?? text(row.Name)
     );
+  }
+  for (const [account, names] of mergedTaxLedgers) {
+    if (names.length > 1 || names[0] !== account) {
+      warnings.push(
+        `Busy GST ledgers ${names
+          .map((name) => `"${name}"`)
+          .join(', ')} were imported into Ledra's ${account} account`
+      );
+    }
   }
   const ledgerName = (code: number) => {
     const name = ledgerNames.get(code);
@@ -251,17 +285,32 @@ export function convertBusy(data: BusyCompanyData): BusyConversion {
     movement.set(code, (movement.get(code) ?? 0) + num(line.Value1));
   }
 
-  const ledgers: TallyLedger[] = ofType(MasterType.Ledger).map((row) => {
+  const byName = new Map<string, TallyLedger>();
+  for (const row of ofType(MasterType.Ledger)) {
     const code = num(row.Code);
     const opening = num(openings.get(code)?.D1);
     const address = addresses.get(code) ?? {};
     const parentCode = num(row.ParentGrp);
-    return {
-      name: ledgerNames.get(code)!,
-      parent: parentCode === profitAndLossGroup ? '' : groupName(parentCode),
+    const name = ledgerNames.get(code)!;
+    const closing = opening + (movement.get(code) ?? 0);
+    const merged = byName.get(name);
+    if (merged) {
+      // Busy GST ledgers sharing one Ledra tax account add up.
+      merged.openingBalance = amount(Number(merged.openingBalance) + opening);
+      merged.closingBalance = amount(Number(merged.closingBalance) + closing);
+      continue;
+    }
+    byName.set(name, {
+      name,
+      parent:
+        parentCode === profitAndLossGroup
+          ? ''
+          : mergedTaxLedgers.has(name)
+          ? 'Duties & Taxes'
+          : groupName(parentCode),
       // Busy, like Tally, stores debit balances as negative numbers.
       openingBalance: amount(opening),
-      closingBalance: amount(opening + (movement.get(code) ?? 0)),
+      closingBalance: amount(closing),
       gstin: text(address.GSTNo).toUpperCase(),
       state: masterName(num(address.StateCodeLong)),
       address: ['Address1', 'Address2', 'Address3', 'Address4']
@@ -271,8 +320,9 @@ export function convertBusy(data: BusyCompanyData): BusyConversion {
       email: text(address.Email),
       phone: text(address.Mobile) || text(address.TelNo),
       incomeTaxNumber: text(address.ITPAN),
-    };
-  });
+    });
+  }
+  const ledgers = [...byName.values()];
 
   // Busy carries some balances into a new year that no voucher explains,
   // such as a revalued closing stock. Tell the user which ones differ.
@@ -290,17 +340,21 @@ export function convertBusy(data: BusyCompanyData): BusyConversion {
     const carried = new Map(
       next.folio.map((row) => [num(row.MasterCode), num(row.D1)])
     );
-    const differing = ofType(MasterType.Ledger)
-      .filter((row) => {
-        const code = num(row.Code);
-        const root = rootGroup(num(row.ParentGrp));
-        return (
-          !revenueGroups.has(root) &&
-          root !== profitAndLossGroup &&
-          amount(carried.get(code) ?? 0) !== amount(running.get(code) ?? 0)
-        );
-      })
-      .map((row) => ledgerNames.get(num(row.Code))!);
+    const differing = [
+      ...new Set(
+        ofType(MasterType.Ledger)
+          .filter((row) => {
+            const code = num(row.Code);
+            const root = rootGroup(num(row.ParentGrp));
+            return (
+              !revenueGroups.has(root) &&
+              root !== profitAndLossGroup &&
+              amount(carried.get(code) ?? 0) !== amount(running.get(code) ?? 0)
+            );
+          })
+          .map((row) => ledgerNames.get(num(row.Code))!)
+      ),
+    ];
     if (differing.length) {
       warnings.push(
         `Busy opened ${next.start.slice(

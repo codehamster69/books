@@ -268,7 +268,12 @@ async function runImport(
           (existing.isGroup === isGroup &&
             (existing.parentAccount || null) === parentAccount &&
             existing.rootType === rootType &&
-            (!type || existing.accountType === type))
+            (!type ||
+              existing.accountType === type ||
+              // Income and expense types are only a default; a chart account
+              // like "Office Rent" (no type) or "Rounded Off" is the same one.
+              (!isGroup &&
+                (type === 'Expense Account' || type === 'Income Account'))))
         ) {
           break;
         }
