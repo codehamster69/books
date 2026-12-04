@@ -3,7 +3,7 @@ import { shortcutsKey } from 'src/utils/injectionKeys';
 import { historyState, showSidebar } from 'src/utils/refs';
 import { formShortcuts } from 'src/utils/shortcutRegistry';
 import { toggleSidebar } from 'src/utils/ui';
-import { inject, onBeforeUnmount } from 'vue';
+import { inject, onBeforeUnmount, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 
 const shortcuts = inject(shortcutsKey);
@@ -16,6 +16,31 @@ shortcuts?.set(context, [formShortcuts.escape.code], () => {
   }
 });
 onBeforeUnmount(() => shortcuts?.delete(context));
+
+/*
+ * Hide the sidebar in narrow windows (tiling window managers, split view) so
+ * the page keeps its width, and bring it back when the window widens again,
+ * unless the user toggled it in between.
+ */
+const NARROW = 900;
+let autoHidden = false;
+function fitSidebar() {
+  const narrow = window.innerWidth < NARROW;
+  if (narrow && showSidebar.value) {
+    toggleSidebar(false);
+    autoHidden = true;
+  } else if (!narrow && autoHidden && !showSidebar.value) {
+    toggleSidebar(true);
+    autoHidden = false;
+  } else if (!narrow) {
+    autoHidden = false;
+  }
+}
+onMounted(() => {
+  fitSidebar();
+  window.addEventListener('resize', fitSidebar);
+});
+onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
 </script>
 <template>
   <div class="flex overflow-hidden">
@@ -84,9 +109,10 @@ onBeforeUnmount(() => shortcuts?.delete(context));
         rtl-rotate-180
         p-1
         m-4
-        opacity-0
+        opacity-60
         hover:opacity-100 hover:shadow-md
       "
+      :title="t`Show sidebar`"
       @click="() => toggleSidebar()"
     >
       <feather-icon name="chevrons-right" class="w-4 h-4" />

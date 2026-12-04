@@ -82,9 +82,17 @@ export default {
     if (this.show == null) {
       document.addEventListener('click', this.listener);
     }
+
+    this.escListener = (e) => {
+      if (e.key === 'Escape' && this.isOpen) {
+        this.close();
+      }
+    };
+    document.addEventListener('keydown', this.escListener);
   },
   beforeUnmount() {
     this.popper && this.popper.destroy();
+    document.removeEventListener('keydown', this.escListener);
     if (this.listener) {
       document.removeEventListener('click', this.listener);
       delete this.listener;
