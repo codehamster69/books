@@ -155,8 +155,9 @@ export class SalesInvoice extends BaseSalesInvoice {
     });
   }
 
-  async getGrandTotal(): Promise<Money> {
-    const total = await super.getGrandTotal();
+  // TCS is added before the bill total is rounded to the rupee.
+  async getUnroundedGrandTotal(): Promise<Money> {
+    const total = await super.getUnroundedGrandTotal();
     return total.add(this.tcsAmount ?? this.fyo.pesa(0));
   }
 
@@ -253,7 +254,7 @@ export class SalesInvoice extends BaseSalesInvoice {
     },
     grandTotal: {
       formula: async () => await this.getGrandTotal(),
-      dependsOn: ['loyaltyPoints', 'tcsAmount'],
+      dependsOn: ['loyaltyPoints', 'tcsAmount', 'roundTotal'],
     },
   };
 

@@ -131,10 +131,17 @@ export async function getPrintTemplatePropValues(
     (values.doc as PrintTemplateData).cheque = await getChequeValues(doc);
   }
 
+  const roundOff = doc.roundOff as Money | undefined;
   (values.doc as PrintTemplateData).subTotal = doc.fyo.format(
-    ((doc.grandTotal as Money) ?? (doc.amount as Money)).sub(totalTax || 0),
+    ((doc.grandTotal as Money) ?? (doc.amount as Money))
+      .sub(totalTax || 0)
+      .sub(roundOff ?? 0),
     ModelNameEnum.Currency
   );
+  // Shown on the bill only when the total was rounded.
+  (values.doc as PrintTemplateData).roundOff = roundOff?.float
+    ? doc.fyo.format(roundOff, ModelNameEnum.Currency)
+    : '';
 
   const printSettings = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
   const printValues = await getPrintTemplateDocValues(
@@ -441,6 +448,7 @@ export function getPrintTemplatePropHints(schemaName: string, fyo: Fyo) {
 
   if (schemaName?.endsWith('Invoice')) {
     (hints.doc as PrintTemplateData).totalDiscount = fyo.t`Total Discount`;
+    (hints.doc as PrintTemplateData).roundOff = fyo.t`Round Off`;
     (hints.doc as PrintTemplateData).showHSN = fyo.t`Show HSN`;
     (hints.doc as PrintTemplateData).tcsCollected = fyo.t`TCS Collected`;
     (hints.doc as PrintTemplateData).tcsLabel = fyo.t`TCS Label`;

@@ -88,6 +88,20 @@
       "section": "Tax and Totals"
     },
     {
+      "fieldname": "roundTotal",
+      "label": "Round Off Total",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "roundOff",
+      "label": "Round Off",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
       "fieldname": "grandTotal",
       "label": "Grand Total",
       "fieldtype": "Currency",

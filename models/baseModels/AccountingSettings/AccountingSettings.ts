@@ -27,6 +27,7 @@ export class AccountingSettings extends Doc {
   enaenableItemEnquiry?: boolean;
   enablePointOfSaleWithOutInventory?: boolean;
   enablePartialPayment?: boolean;
+  roundInvoiceTotal?: boolean;
   enableitemGroup?: boolean;
 
   static filters: FiltersMap = {

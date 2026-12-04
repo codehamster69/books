@@ -93,6 +93,8 @@ export abstract class Invoice extends Transactional {
   priceList?: string;
   costCenter?: string;
   netTotal?: Money;
+  roundTotal?: boolean;
+  roundOff?: Money;
   grandTotal?: Money;
   baseGrandTotal?: Money;
   outstandingAmount?: Money;
@@ -630,9 +632,20 @@ export abstract class Invoice extends Transactional {
     return;
   }
 
-  getGrandTotal() {
+  async getGrandTotal() {
+    const total = await this.getUnroundedGrandTotal();
+    if (!this.roundTotal) {
+      return total;
+    }
+
+    // Round half away from zero, so a return mirrors its invoice.
+    const rounded = this.fyo.pesa(total.abs().round(0));
+    return total.isNegative() ? rounded.neg() : rounded;
+  }
+
+  async getUnroundedGrandTotal(): Promise<Money> {
     if (this.redeemLoyaltyPoints) {
-      return this.getLPAddedBaseGrandTotal();
+      return await this.getLPAddedBaseGrandTotal();
     }
 
     return this.getGrandTotalBeforeLoyalty();
@@ -1326,7 +1339,17 @@ export abstract class Invoice extends Transactional {
     taxes: { formula: async () => await this.getTaxSummary() },
     grandTotal: {
       formula: async () => await this.getGrandTotal(),
-      dependsOn: ['loyaltyPoints'],
+      dependsOn: ['loyaltyPoints', 'roundTotal'],
+    },
+    roundOff: {
+      formula: async () =>
+        this.roundTotal
+          ? (this.grandTotal as Money).sub(
+              // As printed: the total before rounding, to the paisa.
+              this.fyo.pesa((await this.getUnroundedGrandTotal()).round(2))
+            )
+          : this.fyo.pesa(0),
+      dependsOn: ['grandTotal'],
     },
     baseGrandTotal: {
       formula: () => (this.grandTotal as Money).mul(this.exchangeRate! ?? 1),
@@ -1473,6 +1496,10 @@ export abstract class Invoice extends Transactional {
     taxes: () => !this.taxes?.length,
     baseGrandTotal: () =>
       this.exchangeRate === 1 || this.baseGrandTotal!.isZero(),
+    roundTotal: () =>
+      !this.roundTotal &&
+      !this.fyo.singles.AccountingSettings?.roundInvoiceTotal,
+    roundOff: () => !this.roundOff || this.roundOff.isZero(),
     terms: () => !(this.terms || !(this.isSubmitted || this.isCancelled)),
     attachment: () =>
       !(this.attachment || !(this.isSubmitted || this.isCancelled)),
@@ -1507,6 +1534,8 @@ export abstract class Invoice extends Transactional {
       doc instanceof Invoice &&
       !!doc.autoStockTransferLocation,
     numberSeries: (doc) => getNumberSeries(doc.schemaName, doc.fyo),
+    roundTotal: (doc) =>
+      !!doc.fyo.singles.AccountingSettings?.roundInvoiceTotal,
     terms: (doc) => {
       const defaults = doc.fyo.singles.Defaults;
       if (doc.schemaName === ModelNameEnum.SalesInvoice) {
