@@ -1,0 +1,5 @@
+{
+  "lastReviewed": null,
+  "actChangeDate": "2026-04-01",
+  "note": "TCS goods under section 394(1) of the Income-tax Act, 2025. Collection codes are OFFICIAL: Annexure 2 of Protean's Form 143 file format v1.2 (tinpan.proteantech.in, 22 July 2026 release). Rates and thresholds are NOT YET VERIFIED against the enacted text: 2% for liquor, tendu leaves, timber, forest produce, scrap and minerals (Finance Act 2026, per taxsutra.com, cleartax.in and businesstoday.in), 1% above 10 lakh for motor vehicles and notified luxury goods. Without the buyer's PAN the rate is twice the normal rate or 5%, whichever is higher (as under the 1961 Act's section 206CC; unverified for the 2025 Act). A CA should check each entry and then set lastReviewed. Remittances under LRS and tour packages are left out: they are collected by banks and tour operators, not by traders."
+}

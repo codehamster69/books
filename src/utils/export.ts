@@ -8,6 +8,7 @@ import {
   TargetField,
 } from 'schemas/types';
 import { generateCSV } from 'utils/csvParser';
+import { generateXLSX } from 'utils/xlsx';
 import { GetAllOptions, QueryFilter } from 'utils/db/types';
 import { getMapFromList, safeParseFloat } from 'utils/index';
 import { ExportField, ExportTableField } from './types';
@@ -91,6 +92,62 @@ export async function getCsvExportData(
   filters: QueryFilter,
   fyo: Fyo
 ): Promise<string> {
+  const rows = await getExportMatrix(
+    schemaName,
+    fields,
+    tableFields,
+    limit,
+    filters,
+    fyo
+  );
+  return generateCSV(rows);
+}
+
+/**
+ * Same layout as the CSV export (labels row, then the schema.field keys row
+ * the Import Wizard reads), as an Excel workbook with numbers kept numeric.
+ */
+export async function getXlsxExportData(
+  schemaName: string,
+  fields: ExportField[],
+  tableFields: ExportTableField[],
+  limit: number | null,
+  filters: QueryFilter,
+  fyo: Fyo
+): Promise<Uint8Array> {
+  const rows = await getExportMatrix(
+    schemaName,
+    fields,
+    tableFields,
+    limit,
+    filters,
+    fyo
+  );
+  const label = fyo.schemaMap[schemaName]?.label ?? schemaName;
+  return await generateXLSX([
+    {
+      name: label,
+      rows: rows.map((row) =>
+        row.map((value) => {
+          if (value === null || value === undefined) return null;
+          if (typeof value === 'number') return value;
+          if ((value as unknown) instanceof Date)
+            return (value as unknown as Date).toISOString();
+          return String(value);
+        })
+      ),
+    },
+  ]);
+}
+
+async function getExportMatrix(
+  schemaName: string,
+  fields: ExportField[],
+  tableFields: ExportTableField[],
+  limit: number | null,
+  filters: QueryFilter,
+  fyo: Fyo
+): Promise<RawValue[][]> {
   const { childTableData, parentData } = await getExportData(
     schemaName,
     fields,
@@ -146,7 +203,7 @@ export async function getCsvExportData(
   rows.unshift(keys);
   rows.unshift(labels);
 
-  return generateCSV(rows);
+  return rows;
 }
 
 function getCsvHeaders(

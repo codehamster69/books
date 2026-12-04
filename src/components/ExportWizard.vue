@@ -93,6 +93,7 @@ import { Field, FieldTypeEnum } from 'schemas/types';
 import { fyo } from 'src/initFyo';
 import {
   getCsvExportData,
+  getXlsxExportData,
   getExportFields,
   getExportTableFields,
   getJsonExportData,
@@ -131,7 +132,7 @@ export default defineComponent({
     return {
       limit: null,
       useListFilters: true,
-      exportFormat: 'csv',
+      exportFormat: 'xlsx',
       fields: exportFields,
       tableFields: exportTableFields,
     } as ExportWizardData;
@@ -179,8 +180,9 @@ export default defineComponent({
           label: t`Export Format`,
           fieldname: 'exportFormat',
           options: [
-            { value: 'json', label: 'JSON' },
+            { value: 'xlsx', label: 'Excel' },
             { value: 'csv', label: 'CSV' },
+            { value: 'json', label: 'JSON' },
           ],
         } as Field,
       };
@@ -225,8 +227,17 @@ export default defineComponent({
         JSON.stringify(this.useListFilters ? this.listFilters : {})
       );
 
-      let data: string;
-      if (this.exportFormat === 'json') {
+      let data: string | Uint8Array;
+      if (this.exportFormat === 'xlsx') {
+        data = await getXlsxExportData(
+          this.schemaName,
+          this.fields,
+          this.tableFields,
+          this.limit,
+          filters,
+          fyo
+        );
+      } else if (this.exportFormat === 'json') {
         data = await getJsonExportData(
           this.schemaName,
           this.fields,
@@ -248,7 +259,7 @@ export default defineComponent({
 
       await this.saveExportData(data);
     },
-    async saveExportData(data: string) {
+    async saveExportData(data: string | Uint8Array) {
       const fileName = this.getFileName();
       const { canceled, filePath } = await getSavePath(
         fileName,

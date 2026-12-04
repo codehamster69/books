@@ -1,0 +1,12 @@
+{
+  "name": "Item",
+  "fields": [
+    {
+      "fieldname": "tcsSection",
+      "label": "TCS Goods",
+      "placeholder": "TCS Goods",
+      "fieldtype": "AutoComplete",
+      "section": "Default"
+    }
+  ]
+}
