@@ -93,7 +93,10 @@ import {
 } from '@vue/compiler-dom';
 import { Verb } from 'fyo/telemetry/types';
 import ErrorBoundary from 'src/components/ErrorBoundary.vue';
-import { getPathAndMakePDF } from 'src/utils/printTemplates';
+import {
+  constructPrintDocument,
+  getPathAndMakePDF,
+} from 'src/utils/printTemplates';
 import { PrintValues } from 'src/utils/types';
 import { defineComponent, PropType } from 'vue';
 import ScaledContainer from './ScaledContainer.vue';
@@ -205,6 +208,16 @@ export default defineComponent({
     },
     getCodeFrame(loc: SourceLocation) {
       return generateCodeFrame(this.template, loc.start.offset, loc.end.offset);
+    },
+    /** Standalone HTML of the rendered print, for email and WhatsApp. */
+    getPrintHtml(): string | null {
+      const container = this.$refs.scaledContainer as
+        | { $el?: HTMLElement }
+        | undefined;
+      const innerHTML = container?.$el?.children[0]?.innerHTML;
+      return typeof innerHTML === 'string'
+        ? constructPrintDocument(innerHTML)
+        : null;
     },
     async savePDF(name?: string, shouldPrint?: boolean) {
       /* eslint-disable */

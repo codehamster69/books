@@ -19,6 +19,7 @@ import {
   Periodicity,
   ReportCell,
   ReportData,
+  ReportDrillDown,
   ReportRow,
   Tree,
   TreeNode,
@@ -217,7 +218,50 @@ export abstract class AccountReport extends LedgerReport {
       isGroup: !!al.isGroup,
       folded: false,
       foldedBelow: false,
+      drillDown: this.getAccountDrillDown(al),
     } as ReportRow;
+  }
+
+  /**
+   * A ledger account row opens that account's General Ledger for the
+   * report's period, oldest first with an opening balance, so the figure can
+   * be traced to its vouchers. Groups fold instead; total rows have no
+   * account behind them.
+   */
+  getAccountDrillDown(al: AccountListNode): ReportDrillDown | undefined {
+    if (al.isGroup || !this.accountMap?.[al.name]) {
+      return undefined;
+    }
+
+    const period = (this._dateRanges ?? []).filter(
+      (range) => range.fromDate.year > 1 && range.toDate.year < 9999
+    );
+    if (!period.length) {
+      return undefined;
+    }
+
+    const fromDate = DateTime.min(...period.map((r) => r.fromDate));
+    const toDate = DateTime.max(...period.map((r) => r.toDate));
+    return {
+      reportName: 'GeneralLedger',
+      filters: {
+        account: al.name,
+        fromDate: fromDate.toISODate()!,
+        // Ranges end the day before toDate; the ledger's toDate is inclusive.
+        toDate: toDate.minus({ days: 1 }).toISODate()!,
+        groupBy: 'account',
+        ascending: true,
+        // Balance sheet figures carry history; income and expense are for
+        // the period alone.
+        showOpening: ['Asset', 'Liability', 'Equity'].includes(
+          this.accountMap[al.name].rootType
+        ),
+        referenceType: 'All',
+        // Clear filters left over from an earlier visit to the ledger.
+        referenceName: null,
+        party: null,
+      },
+    };
   }
 
   async _getGroupedByDateRanges(): Promise<AccountNameValueMapMap> {

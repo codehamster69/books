@@ -125,6 +125,11 @@ const routes: RouteRecordRaw[] = [
     component: ImportFromTally,
   },
   {
+    path: '/export-to-tally',
+    name: 'Export to Tally',
+    component: () => import('src/pages/TallyExport.vue'),
+  },
+  {
     path: '/scan-bill',
     name: 'Scan Bill',
     component: () => import('src/pages/Assist/ScanBill.vue'),
