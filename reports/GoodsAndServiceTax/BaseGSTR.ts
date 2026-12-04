@@ -10,6 +10,26 @@ import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
 import getGSTRExportActions from './gstExporter';
+
+/**
+ * Date filter for a GST period of whole days in the user's time zone.
+ * Invoice dates are stored as UTC timestamps (an invoice made at 6 pm IST on
+ * the 30th is "...30T12:30:00.000Z"), so comparing them with a bare
+ * "<= 2026-11-30" left out every invoice on the period's last day, and
+ * invoices made just after local midnight fell into the previous day.
+ */
+export function gstPeriodFilter(fromDate?: string, toDate?: string): string[] {
+  const date: string[] = [];
+  if (toDate) {
+    const end = DateTime.fromISO(toDate).startOf('day').plus({ days: 1 });
+    date.push('<', end.toUTC().toISO()!);
+  }
+  if (fromDate) {
+    const start = DateTime.fromISO(fromDate).startOf('day');
+    date.push('>=', start.toUTC().toISO()!);
+  }
+  return date;
+}
 import { GSTRRow, GSTRType, TransferType, TransferTypeEnum } from './types';
 
 export abstract class BaseGSTR extends Report {
@@ -131,14 +151,7 @@ export abstract class BaseGSTR extends Report {
   }
 
   async loadInvoiceDocs(): Promise<Invoice[]> {
-    const date: string[] = [];
-    if (this.toDate) {
-      date.push('<=', this.toDate);
-    }
-
-    if (this.fromDate) {
-      date.push('>=', this.fromDate);
-    }
+    const date = gstPeriodFilter(this.fromDate, this.toDate);
 
     const schema = this.fyo.schemaMap[this.schemaName]!;
     const tableFields = schema.fields.filter(

@@ -5,7 +5,7 @@ import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { getB2clThreshold, getStateCode } from 'regional/in/gst-rules';
-import { BaseGSTR } from './BaseGSTR';
+import { BaseGSTR, gstPeriodFilter } from './BaseGSTR';
 import { GSTR1 } from './GSTR1';
 import { GSTRRow } from './types';
 
@@ -308,7 +308,10 @@ export async function getGstr1Data(
   const cancelled = (
     await fyo.db.getAllRaw(ModelNameEnum.SalesInvoice, {
       fields: ['name', 'returnAgainst'],
-      filters: { date: ['<=', toDate, '>=', fromDate], cancelled: true },
+      filters: {
+        date: gstPeriodFilter(fromDate, toDate),
+        cancelled: true,
+      },
     })
   ).map((raw) => ({
     name: raw.name as string,
