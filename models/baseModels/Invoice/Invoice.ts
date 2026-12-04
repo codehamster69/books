@@ -37,10 +37,12 @@ import { validateBatch } from 'models/inventory/helpers';
 import { validateAgainstOrder } from '../Order/fulfilment';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { getDueDate } from 'utils/credit';
 import { FieldTypeEnum, Schema } from 'schemas/types';
 import { getIsNullOrUndef, joinMapLists, safeParseFloat } from 'utils';
 import { Defaults } from '../Defaults/Defaults';
 import { InvoiceItem } from '../InvoiceItem/InvoiceItem';
+import type { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { Item } from '../Item/Item';
 import { Party } from '../Party/Party';
 import { Payment } from '../Payment/Payment';
@@ -89,6 +91,7 @@ export abstract class Invoice extends Transactional {
   account?: string;
   currency?: string;
   priceList?: string;
+  costCenter?: string;
   netTotal?: Money;
   roundTotal?: boolean;
   roundOff?: Money;
@@ -237,6 +240,21 @@ export abstract class Invoice extends Transactional {
       !this.fyo.singles?.AccountingSettings?.discountAccount
     ) {
       throw new ValidationError(this.fyo.t`Discount Account is not set.`);
+    }
+    if (this.isReturn && this.dueDate && !this.submitted) {
+      // A return copies its bill's due date, which means nothing for it.
+      this.dueDate = null;
+    }
+    if (
+      !this.isQuote &&
+      !this.isReturn &&
+      this.dueDate &&
+      this.date &&
+      getDueDate(this.dueDate as Date, 0) < getDueDate(this.date as Date, 0)
+    ) {
+      throw new ValidationError(
+        this.fyo.t`Due Date cannot be before the bill date.`
+      );
     }
     await validateBatch(this);
     await validateAgainstOrder(this);
@@ -603,6 +621,15 @@ export abstract class Invoice extends Transactional {
     }
 
     return itemDiscountAmount.add(invoiceDiscountAmount);
+  }
+
+  /**
+   * Charges outside the lines, posted before the round-off entry. Regional
+   * models add theirs (India: TCS on sales).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await
+  async postOtherCharges(posting: LedgerPosting): Promise<void> {
+    return;
   }
 
   async getGrandTotal() {
@@ -1181,6 +1208,21 @@ export abstract class Invoice extends Transactional {
   }
 
   formulas: FormulaMap = {
+    dueDate: {
+      formula: async () => {
+        if (this.isQuote || this.isReturn || !this.party || !this.date) {
+          return null;
+        }
+
+        const creditDays = (await this.fyo.getValue(
+          ModelNameEnum.Party,
+          this.party,
+          'creditDays'
+        )) as number | undefined;
+        return getDueDate(this.date as Date, creditDays ?? 0);
+      },
+      dependsOn: ['party', 'date'],
+    },
     account: {
       formula: async () => {
         return (await this.fyo.getValue(
@@ -1423,6 +1465,10 @@ export abstract class Invoice extends Transactional {
   }
 
   hidden: HiddenMap = {
+    dueDate: () => this.isQuote || this.isReturn,
+    costCenter: () =>
+      !this.fyo.singles.AccountingSettings?.enableCostCenters &&
+      !this.costCenter,
     makeAutoPayment: () => {
       if (this.submitted) {
         return true;

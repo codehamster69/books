@@ -1,0 +1,53 @@
+{
+  "name": "Budget",
+  "label": "Budget",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Budget Name",
+      "fieldtype": "Data",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "fromDate",
+      "label": "From Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "toDate",
+      "label": "To Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "placeholder": "Whole company",
+      "section": "Default"
+    },
+    {
+      "fieldname": "accounts",
+      "label": "Accounts",
+      "fieldtype": "Table",
+      "target": "BudgetAccount",
+      "required": true,
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Accounts"
+    }
+  ],
+  "quickEditFields": ["fromDate", "toDate", "costCenter"],
+  "keywordFields": ["name", "costCenter"]
+}

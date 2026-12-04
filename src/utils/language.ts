@@ -16,6 +16,7 @@ export const languageCodeMap: Record<string, string> = {
   Hindi: 'hi',
   Indonesian: 'id',
   Korean: 'ko',
+  Marathi: 'mr',
   Nepali: 'np',
   Persian: 'fa',
   Portuguese: 'pt',
@@ -24,12 +25,16 @@ export const languageCodeMap: Record<string, string> = {
   Spanish: 'es',
   Swedish: 'sv',
   Albanian: 'sq',
+  Tamil: 'ta',
   Turkish: 'tr',
 };
 
 // Shown in the language selector instead of the English name (value is unchanged)
 export const languageLabelMap: Record<string, string> = {
+  Gujarati: 'ગુજરાતી (Gujarati)',
   Hindi: 'हिन्दी (Hindi)',
+  Marathi: 'मराठी (Marathi)',
+  Tamil: 'தமிழ் (Tamil)',
 };
 
 export async function setLanguageMap(

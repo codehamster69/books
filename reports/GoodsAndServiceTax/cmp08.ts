@@ -1,0 +1,112 @@
+/**
+ * CMP-08, the quarterly statement of a composition taxpayer, worked out from
+ * the books. Composition sellers issue bills of supply without GST and pay
+ * a flat rate on turnover instead (CGST Rules, rule 7):
+ *
+ * - manufacturers: 1% of turnover in the state
+ * - traders: 1% of turnover of taxable supplies (exempt supplies left out)
+ * - restaurants: 5% of turnover
+ * - service providers under section 10(2A): 6% of turnover
+ *
+ * Half of it is CGST and half SGST/UTGST. CMP-08 is filed online on the GST
+ * portal (there is no offline tool), so this gives the figures to type in.
+ * Inward supplies under reverse charge are not tracked and show as zero.
+ */
+import type { Fyo } from 'fyo';
+import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
+import { GSTR1 } from './GSTR1';
+
+export type CompositionCategory =
+  | 'Manufacturer'
+  | 'Trader'
+  | 'Restaurant'
+  | 'Services';
+
+export const compositionRates: Record<CompositionCategory, number> = {
+  Manufacturer: 1,
+  Trader: 1,
+  Restaurant: 5,
+  Services: 6,
+};
+
+export interface Cmp08Data {
+  fromDate: string;
+  toDate: string;
+  category: CompositionCategory;
+  /** Percent, CGST and SGST together */
+  rate: number;
+  /** Table 3, row 1: outward supplies including exempt */
+  outward: number;
+  /** Part of outward the rate applies to */
+  taxedTurnover: number;
+  exempt: number;
+  cgst: number;
+  sgst: number;
+  total: number;
+}
+
+const round = (value: number) => Math.round(value * 100) / 100 || 0;
+
+/** `YYYY-MM-DD` first and last day of a quarter of a financial year */
+export function getCmp08Quarter(year: number, quarter: 1 | 2 | 3 | 4) {
+  const startMonth = 4 + (quarter - 1) * 3;
+  const y = startMonth > 12 ? year + 1 : year;
+  const m = ((startMonth - 1) % 12) + 1;
+  const last = new Date(Date.UTC(y, m + 2, 0)).getUTCDate();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    fromDate: `${y}-${pad(m)}-01`,
+    toDate: `${y}-${pad(m + 2)}-${pad(last)}`,
+  };
+}
+
+export async function getCmp08Data(
+  fyo: Fyo,
+  options: { fromDate: string; toDate: string; category: CompositionCategory }
+): Promise<Cmp08Data> {
+  const report = new GSTR1(fyo);
+  report.fromDate = options.fromDate;
+  report.toDate = options.toDate;
+  const docs = (await report.loadInvoiceDocs()) as Invoice[];
+
+  let outward = 0;
+  let exempt = 0;
+  for (const doc of docs) {
+    for (const item of doc.items ?? []) {
+      const value = doc.getItemTaxableAmount(item).float;
+      let kind = '';
+      if (item.tax) {
+        const tax = await doc.getTax(item.tax);
+        for (const { account } of (tax.details ?? []) as TaxDetail[]) {
+          if (['Exempt', 'Nil Rated', 'Non GST'].includes(account ?? '')) {
+            kind = account!;
+          }
+        }
+      }
+      // Non-GST supplies are not part of turnover for the composition tax.
+      if (kind === 'Non GST') {
+        continue;
+      }
+      outward += value;
+      if (kind) {
+        exempt += value;
+      }
+    }
+  }
+
+  const rate = compositionRates[options.category];
+  const taxedTurnover = round(
+    options.category === 'Trader' ? outward - exempt : outward
+  );
+  const half = round((taxedTurnover * rate) / 200);
+  return {
+    ...options,
+    rate,
+    outward: round(outward),
+    taxedTurnover,
+    exempt: round(exempt),
+    cgst: half,
+    sgst: half,
+    total: round(half * 2),
+  };
+}

@@ -89,6 +89,14 @@
       "section": "Details"
     },
     {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
+      "section": "Details"
+    },
+    {
       "fieldname": "clearanceDate",
       "label": "Clearance Date",
       "placeholder": "Clearance Date",
@@ -104,9 +112,17 @@
     },
     {
       "fieldname": "referenceDate",
-      "label": "Reference Date",
+      "label": "Reference / Cheque Date",
       "placeholder": "Ref. Date",
       "fieldtype": "Date",
+      "section": "Details"
+    },
+    {
+      "fieldname": "isPostDated",
+      "label": "Post-dated Cheque",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Save it now and submit it on the cheque date. The entry posts on the cheque date.",
       "section": "Details"
     },
     {
@@ -180,6 +196,7 @@
     "paymentAccount",
     "referenceId",
     "referenceDate",
+    "isPostDated",
     "clearanceDate",
     "amount",
     "writeoff",

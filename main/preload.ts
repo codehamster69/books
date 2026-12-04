@@ -11,6 +11,13 @@ import config from 'utils/config';
 import type { DatabaseMethod } from 'utils/db/types';
 import type { BackendResponse } from 'utils/ipc/types';
 import type { LicenceStatus } from 'utils/licence';
+import type {
+  EmailAttachment,
+  EmailMessage,
+  SendResult,
+  SmtpSettings,
+  SmtpSettingsView,
+} from './email';
 import { IPC_ACTIONS, IPC_CHANNELS, IPC_MESSAGES } from 'utils/messages';
 import type {
   ConfigFilesWithModified,
@@ -212,6 +219,34 @@ const ipc = {
     )) as string;
   },
 
+  async getSmtpSettings() {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.GET_SMTP_SETTINGS
+    )) as SmtpSettingsView | null;
+  },
+
+  async saveSmtpSettings(settings: SmtpSettings, password?: string) {
+    await ipcRenderer.invoke(IPC_ACTIONS.SAVE_SMTP_SETTINGS, settings, password);
+  },
+
+  async testSmtp() {
+    return (await ipcRenderer.invoke(IPC_ACTIONS.TEST_SMTP)) as SendResult;
+  },
+
+  async sendEmail(message: EmailMessage) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.SEND_EMAIL,
+      message
+    )) as SendResult;
+  },
+
+  async saveSharePdf(attachment: EmailAttachment) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.SAVE_SHARE_PDF,
+      attachment
+    )) as string;
+  },
+
   async getLicenceStatus() {
     return (await ipcRenderer.invoke(
       IPC_ACTIONS.GET_LICENCE_STATUS
@@ -264,6 +299,60 @@ const ipc = {
     ipcRenderer.on(IPC_CHANNELS.CONSOLE_LOG, (_event, ...args: unknown[]) =>
       listener(...args)
     );
+  },
+
+  registerLanChangesListener(
+    listener: (batch: {
+      changes: { schemaName: string; name: string }[];
+      reload: boolean;
+    }) => void
+  ) {
+    ipcRenderer.on(IPC_CHANNELS.LAN_CHANGES, (_event, batch) =>
+      listener(batch as Parameters<typeof listener>[0])
+    );
+  },
+
+  lan: {
+    async status() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_STATUS
+      )) as BackendResponse;
+    },
+
+    async startSharing(port?: number) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_START_SHARING,
+        port
+      )) as BackendResponse;
+    },
+
+    async stopSharing() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_STOP_SHARING
+      )) as BackendResponse;
+    },
+
+    async newCode() {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_NEW_CODE
+      )) as BackendResponse;
+    },
+
+    async addConnection(host: string, port: number, code: string) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_ADD_CONNECTION,
+        host,
+        port,
+        code
+      )) as BackendResponse;
+    },
+
+    async removeConnection(dbPath: string) {
+      return (await ipcRenderer.invoke(
+        IPC_ACTIONS.LAN_REMOVE_CONNECTION,
+        dbPath
+      )) as BackendResponse;
+    },
   },
 
   db: {

@@ -206,6 +206,24 @@ export default defineComponent({
       this.shortcuts.pmod.set(this.context, ['KeyE'], () =>
         this.exportButton?.$el.click()
       );
+      // Tally-style: Up/Down move through the list, Enter opens the entry.
+      type RowKeys = {
+        moveSelection(direction: 1 | -1): void;
+        openSelection(): void;
+      };
+      const list = () => this.$refs.list as RowKeys | undefined;
+      this.shortcuts.set(this.context, ['ArrowDown'], () =>
+        list()?.moveSelection(1)
+      );
+      this.shortcuts.set(this.context, ['ArrowUp'], () =>
+        list()?.moveSelection(-1)
+      );
+      this.shortcuts.set(this.context, ['Enter'], () => {
+        if (document.activeElement?.closest('button, a, select, textarea')) {
+          return;
+        }
+        list()?.openSelection();
+      });
     },
     updatedData(listFilters: QueryFilter) {
       this.listFilters = listFilters;

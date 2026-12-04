@@ -73,6 +73,13 @@
       "section": "Features"
     },
     {
+      "fieldname": "enableCostCenters",
+      "label": "Enable Cost Centres",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Features"
+    },
+    {
       "fieldname": "enableInventory",
       "label": "Enable Inventory",
       "fieldtype": "Check",

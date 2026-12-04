@@ -138,6 +138,12 @@
         <p>{{ doc.totalDiscount }}</p>
       </div>
 
+      <!-- TCS collected (India) -->
+      <div class="flex pl-2 justify-between py-3 border-t" v-if="doc.tcsCollected">
+        <h3>{{ doc.tcsLabel }}</h3>
+        <p>{{ doc.tcsCollected }}</p>
+      </div>
+
       <!-- Round Off (when the total is rounded) -->
       <div class="flex pl-2 justify-between py-3 border-t" v-if="doc.roundOff">
         <h3>{{ t`Round Off` }}</h3>

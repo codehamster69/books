@@ -13,10 +13,12 @@ import {
   unlinkIfExists,
 } from '../helpers';
 import patches from '../patches';
-import { canAppendAuditLog, setAuditUser } from './auditLog';
+import { canAppendAuditLog, clearAuditUsers, setAuditUser } from './auditLog';
+import { ChangeFeed } from './changeFeed';
 import { CompanyBackups } from './backups';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
+import { currentClient } from './requestContext';
 import { runPatches } from './runPatch';
 import { BespokeFunction, Patch, RawCustomField } from './types';
 import {
@@ -25,6 +27,10 @@ import {
   checkWrite,
   countUsers,
   createUserTable,
+  deleteRole,
+  getSession,
+  listRoles,
+  saveRole,
   isBookkeeping,
   listUsers,
   setPassword,
@@ -36,7 +42,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
   db?: DatabaseCore;
   rawCustomFields: RawCustomField[] = [];
   #hasUsers = false;
-  #session?: UserSession;
+  /** Signed-in user per client: this window, or a computer on the LAN */
+  #sessions = new Map<string, UserSession>();
+  /** Writes to the open company, for other computers on the LAN */
+  readonly changes = new ChangeFeed();
+  #clientLicenceDenials = new Map<string, string>();
+  countryCode?: string;
   /**
    * Set by the main process: returns why the licence forbids changes, or
    * null. Reads and the app's own bookkeeping writes are never blocked, so
@@ -47,6 +58,37 @@ export class DatabaseManager extends DatabaseDemuxBase {
   #backupTimer?: NodeJS.Timeout;
   #companyOperation: Promise<unknown> = Promise.resolve();
   #pendingCompanyOperations = 0;
+
+  get #session(): UserSession | undefined {
+    return this.#sessions.get(currentClient());
+  }
+
+  set #session(session: UserSession | undefined) {
+    if (session) {
+      this.#sessions.set(currentClient(), session);
+    } else {
+      this.#sessions.delete(currentClient());
+    }
+  }
+
+  get hasUsers() {
+    return this.#hasUsers;
+  }
+
+  /** Sign out a LAN client, e.g. when sharing stops. */
+  signOutClient(client: string) {
+    this.#sessions.delete(client);
+    this.#clientLicenceDenials.delete(client);
+  }
+
+  /** Why a LAN computer's own licence forbids changes, or null. */
+  setClientLicenceDenial(client: string, denial: string | null) {
+    if (denial) {
+      this.#clientLicenceDenials.set(client, denial);
+    } else {
+      this.#clientLicenceDenials.delete(client);
+    }
+  }
 
   get hasOpenCompany() {
     return !!this.db || this.#pendingCompanyOperations > 0;
@@ -153,7 +195,10 @@ export class DatabaseManager extends DatabaseDemuxBase {
   }
 
   async #close(backUp: boolean) {
-    this.#signOut();
+    this.#sessions.clear();
+    this.#clientLicenceDenials.clear();
+    clearAuditUsers();
+    this.changes.reset();
     this.#hasUsers = false;
     if (this.#backupTimer) {
       clearInterval(this.#backupTimer);
@@ -224,6 +269,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
     await this.setRawCustomFields();
     const schemaMap = getSchemas(countryCode, this.rawCustomFields);
     this.db.setSchemaMap(schemaMap);
+    this.countryCode = countryCode;
     return countryCode;
   }
 
@@ -333,7 +379,10 @@ export class DatabaseManager extends DatabaseDemuxBase {
     await createUserTable(knex);
     this.#hasUsers = (await countUsers(knex)) > 0;
     this.db!.writeGuard = (context) => {
-      const licenceDenial = this.licenceWriteDenial?.();
+      // The host's licence, and for a LAN computer its own licence too.
+      const licenceDenial =
+        this.licenceWriteDenial?.() ||
+        this.#clientLicenceDenials.get(currentClient());
       if (licenceDenial && !isBookkeeping(context)) {
         throw new ForbiddenError(licenceDenial);
       }
@@ -343,7 +392,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
       if (!this.#session) {
         throw new ForbiddenError('Sign in to change the books.');
       }
-      checkWrite(this.#session.role, context);
+      checkWrite(this.#session.role, context, this.#session.permissions);
     };
   }
 
@@ -407,11 +456,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
         if (!this.#hasUsers) {
           // The first Admin is signed in, so the company stays open.
           this.#hasUsers = true;
-          this.#session = {
-            username: user.username,
-            displayName: user.displayName,
-            role: user.role,
-          };
+          this.#session = await getSession(knex, user);
           setAuditUser(user.username);
         }
         return user;
@@ -423,17 +468,39 @@ export class DatabaseManager extends DatabaseDemuxBase {
           args[0],
           (args[1] ?? {}) as Parameters<typeof updateUser>[2]
         );
-        if (user.username === this.#session?.username) {
-          this.#session = user.active
-            ? {
-                username: user.username,
-                displayName: user.displayName,
-                role: user.role,
-              }
-            : undefined;
+        // Every computer the user is signed in on sees the change.
+        for (const [client, session] of this.#sessions) {
+          if (session.username !== user.username) {
+            continue;
+          }
+          if (user.active) {
+            this.#sessions.set(client, {
+              ...session,
+              displayName: user.displayName,
+              role: user.role,
+            });
+          } else {
+            this.#sessions.delete(client);
+          }
         }
         return user;
       }
+      case 'listRoles':
+        this.#assertAdmin();
+        return await listRoles(knex);
+      case 'saveRole': {
+        this.#assertAdmin();
+        const role = await saveRole(
+          knex,
+          (args[0] ?? {}) as Parameters<typeof saveRole>[1]
+        );
+        // Only an Admin is signed in here, so no session holds the old rules.
+        return role;
+      }
+      case 'deleteRole':
+        this.#assertAdmin();
+        await deleteRole(knex, args[0]);
+        return null;
       case 'resetPassword':
         this.#assertAdmin();
         await setPassword(knex, args[0], args[1]);
@@ -455,7 +522,36 @@ export class DatabaseManager extends DatabaseDemuxBase {
     this.#assertSignedIn(method);
 
     // @ts-ignore
-    return await this.db[method](...args);
+    const result = (await this.db[method](...args)) as unknown;
+    this.#recordChange(method, args);
+    return result;
+  }
+
+  #recordChange(method: DatabaseMethod, args: unknown[]) {
+    const schemaName = String(args[0] ?? '');
+    const isSingle = !!this.db?.schemaMap[schemaName]?.isSingle;
+    const push = (name: unknown) =>
+      this.changes.push(
+        schemaName,
+        isSingle ? schemaName : String(name ?? ''),
+        currentClient()
+      );
+    switch (method) {
+      case 'insert':
+      case 'update':
+        push((args[1] as { name?: unknown } | undefined)?.name);
+        break;
+      case 'delete':
+        push(args[1]);
+        break;
+      case 'rename':
+        push(args[1]);
+        push(args[2]);
+        break;
+      case 'deleteAll':
+        push('');
+        break;
+    }
   }
 
   async callBespoke(method: string, ...args: unknown[]): Promise<unknown> {

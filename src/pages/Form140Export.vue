@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col overflow-hidden w-full">
-    <PageHeader :title="t`TDS Return (Form 140)`" />
+    <PageHeader :title="labels.title" />
     <div class="overflow-auto custom-scroll custom-scroll-thumb1">
       <div class="max-w-5xl mx-auto px-6 pb-10 divide-y dark:divide-gray-800">
         <section class="py-5">
@@ -23,7 +23,7 @@
               </select>
             </label>
             <label class="flex flex-col gap-1 text-sm">
-              {{ t`Token of previous Form 140 (if filed)` }}
+              {{ labels.token }}
               <input
                 v-model="previousToken"
                 type="text"
@@ -37,7 +37,7 @@
           </div>
           <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
             {{
-              t`Company and person responsible come from Accounting Settings (TDS section) and Print Settings.`
+              t`Company, TAN and person responsible come from Accounting Settings (TDS section) and Print Settings.`
             }}
           </p>
           <p v-if="errorMessage" class="mt-3 text-sm text-red-600">
@@ -68,12 +68,10 @@
           </div>
           <div v-else>
             <p>
-              {{
-                t`${challanCount} challans and ${deducteeCount} deductee entries, TDS ${tdsTotal}.`
-              }}
+              {{ labels.summary }}
             </p>
             <Button class="mt-3" @click="save">
-              {{ t`Save Form 140 file` }}
+              {{ labels.save }}
             </Button>
             <p class="mt-2 text-gray-600 dark:text-gray-400">
               {{
@@ -99,7 +97,7 @@ import {
   openSettings as goToSettings,
   routeTo,
 } from 'src/utils/ui';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, PropType, ref, shallowRef, watch } from 'vue';
 import type {
   Form140Problem,
   Form140Statement,
@@ -111,6 +109,31 @@ import {
 } from '../../regional/in/tds-rules/form140';
 import { loadForm140 } from '../../regional/in/tds-rules/form140Data';
 import { getFinancialYearStart } from '../../regional/in/tds-rules/index';
+import {
+  buildForm143,
+  getForm143FileName,
+  getForm143Problems,
+} from '../../regional/in/tcs-rules/form143';
+import { loadForm143 } from '../../regional/in/tcs-rules/form143Data';
+
+const props = defineProps({
+  form: { type: String as PropType<'140' | '143'>, default: '140' },
+});
+const forms = {
+  '140': {
+    load: loadForm140,
+    getProblems: getForm140Problems,
+    build: buildForm140,
+    getFileName: getForm140FileName,
+  },
+  '143': {
+    load: loadForm143,
+    getProblems: getForm143Problems,
+    build: buildForm143,
+    getFileName: getForm143FileName,
+  },
+};
+const handler = computed(() => forms[props.form]);
 
 const inputClass =
   'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900';
@@ -144,11 +167,37 @@ const deductees = computed(
 );
 const challanCount = computed(() => statement.value?.challans.length ?? 0);
 const deducteeCount = computed(() => deductees.value.length);
-const tdsTotal = computed(() =>
+const taxTotal = computed(() =>
   fyo.format(
     deductees.value.reduce((total, row) => total + row.tax, 0),
     'Currency'
   )
+);
+
+const labels = computed(() =>
+  props.form === '143'
+    ? {
+        title: t`TCS Return (Form 143)`,
+        token: t`Token of previous Form 143 (if filed)`,
+        summary: t`${challanCount.value} challans and ${deducteeCount.value} collectee entries, TCS ${taxTotal.value}.`,
+        save: t`Save Form 143 file`,
+      }
+    : {
+        title: t`TDS Return (Form 140)`,
+        token: t`Token of previous Form 140 (if filed)`,
+        summary: t`${challanCount.value} challans and ${deducteeCount.value} deductee entries, TDS ${taxTotal.value}.`,
+        save: t`Save Form 140 file`,
+      }
+);
+
+// The same page serves both forms; start fresh when switching.
+watch(
+  () => props.form,
+  () => {
+    checked.value = false;
+    statement.value = null;
+    problems.value = [];
+  }
 );
 
 async function check() {
@@ -156,7 +205,7 @@ async function check() {
   errorMessage.value = '';
   checked.value = false;
   try {
-    const loaded = await loadForm140(fyo, {
+    const loaded = await handler.value.load(fyo, {
       taxYear: taxYear.value,
       quarter: quarter.value,
       previousToken: previousToken.value.trim(),
@@ -164,7 +213,7 @@ async function check() {
     statement.value = loaded.statement;
     problems.value = [
       ...loaded.problems,
-      ...getForm140Problems(loaded.statement),
+      ...handler.value.getProblems(loaded.statement),
     ];
     checked.value = true;
   } catch (error) {
@@ -178,12 +227,12 @@ async function save() {
   if (!statement.value || problems.value.length) {
     return;
   }
-  const name = getForm140FileName(statement.value).replace(/\.txt$/, '');
+  const name = handler.value.getFileName(statement.value).replace(/\.txt$/, '');
   const { canceled, filePath } = await getSavePath(name, 'txt');
   if (canceled || !filePath) {
     return;
   }
-  await ipc.saveData(buildForm140(statement.value), filePath);
+  await ipc.saveData(handler.value.build(statement.value), filePath);
   showToast({ type: 'success', message: t`File saved`, duration: 'short' });
 }
 

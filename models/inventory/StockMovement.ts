@@ -4,6 +4,7 @@ import {
   DefaultMap,
   FiltersMap,
   FormulaMap,
+  HiddenMap,
   ListViewSettings,
 } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
@@ -11,6 +12,8 @@ import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { getDocStatusListColumn, getLedgerLinkAction } from 'models/helpers';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { Doc } from 'fyo/model/doc';
+import { DocValueMap } from 'fyo/core/types';
 import { SerialNumber } from './SerialNumber';
 import { StockMovementItem } from './StockMovementItem';
 import { Transfer } from './Transfer';
@@ -42,7 +45,71 @@ export class StockMovement extends Transfer {
     return null;
   }
 
+  bom?: string;
+  manufactureQuantity?: number;
+  fromLocation?: string;
+  toLocation?: string;
+
+  /**
+   * Rows for a Manufacture from its bill of materials: raw materials scaled
+   * to the quantity made, taken from `fromLocation`, and the finished item
+   * into `toLocation`, valued at the cost of what went into it.
+   */
+  async getRowsFromBom() {
+    const bom = await this.fyo.doc.getDoc(
+      ModelNameEnum.BillOfMaterials,
+      this.bom!
+    );
+    const quantity = Number(this.manufactureQuantity) || 0;
+    const factor = quantity / (Number(bom.quantity) || 1);
+    const rows: DocValueMap[] = [];
+    let cost = this.fyo.pesa(0);
+    for (const material of (bom.items ?? []) as Doc[]) {
+      const item = String(material.item);
+      const value = await this.fyo.getValue(ModelNameEnum.Item, item, 'rate');
+      const rate =
+        value instanceof Object
+          ? (value as Money)
+          : this.fyo.pesa((value as number | undefined) ?? 0);
+      const needed = Math.round(Number(material.quantity) * factor * 1e6) / 1e6;
+      cost = cost.add(rate.mul(needed));
+      rows.push({
+        item,
+        quantity: needed,
+        rate,
+        fromLocation: this.fromLocation,
+      });
+    }
+    rows.push({
+      item: bom.item as string,
+      quantity,
+      rate: quantity ? cost.div(quantity) : cost,
+      toLocation: this.toLocation,
+    });
+    return rows;
+  }
+
   formulas: FormulaMap = {
+    items: {
+      formula: async () => {
+        if (
+          this.movementType !== MovementTypeEnum.Manufacture ||
+          !this.bom ||
+          !(Number(this.manufactureQuantity) > 0) ||
+          this.submitted
+        ) {
+          return;
+        }
+        return await this.getRowsFromBom();
+      },
+      dependsOn: [
+        'bom',
+        'manufactureQuantity',
+        'fromLocation',
+        'toLocation',
+        'movementType',
+      ],
+    },
     amount: {
       formula: () => {
         return this.items?.reduce(
@@ -124,6 +191,14 @@ export class StockMovement extends Transfer {
       throw new ValidationError(this.fyo.t`Item with To location not found`);
     }
   }
+
+  hidden: HiddenMap = {
+    bom: () => this.movementType !== MovementTypeEnum.Manufacture,
+    manufactureQuantity: () =>
+      this.movementType !== MovementTypeEnum.Manufacture,
+    fromLocation: () => this.movementType !== MovementTypeEnum.Manufacture,
+    toLocation: () => this.movementType !== MovementTypeEnum.Manufacture,
+  };
 
   static filters: FiltersMap = {
     numberSeries: () => ({ referenceType: ModelNameEnum.StockMovement }),

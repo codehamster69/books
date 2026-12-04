@@ -98,6 +98,40 @@
         </div>
       </div>
 
+      <!-- Shared over the LAN -->
+      <div
+        data-testid="shared-company"
+        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
+        :class="
+          creatingDemo
+            ? ''
+            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
+        "
+        @click="openShared = !creatingDemo"
+      >
+        <div
+          class="
+            w-8
+            h-8
+            rounded-full
+            bg-gray-600
+            dark:bg-gray-500
+            relative
+            flex-center
+          "
+        >
+          <feather-icon name="wifi" class="w-4 h-4 text-white" />
+        </div>
+        <div>
+          <p class="font-medium dark:text-gray-200">
+            {{ t`Shared Company` }}
+          </p>
+          <p class="text-sm text-gray-600 dark:text-gray-400">
+            {{ t`Open a company shared from another computer in your office` }}
+          </p>
+        </div>
+      </div>
+
       <!-- Create Demo (Pink Icon) -->
       <div
         v-if="!files?.length"
@@ -144,7 +178,11 @@
               ? ''
               : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
           "
-          :title="t`${file.companyName} stored at ${file.dbPath}`"
+          :title="
+            isShared(file.dbPath)
+              ? t`${file.companyName} shared from another computer`
+              : t`${file.companyName} stored at ${file.dbPath}`
+          "
           @click="selectFile(file)"
         >
           <div
@@ -189,7 +227,11 @@
                 whitespace-nowrap
               "
             >
-              {{ truncate(file.dbPath) }}
+              {{
+                isShared(file.dbPath)
+                  ? t`Shared from another computer`
+                  : truncate(file.dbPath)
+              }}
             </p>
           </div>
           <button
@@ -277,6 +319,90 @@
       :message="creationMessage"
     />
 
+    <Modal :open-modal="openShared" @closemodal="openShared = false">
+      <form
+        class="p-4 flex flex-col gap-3 w-form text-base dark:text-gray-200"
+        data-testid="shared-company-form"
+        @submit.prevent="connectShared"
+      >
+        <h2 class="text-lg font-semibold">{{ t`Shared Company` }}</h2>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          {{
+            t`On the computer that has the company, open Settings, Network, and turn on sharing. Then enter what it shows.`
+          }}
+        </p>
+        <div class="flex gap-2">
+          <label class="flex flex-col gap-1 text-sm flex-1">
+            <span class="text-gray-600 dark:text-gray-400">{{
+              t`Address`
+            }}</span>
+            <input
+              v-model="shared.host"
+              class="
+                p-2
+                rounded
+                border
+                dark:border-gray-800
+                bg-transparent
+                outline-none
+                focus:border-gray-400
+              "
+              placeholder="192.168.1.20"
+              spellcheck="false"
+            />
+          </label>
+          <label class="flex flex-col gap-1 text-sm w-28">
+            <span class="text-gray-600 dark:text-gray-400">{{ t`Port` }}</span>
+            <input
+              v-model.number="shared.port"
+              type="number"
+              class="
+                p-2
+                rounded
+                border
+                dark:border-gray-800
+                bg-transparent
+                outline-none
+                focus:border-gray-400
+              "
+            />
+          </label>
+        </div>
+        <label class="flex flex-col gap-1 text-sm">
+          <span class="text-gray-600 dark:text-gray-400">{{
+            t`Sharing code`
+          }}</span>
+          <input
+            v-model="shared.code"
+            class="
+              p-2
+              rounded
+              border
+              dark:border-gray-800
+              bg-transparent
+              outline-none
+              focus:border-gray-400
+              font-mono
+            "
+            placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"
+            spellcheck="false"
+          />
+        </label>
+        <p v-if="shared.error" class="text-sm text-red-600 dark:text-red-400">
+          {{ shared.error }}
+        </p>
+        <div class="flex justify-between">
+          <Button @click="openShared = false">{{ t`Cancel` }}</Button>
+          <Button
+            type="primary"
+            :disabled="
+              shared.busy || !shared.host.trim() || !shared.code.trim()
+            "
+            >{{ shared.busy ? t`Connecting` : t`Connect` }}</Button
+          >
+        </div>
+      </form>
+    </Modal>
     <Modal :open-modal="openLicence" @closemodal="openLicence = false">
       <div class="w-form">
         <h2 class="text-xl font-semibold px-4 pt-4 dark:text-gray-100">
@@ -349,6 +475,8 @@ import { showDialog } from 'src/utils/interactive';
 import { updateConfigFiles } from 'src/utils/misc';
 import { deleteDb, getSavePath, getSelectedFilePath } from 'src/utils/ui';
 import type { ConfigFilesWithModified } from 'utils/types';
+import { isLanPath } from 'utils/lanPath';
+import { unwrap } from 'src/utils/lan';
 import { defineComponent } from 'vue';
 
 export default defineComponent({
@@ -367,6 +495,8 @@ export default defineComponent({
       PRODUCT_NAME,
       openModal: false,
       openLicence: false,
+      openShared: false,
+      shared: { host: '', port: 47820, code: '', busy: false, error: '' },
       licence,
       baseCount: 100,
       creationMessage: '',
@@ -377,6 +507,14 @@ export default defineComponent({
     } as {
       openModal: boolean;
       openLicence: boolean;
+      openShared: boolean;
+      shared: {
+        host: string;
+        port: number;
+        code: string;
+        busy: boolean;
+        error: string;
+      };
       licence: typeof licence;
       baseCount: number;
       creationMessage: string;
@@ -407,6 +545,30 @@ export default defineComponent({
     }
   },
   methods: {
+    isShared(dbPath: string) {
+      return isLanPath(dbPath);
+    },
+    async connectShared() {
+      this.shared.busy = true;
+      this.shared.error = '';
+      try {
+        const { dbPath } = await unwrap<{ dbPath: string }>(
+          ipc.lan.addConnection(
+            this.shared.host,
+            this.shared.port,
+            this.shared.code
+          )
+        );
+        this.openShared = false;
+        this.shared.code = '';
+        await this.setFiles();
+        this.emitFileSelected(dbPath);
+      } catch (error) {
+        this.shared.error = (error as Error).message;
+      } finally {
+        this.shared.busy = false;
+      }
+    },
     truncate(value: string) {
       if (value.length < 72) {
         return value;
@@ -422,8 +584,12 @@ export default defineComponent({
       const setFiles = this.setFiles.bind(this);
 
       await showDialog({
-        title: t`Delete ${file.companyName}?`,
-        detail: t`Database file: ${file.dbPath}`,
+        title: isLanPath(file.dbPath)
+          ? t`Remove ${file.companyName} from this list?`
+          : t`Delete ${file.companyName}?`,
+        detail: isLanPath(file.dbPath)
+          ? t`The company stays on the computer that shares it.`
+          : t`Database file: ${file.dbPath}`,
         type: 'warning',
         buttons: [
           {

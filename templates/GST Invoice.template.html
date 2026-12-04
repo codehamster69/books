@@ -187,6 +187,10 @@
         <td style="padding: 2px 4px">{{ tax.account }}</td>
         <td style="padding: 2px 4px; text-align: right">{{ tax.amount }}</td>
       </tr>
+      <tr v-if="doc.tcsCollected">
+        <td style="padding: 2px 4px">{{ doc.tcsLabel }}</td>
+        <td style="padding: 2px 4px; text-align: right">{{ doc.tcsCollected }}</td>
+      </tr>
       <tr v-if="doc.roundOff">
         <td style="padding: 2px 4px">Round Off</td>
         <td style="padding: 2px 4px; text-align: right">{{ doc.roundOff }}</td>
