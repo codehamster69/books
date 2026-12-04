@@ -27,6 +27,10 @@ import {
   checkWrite,
   countUsers,
   createUserTable,
+  deleteRole,
+  getSession,
+  listRoles,
+  saveRole,
   isBookkeeping,
   listUsers,
   setPassword,
@@ -388,7 +392,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
       if (!this.#session) {
         throw new ForbiddenError('Sign in to change the books.');
       }
-      checkWrite(this.#session.role, context);
+      checkWrite(this.#session.role, context, this.#session.permissions);
     };
   }
 
@@ -452,11 +456,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
         if (!this.#hasUsers) {
           // The first Admin is signed in, so the company stays open.
           this.#hasUsers = true;
-          this.#session = {
-            username: user.username,
-            displayName: user.displayName,
-            role: user.role,
-          };
+          this.#session = await getSession(knex, user);
           setAuditUser(user.username);
         }
         return user;
@@ -485,6 +485,22 @@ export class DatabaseManager extends DatabaseDemuxBase {
         }
         return user;
       }
+      case 'listRoles':
+        this.#assertAdmin();
+        return await listRoles(knex);
+      case 'saveRole': {
+        this.#assertAdmin();
+        const role = await saveRole(
+          knex,
+          (args[0] ?? {}) as Parameters<typeof saveRole>[1]
+        );
+        // Only an Admin is signed in here, so no session holds the old rules.
+        return role;
+      }
+      case 'deleteRole':
+        this.#assertAdmin();
+        await deleteRole(knex, args[0]);
+        return null;
       case 'resetPassword':
         this.#assertAdmin();
         await setPassword(knex, args[0], args[1]);

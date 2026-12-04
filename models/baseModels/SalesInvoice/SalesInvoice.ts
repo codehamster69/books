@@ -16,6 +16,7 @@ import { Party } from '../Party/Party';
 import { ValidationError } from 'fyo/utils/errors';
 import { Money } from 'pesa';
 import { Doc } from 'fyo/model/doc';
+import { getCreditLimitExcess } from 'utils/credit';
 
 export class SalesInvoice extends Invoice {
   items?: SalesInvoiceItem[];
@@ -89,8 +90,14 @@ export class SalesInvoice extends Invoice {
       }
     }
 
+    await this.postOtherCharges(posting);
     await posting.makeRoundOffEntry();
     return posting;
+  }
+
+  async beforeSubmit() {
+    await validateCreditLimit(this);
+    await super.beforeSubmit();
   }
 
   validations: ValidationMap = {
@@ -179,4 +186,47 @@ export class SalesInvoice extends Invoice {
   static getActions(fyo: Fyo): Action[] {
     return getInvoiceActions(fyo, ModelNameEnum.SalesInvoice);
   }
+}
+
+/**
+ * Blocks a sale that would take the customer's total outstanding above
+ * their credit limit. Returns and cash sales (auto payment) are not checked.
+ */
+async function validateCreditLimit(doc: SalesInvoice) {
+  if (doc.isReturn || doc.makeAutoPayment || !doc.party) {
+    return;
+  }
+
+  const creditLimit = (await doc.fyo.getValue(
+    ModelNameEnum.Party,
+    doc.party,
+    'creditLimit'
+  )) as Money | undefined;
+  if (!creditLimit || !creditLimit.isPositive()) {
+    return;
+  }
+
+  const [totals] = await doc.fyo.db.getOutstanding({
+    invoiceType: ModelNameEnum.SalesInvoice,
+    asOfDate: '9999-12-31',
+    party: doc.party,
+  });
+  const outstanding = Number(totals?.total ?? 0);
+  const bill = (doc.baseGrandTotal ?? doc.fyo.pesa(0)).float;
+  const excess = getCreditLimitExcess(creditLimit.float, outstanding, bill);
+  if (!excess) {
+    return;
+  }
+
+  const format = (value: number) =>
+    doc.fyo.format(doc.fyo.pesa(value), 'Currency');
+  throw new ValidationError(
+    t`This bill takes ${doc.party} over their credit limit of ${format(
+      creditLimit.float
+    )}. Outstanding is ${format(outstanding)}, this bill is ${format(
+      bill
+    )}, so the limit is exceeded by ${format(
+      excess
+    )}. Collect a payment first or raise the limit on the party.`
+  );
 }

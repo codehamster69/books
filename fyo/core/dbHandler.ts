@@ -4,7 +4,12 @@ import { DEFAULT_USER } from 'fyo/utils/consts';
 import { ModelNameEnum } from 'models/types';
 import { DEFAULT_MONEY_SCALE } from 'utils/exactMoney';
 import { SingleValue } from 'backend/database/types';
-import type { Role, UserInfo, UserSession } from 'backend/database/users';
+import type {
+  CustomRole,
+  Role,
+  UserInfo,
+  UserSession,
+} from 'backend/database/users';
 import { Fyo } from 'fyo';
 import { DatabaseDemux } from 'fyo/demux/db';
 import { ValueError } from 'fyo/utils/errors';
@@ -431,6 +436,18 @@ export class DatabaseHandler extends DatabaseBase {
       username,
       changes
     )) as UserInfo;
+  }
+
+  async listRoles(): Promise<CustomRole[]> {
+    return (await this.#demux.callAuth('listRoles')) as CustomRole[];
+  }
+
+  async saveRole(role: Omit<CustomRole, 'name'> & { name: string }) {
+    return (await this.#demux.callAuth('saveRole', role)) as CustomRole;
+  }
+
+  async deleteRole(name: string): Promise<void> {
+    await this.#demux.callAuth('deleteRole', name);
   }
 
   async resetPassword(username: string, password: string): Promise<void> {
