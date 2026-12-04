@@ -16,13 +16,52 @@ import type { FieldValueMap } from './types';
  */
 export const USER_TABLE = 'LedraUser';
 
+export const ROLE_TABLE = 'LedraRole';
+
 export const roles = ['Admin', 'Accountant', 'Data Entry', 'Viewer'] as const;
-export type Role = typeof roles[number];
+export type BuiltInRole = typeof roles[number];
+/** A built-in role, or the name of a custom role defined by an Admin. */
+export type Role = BuiltInRole | (string & Record<never, never>);
+
+/**
+ * A role an Admin defines: the document types it may create and edit, and
+ * whether it may submit and cancel them and see reports. Custom roles never
+ * change settings or users.
+ */
+export interface CustomRole {
+  name: string;
+  doctypes: string[];
+  canSubmit: boolean;
+  reports: boolean;
+}
+
+/** Document types a custom role can be allowed to write. */
+export const customRoleDoctypes = [
+  'SalesInvoice',
+  'PurchaseInvoice',
+  'Payment',
+  'JournalEntry',
+  'SalesQuote',
+  'SalesOrder',
+  'PurchaseOrder',
+  'Shipment',
+  'PurchaseReceipt',
+  'StockMovement',
+  'Party',
+  'Item',
+];
+
+/** Writing these also lets a role write their linked records. */
+const impliedDoctypes: Record<string, string[]> = {
+  Party: ['Address'],
+};
 
 export interface UserSession {
   username: string;
   displayName: string;
   role: Role;
+  /** Set when the role is a custom role */
+  permissions?: CustomRole;
 }
 
 export interface UserInfo extends UserSession {
@@ -134,6 +173,14 @@ export async function verifyPassword(
 // ---------- table ----------
 
 export async function createUserTable(knex: Knex): Promise<void> {
+  if (!(await knex.schema.hasTable(ROLE_TABLE))) {
+    await knex.schema.createTable(ROLE_TABLE, (table) => {
+      table.text('name').primary();
+      table.text('doctypes').notNullable();
+      table.integer('canSubmit').notNullable().defaultTo(0);
+      table.integer('reports').notNullable().defaultTo(0);
+    });
+  }
   if (await knex.schema.hasTable(USER_TABLE)) {
     return;
   }
@@ -176,11 +223,127 @@ function checkPassword(password: unknown): string {
   return password;
 }
 
-function checkRole(role: unknown): Role {
-  if (!roles.includes(role as Role)) {
-    throw new ValidationError(`Unknown role "${String(role)}".`);
+// ---------- custom roles ----------
+
+interface RoleRow {
+  name: string;
+  doctypes: string;
+  canSubmit: number;
+  reports: number;
+}
+
+const toRole = (row: RoleRow): CustomRole => ({
+  name: row.name,
+  doctypes: JSON.parse(row.doctypes) as string[],
+  canSubmit: !!row.canSubmit,
+  reports: !!row.reports,
+});
+
+export const isBuiltInRole = (role: unknown): role is BuiltInRole =>
+  roles.includes(role as BuiltInRole);
+
+export async function listRoles(knex: Knex): Promise<CustomRole[]> {
+  if (!(await knex.schema.hasTable(ROLE_TABLE))) {
+    return [];
   }
-  return role as Role;
+  const rows = (await knex(ROLE_TABLE)
+    .select('*')
+    .orderBy('name')) as RoleRow[];
+  return rows.map(toRole);
+}
+
+export async function getCustomRole(
+  knex: Knex,
+  name: string
+): Promise<CustomRole | undefined> {
+  if (isBuiltInRole(name) || !(await knex.schema.hasTable(ROLE_TABLE))) {
+    return undefined;
+  }
+  const row = (await knex(ROLE_TABLE).where({ name }).first()) as
+    | RoleRow
+    | undefined;
+  return row ? toRole(row) : undefined;
+}
+
+/** Adds or replaces a custom role. */
+export async function saveRole(
+  knex: Knex,
+  values: {
+    name: unknown;
+    doctypes: unknown;
+    canSubmit?: unknown;
+    reports?: unknown;
+  }
+): Promise<CustomRole> {
+  const name = typeof values.name === 'string' ? values.name.trim() : '';
+  if (!/^[\w .-]{1,40}$/.test(name)) {
+    throw new ValidationError(
+      'Role name may use letters, digits, spaces, dot, dash and underscore (up to 40).'
+    );
+  }
+  if (roles.some((role) => role.toLowerCase() === name.toLowerCase())) {
+    throw new ValidationError(`"${name}" is a built-in role.`);
+  }
+  const doctypes = Array.isArray(values.doctypes)
+    ? [...new Set(values.doctypes.map(String))]
+    : [];
+  const unknown = doctypes.filter((d) => !customRoleDoctypes.includes(d));
+  if (unknown.length) {
+    throw new ValidationError(
+      `A custom role cannot write ${unknown.join(', ')}.`
+    );
+  }
+  const row: RoleRow = {
+    name,
+    doctypes: JSON.stringify(doctypes),
+    canSubmit: values.canSubmit ? 1 : 0,
+    reports: values.reports ? 1 : 0,
+  };
+  await knex(ROLE_TABLE).insert(row).onConflict('name').merge();
+  return toRole(row);
+}
+
+export async function deleteRole(knex: Knex, name: unknown): Promise<void> {
+  const users = (await knex(USER_TABLE)
+    .where({ role: String(name) })
+    .count({ count: '*' })) as { count: number }[];
+  if (Number(users[0].count)) {
+    throw new ValidationError(
+      `Users still have the role "${String(
+        name
+      )}". Give them another role first.`
+    );
+  }
+  await knex(ROLE_TABLE)
+    .where({ name: String(name) })
+    .delete();
+}
+
+async function checkRole(knex: Knex, role: unknown): Promise<Role> {
+  if (isBuiltInRole(role)) {
+    return role;
+  }
+  if (typeof role === 'string' && (await getCustomRole(knex, role))) {
+    return role;
+  }
+  throw new ValidationError(`Unknown role "${String(role)}".`);
+}
+
+/** The session for a user, with a custom role's permissions attached. */
+export async function getSession(
+  knex: Knex,
+  user: { username: string; displayName: string; role: Role }
+): Promise<UserSession> {
+  const session: UserSession = {
+    username: user.username,
+    displayName: user.displayName,
+    role: user.role,
+  };
+  const permissions = await getCustomRole(knex, user.role);
+  if (permissions) {
+    session.permissions = permissions;
+  }
+  return session;
 }
 
 const toInfo = (row: UserRow): UserInfo => ({
@@ -208,7 +371,7 @@ export async function addUser(
 ): Promise<UserInfo> {
   const username = normalizeUsername(values.username);
   const password = checkPassword(values.password);
-  const role = checkRole(values.role);
+  const role = await checkRole(knex, values.role);
   if (await knex(USER_TABLE).where({ username }).first()) {
     throw new ValidationError(`User "${username}" already exists.`);
   }
@@ -260,7 +423,7 @@ export async function updateUser(
     update.displayName = changes.displayName.trim();
   }
   if (changes.role !== undefined) {
-    update.role = checkRole(changes.role);
+    update.role = await checkRole(knex, changes.role);
   }
   if (changes.active !== undefined) {
     update.active = changes.active ? 1 : 0;
@@ -332,11 +495,7 @@ export async function authenticate(
   await knex(USER_TABLE)
     .where({ username: row.username })
     .update({ failedAttempts: 0, lockedUntil: null });
-  return {
-    username: row.username,
-    displayName: row.displayName,
-    role: row.role,
-  };
+  return await getSession(knex, row);
 }
 
 // ---------- write permissions ----------
@@ -374,8 +533,15 @@ export function isBookkeeping({
   );
 }
 
-/** Throws ForbiddenError when the role may not make this write. */
-export function checkWrite(role: Role, context: WriteContext): void {
+/**
+ * Throws ForbiddenError when the role may not make this write. Pass the
+ * permissions of a custom role; without them an unknown role may not write.
+ */
+export function checkWrite(
+  role: Role,
+  context: WriteContext,
+  permissions?: CustomRole
+): void {
   if (role === 'Admin' || isBookkeeping(context)) {
     return;
   }
@@ -384,6 +550,14 @@ export function checkWrite(role: Role, context: WriteContext): void {
   const deny = (what: string) => {
     throw new ForbiddenError(`${role} users cannot ${what}.`);
   };
+
+  if (!isBuiltInRole(role)) {
+    if (!permissions) {
+      deny('change the books');
+    }
+    checkCustomWrite(permissions!, context, deny);
+    return;
+  }
 
   if (role === 'Viewer') {
     deny('change the books');
@@ -406,6 +580,40 @@ export function checkWrite(role: Role, context: WriteContext): void {
   }
   if (!dataEntryVouchers.has(owner.name)) {
     deny(`change ${owner.name}`);
+  }
+  if (before && (truthy(before.submitted) || truthy(before.cancelled))) {
+    deny('change a submitted voucher');
+  }
+  if (
+    !schema.isChild &&
+    (truthy(values.submitted) || truthy(values.cancelled))
+  ) {
+    deny('submit or cancel vouchers');
+  }
+}
+
+function checkCustomWrite(
+  permissions: CustomRole,
+  { owner, schema, operation, values, before }: WriteContext,
+  deny: (what: string) => void
+) {
+  if (owner.isSingle && settingsSingles.has(owner.name)) {
+    if (changedFields(values, before).length || operation !== 'update') {
+      deny('change settings');
+    }
+    return;
+  }
+  if (owner.name === 'NumberSeries' && permissions.doctypes.length) {
+    return;
+  }
+  const writable = new Set(
+    permissions.doctypes.flatMap((d) => [d, ...(impliedDoctypes[d] ?? [])])
+  );
+  if (!writable.has(owner.name)) {
+    deny(`change ${owner.name}`);
+  }
+  if (permissions.canSubmit) {
+    return;
   }
   if (before && (truthy(before.submitted) || truthy(before.cancelled))) {
     deny('change a submitted voucher');

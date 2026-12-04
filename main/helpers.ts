@@ -4,18 +4,27 @@ import { ConfigFile } from 'fyo/core/types';
 import { Main } from 'main';
 import config from 'utils/config';
 import { BackendResponse } from 'utils/ipc/types';
+import { isLanPath } from '../backend/lan/protocol';
 import { IPC_CHANNELS } from 'utils/messages';
 import type { ConfigFilesWithModified } from 'utils/types';
 
-export async function setAndGetCleanedConfigFiles() {
+/** Companies shared from another computer, which have no local file */
+export interface RemoteCompanies {
+  hasConnection(dbPath: string): boolean;
+  lastOpened(dbPath: string): string;
+}
+
+export async function setAndGetCleanedConfigFiles(remote?: RemoteCompanies) {
   const files = config.get('files', []);
 
   const cleanedFileMap: Map<string, ConfigFile> = new Map();
   for (const file of files) {
-    const exists = await fs
-      .access(file.dbPath, constants.W_OK)
-      .then(() => true)
-      .catch(() => false);
+    const exists = isLanPath(file.dbPath)
+      ? !!remote?.hasConnection(file.dbPath)
+      : await fs
+          .access(file.dbPath, constants.W_OK)
+          .then(() => true)
+          .catch(() => false);
 
     if (!file.companyName) {
       continue;
@@ -34,9 +43,22 @@ export async function setAndGetCleanedConfigFiles() {
   return cleanedFiles;
 }
 
-export async function getConfigFilesWithModified(files: ConfigFile[]) {
+export async function getConfigFilesWithModified(
+  files: ConfigFile[],
+  remote?: RemoteCompanies
+) {
   const filesWithModified: ConfigFilesWithModified[] = [];
   for (const { dbPath, id, companyName, openCount } of files) {
+    if (isLanPath(dbPath)) {
+      filesWithModified.push({
+        id,
+        dbPath,
+        companyName,
+        modified: remote?.lastOpened(dbPath) ?? new Date(0).toISOString(),
+        openCount,
+      });
+      continue;
+    }
     const { mtime } = await fs.stat(dbPath);
     filesWithModified.push({
       id,

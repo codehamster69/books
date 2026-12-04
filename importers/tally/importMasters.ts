@@ -60,7 +60,7 @@ export interface TallyImportResult {
 }
 
 // [India chart group, default account type for its Tally descendants]
-const reservedGroups = new Map<string, [string, AccountType?]>([
+export const reservedGroups = new Map<string, [string, AccountType?]>([
   ['Capital Account', ['Capital Account', 'Equity']],
   ['Reserves & Surplus', ['Reserves and Surplus', 'Equity']],
   ['Loans (Liability)', ['Loans (Liabilities)']],
@@ -153,6 +153,7 @@ async function runImport(
   openingDate?: string | Date
 ): Promise<TallyImportResult> {
   const date = getOpeningDate(masters, openingDate);
+  const source = masters.source ?? 'Tally';
   const zero = fyo.pesa(0);
   const { precision } = zero.internal;
   for (const entries of [
@@ -267,12 +268,17 @@ async function runImport(
           (existing.isGroup === isGroup &&
             (existing.parentAccount || null) === parentAccount &&
             existing.rootType === rootType &&
-            (!type || existing.accountType === type))
+            (!type ||
+              existing.accountType === type ||
+              // Income and expense types are only a default; a chart account
+              // like "Office Rent" (no type) or "Rounded Off" is the same one.
+              (!isGroup &&
+                (type === 'Expense Account' || type === 'Income Account'))))
         ) {
           break;
         }
       }
-      name = `${tallyName} (Tally${index === 1 ? '' : ` ${index}`})`;
+      name = `${tallyName} (${source}${index === 1 ? '' : ` ${index}`})`;
       existing = accounts.get(name);
     }
     if (name !== tallyName) {
@@ -379,7 +385,7 @@ async function runImport(
         }
         return;
       }
-      partyName = `${ledger.name} (Tally${index === 1 ? '' : ` ${index}`})`;
+      partyName = `${ledger.name} (${source}${index === 1 ? '' : ` ${index}`})`;
     }
     if (partyName !== ledger.name) {
       warnings.push(

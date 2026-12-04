@@ -73,6 +73,13 @@
       "section": "Features"
     },
     {
+      "fieldname": "enableCostCenters",
+      "label": "Enable Cost Centres",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Features"
+    },
+    {
       "fieldname": "enableInventory",
       "label": "Enable Inventory",
       "fieldtype": "Check",
@@ -154,6 +161,14 @@
       "label": "Enable POS Without Inventory",
       "fieldtype": "Check",
       "default": false,
+      "section": "Features"
+    },
+    {
+      "fieldname": "roundInvoiceTotal",
+      "label": "Round Off Invoice Totals",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Round the total of new invoices to the nearest whole rupee (or other currency unit). The difference posts to the Round Off Account.",
       "section": "Features"
     },
     {

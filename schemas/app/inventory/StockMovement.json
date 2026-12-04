@@ -57,6 +57,33 @@
       "section": "Default"
     },
     {
+      "fieldname": "bom",
+      "label": "Bill of Materials",
+      "fieldtype": "Link",
+      "target": "BillOfMaterials",
+      "section": "Default"
+    },
+    {
+      "fieldname": "manufactureQuantity",
+      "label": "Quantity to Make",
+      "fieldtype": "Float",
+      "section": "Default"
+    },
+    {
+      "fieldname": "fromLocation",
+      "label": "Raw Materials From",
+      "fieldtype": "Link",
+      "target": "Location",
+      "section": "Default"
+    },
+    {
+      "fieldname": "toLocation",
+      "label": "Finished Goods To",
+      "fieldtype": "Link",
+      "target": "Location",
+      "section": "Default"
+    },
+    {
       "fieldname": "items",
       "label": "Items",
       "fieldtype": "Table",

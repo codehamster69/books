@@ -244,4 +244,104 @@ test('change own password', async (t) => {
   await fyo.db.login('admin', 'secret1');
 });
 
+test('custom roles: an Admin chooses what a role may do', async (t) => {
+  await rejects(
+    t,
+    fyo.db.saveRole({
+      name: 'Viewer',
+      doctypes: [],
+      canSubmit: false,
+      reports: true,
+    }),
+    /built-in role/,
+    'built-in names are taken'
+  );
+  await rejects(
+    t,
+    fyo.db.saveRole({
+      name: 'Sneaky',
+      doctypes: ['AccountingSettings'],
+      canSubmit: true,
+      reports: true,
+    }),
+    /cannot write AccountingSettings/,
+    'settings cannot be granted'
+  );
+  await fyo.db.saveRole({
+    name: 'Billing',
+    doctypes: ['SalesInvoice', 'Party'],
+    canSubmit: true,
+    reports: false,
+  });
+  await fyo.db.saveRole({
+    name: 'Clerk',
+    doctypes: ['Payment'],
+    canSubmit: false,
+    reports: true,
+  });
+  t.deepEqual(
+    (await fyo.db.listRoles()).map((r) => r.name),
+    ['Billing', 'Clerk']
+  );
+  await rejects(
+    t,
+    fyo.db.addUser({ username: 'x', password: 'secret1', role: 'Nobody' }),
+    /Unknown role/,
+    'only defined roles'
+  );
+  await fyo.db.addUser({
+    username: 'bill',
+    password: 'secret1',
+    role: 'Billing',
+  });
+  await rejects(
+    t,
+    fyo.db.deleteRole('Billing'),
+    /still have the role/,
+    'a role in use cannot be deleted'
+  );
+
+  await fyo.db.logout();
+  const session = await fyo.db.login('bill', 'secret1');
+  t.deepEqual(
+    session.permissions?.doctypes,
+    ['SalesInvoice', 'Party'],
+    'permissions come with the session'
+  );
+  const invoice = await newInvoice();
+  await invoice.submit();
+  t.ok(invoice.submitted, 'submits its own document type');
+  await fyo.doc
+    .getNewDoc(ModelNameEnum.Party, { name: 'Billing Buyer', role: 'Customer' })
+    .sync();
+  t.pass('creates parties');
+  await rejects(
+    t,
+    fyo.doc
+      .getNewDoc(ModelNameEnum.Item, { name: 'Ink', rate: 5, for: 'Both' })
+      .sync(),
+    /Billing users cannot change Item/,
+    'cannot write other types'
+  );
+  await rejects(
+    t,
+    fyo.singles.AccountingSettings!.setAndSync(
+      'roundOffAccount',
+      'Rounded Off'
+    ),
+    /cannot change settings/,
+    'never settings'
+  );
+  await rejects(t, fyo.db.listRoles(), /Only an Admin/, 'cannot manage roles');
+
+  await fyo.db.logout();
+  await fyo.db.login('admin', 'secret1');
+  await fyo.db.deleteRole('Clerk');
+  t.deepEqual(
+    (await fyo.db.listRoles()).map((r) => r.name),
+    ['Billing'],
+    'an unused role is deleted'
+  );
+});
+
 closeTestFyo(fyo, __filename);

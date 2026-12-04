@@ -1,53 +1,84 @@
 <template>
   <div class="flex flex-col overflow-hidden w-full">
-    <PageHeader :title="t`Import from Tally`" />
+    <PageHeader :title="isBusy ? t`Import from Busy` : t`Import from Tally`" />
     <div class="overflow-auto custom-scroll custom-scroll-thumb1">
       <div class="max-w-5xl mx-auto px-6 pb-10 divide-y dark:divide-gray-800">
-        <section class="py-5">
-          <h2 class="font-semibold">{{ t`1. Select masters XML` }}</h2>
+        <section v-if="isBusy" class="py-5">
+          <h2 class="font-semibold">{{ t`1. Select Busy company data` }}</h2>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            {{
+              t`Choose the db1YYYY.bds files from the company folder in Busy's DATA folder (one file per financial year), or a Busy backup zip.`
+            }}
+          </p>
           <div class="mt-2 flex flex-wrap items-center gap-3">
-            <Button :disabled="busy" @click="pickFile('masters')">
-              {{
-                mastersFile ? t`Change masters file` : t`Choose masters file`
-              }}
+            <Button :disabled="busy" @click="pickBusy">
+              {{ mastersFile ? t`Change Busy data` : t`Choose Busy data` }}
             </Button>
             <span v-if="mastersFile" class="break-all text-sm">
               {{ mastersFile.name }}
             </span>
           </div>
+          <ul
+            v-if="mastersFile?.data.warnings?.length"
+            class="mt-2 ms-4 list-disc text-sm"
+          >
+            <li v-for="warning in mastersFile.data.warnings" :key="warning">
+              {{ warning }}
+            </li>
+          </ul>
         </section>
+
+        <template v-else>
+          <section class="py-5">
+            <h2 class="font-semibold">{{ t`1. Select masters XML` }}</h2>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <Button :disabled="busy" @click="pickFile('masters')">
+                {{
+                  mastersFile ? t`Change masters file` : t`Choose masters file`
+                }}
+              </Button>
+              <span v-if="mastersFile" class="break-all text-sm">
+                {{ mastersFile.name }}
+              </span>
+            </div>
+          </section>
+
+          <section class="py-5">
+            <h2 class="font-semibold">
+              {{ t`2. Select vouchers XML (optional)` }}
+            </h2>
+            <div class="mt-2 flex flex-wrap items-center gap-3">
+              <Button
+                :disabled="busy || !mastersFile"
+                @click="pickFile('vouchers')"
+              >
+                {{
+                  vouchersFile
+                    ? t`Change vouchers file`
+                    : t`Choose vouchers file`
+                }}
+              </Button>
+              <span v-if="vouchersFile" class="break-all text-sm">
+                {{ vouchersFile.name }}
+              </span>
+              <Button
+                v-if="vouchersFile"
+                :disabled="busy"
+                @click="removeVouchers"
+              >
+                {{ t`Remove` }}
+              </Button>
+            </div>
+          </section>
+        </template>
 
         <section class="py-5">
           <h2 class="font-semibold">
-            {{ t`2. Select vouchers XML (optional)` }}
+            {{ isBusy ? t`2. Preview` : t`3. Preview` }}
           </h2>
-          <div class="mt-2 flex flex-wrap items-center gap-3">
-            <Button
-              :disabled="busy || !mastersFile"
-              @click="pickFile('vouchers')"
-            >
-              {{
-                vouchersFile ? t`Change vouchers file` : t`Choose vouchers file`
-              }}
-            </Button>
-            <span v-if="vouchersFile" class="break-all text-sm">
-              {{ vouchersFile.name }}
-            </span>
-            <Button
-              v-if="vouchersFile"
-              :disabled="busy"
-              @click="removeVouchers"
-            >
-              {{ t`Remove` }}
-            </Button>
-          </div>
-        </section>
-
-        <section class="py-5">
-          <h2 class="font-semibold">{{ t`3. Preview` }}</h2>
           <div class="my-3 flex flex-wrap items-end gap-3">
             <label class="flex flex-col gap-1 text-sm">
-              {{ t`Tally export end date` }}
+              {{ isBusy ? t`Compare balances on` : t`Tally export end date` }}
               <input
                 type="date"
                 :value="toDate"
@@ -72,7 +103,9 @@
           </div>
           <p class="text-sm text-gray-600 dark:text-gray-400">
             {{
-              t`Use the end date of the Tally export to compare closing balances.`
+              isBusy
+                ? t`Ledra compares each ledger's closing balance with Busy's on this date.`
+                : t`Use the end date of the Tally export to compare closing balances.`
             }}
           </p>
 
@@ -138,14 +171,22 @@
         </section>
 
         <section class="py-5">
-          <h2 class="font-semibold">{{ t`4. Import` }}</h2>
+          <h2 class="font-semibold">
+            {{ isBusy ? t`3. Import` : t`4. Import` }}
+          </h2>
           <Button
             class="mt-2"
             type="primary"
             :disabled="busy || (!preview && !result)"
             @click="run(false)"
           >
-            {{ result ? t`Run import again` : t`Import from Tally` }}
+            {{
+              result
+                ? t`Run import again`
+                : isBusy
+                ? t`Import from Busy`
+                : t`Import from Tally`
+            }}
           </Button>
           <div
             v-if="working"
@@ -173,7 +214,9 @@
 
         <section v-if="report" class="py-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="font-semibold">{{ t`5. Reconciliation` }}</h2>
+            <h2 class="font-semibold">
+              {{ isBusy ? t`4. Reconciliation` : t`5. Reconciliation` }}
+            </h2>
             <div class="flex flex-wrap items-center gap-4">
               <label class="flex items-center gap-2 text-sm">
                 <input v-model="onlyDifferences" type="checkbox" />
@@ -202,7 +245,9 @@
                   <th scope="col" class="px-3 py-2 text-start">
                     {{ t`Ledger` }}
                   </th>
-                  <th scope="col" class="px-3 py-2 text-end">{{ t`Tally` }}</th>
+                  <th scope="col" class="px-3 py-2 text-end">
+                    {{ isBusy ? t`Busy` : t`Tally` }}
+                  </th>
                   <th scope="col" class="px-3 py-2 text-end">{{ t`Ledra` }}</th>
                   <th scope="col" class="px-3 py-2 text-end">
                     {{ t`Difference` }}
@@ -309,15 +354,22 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { saveTallyReconciliationCSV } from 'src/utils/tallyReconciliationCsv';
 import { computed, ref, shallowRef } from 'vue';
+import type { PropType } from 'vue';
 import { onBeforeRouteLeave } from 'vue-router';
 import { parseTallyMasters } from '../../importers/tally/masters';
 import type { runTallyImport } from '../../importers/tally/runTallyImport';
 import { parseTallyVouchers } from '../../importers/tally/vouchers';
 import { decodeTallyBuffer, parseXml } from '../../importers/tally/xml';
+import { convertBusy } from '../../importers/busy/convert';
 import type { XmlNode } from '../../importers/tally/xml';
 
 type ImportResult = Awaited<ReturnType<typeof runTallyImport>>;
 type SelectedFile<T> = { name: string; data: T };
+
+const props = defineProps({
+  source: { type: String as PropType<'tally' | 'busy'>, default: 'tally' },
+});
+const isBusy = computed(() => props.source === 'busy');
 
 const mastersFile =
   shallowRef<SelectedFile<ReturnType<typeof parseTallyMasters>>>();
@@ -454,6 +506,39 @@ async function pickFile(kind: 'masters' | 'vouchers') {
   }
 }
 
+async function pickBusy() {
+  busy.value = true;
+  errorMessage.value = '';
+  try {
+    const selection = await ipc.selectBusyData();
+    if (selection.canceled) return;
+    resetResults();
+    if (selection.error || !selection.data) {
+      throw new Error(selection.error ?? t`Could not read the Busy data.`);
+    }
+    const converted = convertBusy(selection.data);
+    const years = selection.data.years.length;
+    mastersFile.value = {
+      name: [
+        selection.data.companyName,
+        years === 1 ? t`1 financial year` : t`${years} financial years`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      data: converted.masters,
+    };
+    vouchers.value = converted.vouchers;
+    toDate.value = converted.toDate;
+  } catch (error) {
+    resetResults();
+    mastersFile.value = undefined;
+    vouchers.value = [];
+    showError(error);
+  } finally {
+    busy.value = false;
+  }
+}
+
 function hasNewEntries(importResult: ImportResult) {
   return (
     importResult.vouchers.created > 0 ||
@@ -471,6 +556,8 @@ async function run(isPreview: boolean) {
   onlyDifferences.value = false;
   working.value = isPreview
     ? t`Preparing import preview…`
+    : isBusy.value
+    ? t`Importing and reconciling Busy data…`
     : t`Importing and reconciling Tally data…`;
   try {
     const options: Parameters<typeof runTallyImport>[3] = {
@@ -523,7 +610,11 @@ async function exportReport() {
   busy.value = true;
   errorMessage.value = '';
   try {
-    await saveTallyReconciliationCSV(report.value);
+    await saveTallyReconciliationCSV(
+      report.value,
+      isBusy.value ? 'Busy Reconciliation' : undefined,
+      isBusy.value ? 'Busy' : undefined
+    );
   } catch (error) {
     showError(error);
   } finally {

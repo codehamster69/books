@@ -81,12 +81,18 @@ async function gstTemplate(fyo: Fyo, voucher: TallyVoucher) {
     fields: ['name'],
     filters: { name: ['like', prefix + '%'] },
   });
-  return templates
-    .map(({ name }) => String(name))
-    .find((name) => {
-      const rate = name.slice(prefix.length);
-      return /^\d+(\.\d+)?$/.test(rate) && base.mul(rate).eq(total.mul(100));
-    });
+  // Each tax line is rounded to the paisa, so allow that much difference;
+  // getPosting() then has to reproduce every tax amount exactly.
+  const tolerance = fyo.pesa(gst.length).mul(0.01).mul(100);
+  let best: { name: string; gap: Money } | undefined;
+  for (const { name } of templates) {
+    if (typeof name !== 'string') continue;
+    const rate = name.slice(prefix.length);
+    if (!/^\d+(\.\d+)?$/.test(rate)) continue;
+    const gap = base.mul(rate).sub(total.mul(100)).abs();
+    if (gap.lte(tolerance) && (!best || gap.lt(best.gap))) best = { name, gap };
+  }
+  return best?.name;
 }
 
 async function invoiceCandidate(
@@ -116,6 +122,13 @@ async function invoiceCandidate(
       return { reason: 'Return requires one matching invoice bill reference' };
   }
 
+  // A bill rounded to the rupee carries a line on the round-off account.
+  const roundOffAccount = fyo.singles.AccountingSettings?.roundOffAccount;
+  const roundTotal =
+    !!roundOffAccount &&
+    voucher.ledgerEntries.some(
+      ({ ledgerName }) => mapping[ledgerName] === roundOffAccount
+    );
   const tax = await gstTemplate(fyo, voucher);
   if (tax === undefined)
     return { reason: 'No GST template matches the GST ledger amounts' };
@@ -165,6 +178,7 @@ async function invoiceCandidate(
       account,
       items,
       returnAgainst,
+      roundTotal,
       // Tally's "Supplier Invoice No." is the voucher reference; GSTR-2B
       // matching needs it.
       ...(type === 'PurchaseInvoice' && voucher.reference

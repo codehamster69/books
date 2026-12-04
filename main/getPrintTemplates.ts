@@ -16,13 +16,15 @@ export async function getTemplates(posTemplateWidth?: number) {
     const width =
       file?.split('-')[1]?.split('.')[0] === 'POS' ? posTemplateWidth ?? 0 : 0;
     const height = file?.split('-')[1]?.split('.')[0] === 'POS' ? 22 : 0;
+    // Indian CTS-2010 cheque leaf: 8 x 3.67 inches.
+    const isCheque = file.startsWith('Cheque.');
 
     templates.push({
       template,
       file,
       modified: mtime.toISOString(),
-      width,
-      height,
+      width: isCheque ? 20.32 : width,
+      height: isCheque ? 9.32 : height,
     });
   }
 

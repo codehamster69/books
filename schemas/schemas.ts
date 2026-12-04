@@ -11,6 +11,9 @@ import GetStarted from './app/GetStarted.json';
 import Invoice from './app/Invoice.json';
 import InvoiceItem from './app/InvoiceItem.json';
 import Item from './app/Item.json';
+import Budget from './app/Budget.json';
+import BudgetAccount from './app/BudgetAccount.json';
+import CostCenter from './app/CostCenter.json';
 import JournalEntry from './app/JournalEntry.json';
 import JournalEntryAccount from './app/JournalEntryAccount.json';
 import Misc from './app/Misc.json';
@@ -59,6 +62,8 @@ import SerialNumber from './app/inventory/SerialNumber.json';
 import Shipment from './app/inventory/Shipment.json';
 import ShipmentItem from './app/inventory/ShipmentItem.json';
 import StockLedgerEntry from './app/inventory/StockLedgerEntry.json';
+import BillOfMaterials from './app/inventory/BillOfMaterials.json';
+import BillOfMaterialsItem from './app/inventory/BillOfMaterialsItem.json';
 import StockMovement from './app/inventory/StockMovement.json';
 import StockMovementItem from './app/inventory/StockMovementItem.json';
 import StockTransfer from './app/inventory/StockTransfer.json';
@@ -143,6 +148,9 @@ export const appSchemas: Schema[] | SchemaStub[] = [
 
   JournalEntry as Schema,
   JournalEntryAccount as Schema,
+  CostCenter as Schema,
+  Budget as Schema,
+  BudgetAccount as Schema,
 
   Invoice as Schema,
   ItemEnquiry as Schema,
@@ -177,6 +185,8 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   StockLedgerEntry as Schema,
   StockMovement as Schema,
   StockMovementItem as Schema,
+  BillOfMaterials as Schema,
+  BillOfMaterialsItem as Schema,
 
   StockTransfer as Schema,
   StockTransferItem as Schema,

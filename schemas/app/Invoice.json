@@ -40,10 +40,24 @@
       "section": "Default"
     },
     {
+      "fieldname": "dueDate",
+      "label": "Due Date",
+      "fieldtype": "Date",
+      "section": "Default"
+    },
+    {
       "fieldname": "priceList",
       "label": "Price List",
       "fieldtype": "Link",
       "target": "PriceList",
+      "section": "Default"
+    },
+    {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
       "section": "Default"
     },
     {
@@ -69,6 +83,20 @@
     {
       "fieldname": "baseGrandTotal",
       "label": "Base Grand Total",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "roundTotal",
+      "label": "Round Off Total",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Tax and Totals"
+    },
+    {
+      "fieldname": "roundOff",
+      "label": "Round Off",
       "fieldtype": "Currency",
       "readOnly": true,
       "section": "Tax and Totals"

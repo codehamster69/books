@@ -1,0 +1,368 @@
+import { Fyo, t } from 'fyo';
+import { Action } from 'fyo/model/types';
+import { DateTime } from 'luxon';
+import { ModelNameEnum } from 'models/types';
+import { Report } from 'reports/Report';
+import { ColumnField, ReportCell, ReportRow } from 'reports/types';
+import { Field } from 'schemas/types';
+import { saveExportData } from '../commonExporter';
+import {
+  CompositionCategory,
+  compositionRates,
+  getCmp08Data,
+  getCmp08Quarter,
+} from './cmp08';
+import {
+  buildGstr9Json,
+  Gstr9Amounts,
+  Gstr9Data,
+  getGstr9Data,
+  sumItc,
+} from './gstr9';
+
+type Amounts = Partial<Gstr9Amounts>;
+
+function currentFinancialYear() {
+  const today = DateTime.local();
+  return today.month >= 4 ? today.year : today.year - 1;
+}
+
+const yearOptions = () => {
+  const current = currentFinancialYear();
+  return [current, current - 1, current - 2].map((year) => ({
+    value: String(year),
+    label: `${year}-${String(year + 1).slice(2)}`,
+  }));
+};
+
+abstract class GstSummaryReport extends Report {
+  loading = false;
+
+  constructor(fyo: Fyo) {
+    super(fyo);
+    fyo.doc.observer.on('sync:SalesInvoice', () => (this.shouldRefresh = true));
+    fyo.doc.observer.on(
+      'sync:PurchaseInvoice',
+      () => (this.shouldRefresh = true)
+    );
+  }
+
+  text(value: string, width: number, bold = false): ReportCell {
+    return { align: 'left', rawValue: value, value, width, bold };
+  }
+
+  money(value: number | undefined, bold = false): ReportCell {
+    return {
+      align: 'right',
+      rawValue: value ?? '',
+      value:
+        value === undefined
+          ? ''
+          : this.fyo.format(this.fyo.pesa(value), 'Currency'),
+      width: 1,
+      bold,
+    };
+  }
+
+  amountRow(
+    section: string,
+    label: string,
+    amounts: Amounts,
+    bold = false
+  ): ReportRow {
+    return {
+      cells: [
+        this.text(section, 0.6, bold),
+        this.text(label, 2.4, bold),
+        this.money(amounts.txval, bold),
+        this.money(amounts.iamt, bold),
+        this.money(amounts.camt, bold),
+        this.money(amounts.samt, bold),
+      ],
+    };
+  }
+
+  getColumns(): ColumnField[] {
+    return [
+      { label: t`Table`, fieldname: 'section', fieldtype: 'Data', width: 0.6 },
+      {
+        label: t`Description`,
+        fieldname: 'description',
+        fieldtype: 'Data',
+        width: 2.4,
+      },
+      { label: t`Taxable Value`, fieldname: 'txval', fieldtype: 'Currency' },
+      { label: t`Integrated Tax`, fieldname: 'iamt', fieldtype: 'Currency' },
+      { label: t`Central Tax`, fieldname: 'camt', fieldtype: 'Currency' },
+      { label: t`State Tax`, fieldname: 'samt', fieldtype: 'Currency' },
+    ];
+  }
+}
+
+/** GSTR-9 figures from the books, with a JSON export. */
+export class GSTR9 extends GstSummaryReport {
+  static title = t`GSTR-9 Annual Return`;
+  static reportName = 'gstr-9';
+
+  year?: string;
+  data?: Gstr9Data;
+
+  setDefaultFilters() {
+    // The return usually filed is for the year that ended last.
+    this.year ??= String(currentFinancialYear() - 1);
+  }
+
+  getFilters(): Field[] {
+    return [
+      {
+        fieldtype: 'Select',
+        fieldname: 'year',
+        label: t`Financial Year`,
+        options: yearOptions(),
+        required: true,
+      } as Field,
+    ];
+  }
+
+  async setReportData() {
+    this.setDefaultFilters();
+    this.shouldRefresh = false;
+    this.loading = true;
+    try {
+      this.data = await getGstr9Data(this.fyo, Number(this.year));
+      this.reportData = this.getRows(this.data);
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  getRows(data: Gstr9Data): ReportRow[] {
+    const none = {};
+    const blank = this.amountRow('', '', none);
+    const rows: ReportRow[] = [
+      this.amountRow('4A', t`B2C supplies`, data.table4.b2c),
+      this.amountRow('4B', t`B2B supplies`, data.table4.b2b),
+      this.amountRow('4I', t`Credit notes (less)`, data.table4.crNotes),
+      this.amountRow(
+        '4N',
+        t`Supplies on which tax is payable`,
+        data.taxableTurnover,
+        true
+      ),
+      blank,
+      this.amountRow('5D', t`Exempted`, { txval: data.table5.exempt.txval }),
+      this.amountRow('5E', t`Nil rated`, { txval: data.table5.nil.txval }),
+      this.amountRow('5F', t`Non-GST supplies`, {
+        txval: data.table5.nonGst.txval,
+      }),
+      this.amountRow('5H', t`Credit notes (less)`, {
+        txval: data.table5.crNotes.txval,
+      }),
+      this.amountRow(
+        '5M',
+        t`Turnover on which tax is not payable`,
+        { txval: data.untaxedTurnover },
+        true
+      ),
+      this.amountRow(
+        '5N',
+        t`Total turnover`,
+        { txval: data.totalTurnover },
+        true
+      ),
+      blank,
+      this.amountRow('6B', t`ITC on inputs`, {
+        ...data.itc.ip,
+        txval: undefined,
+      }),
+      this.amountRow('6B', t`ITC on capital goods`, {
+        ...data.itc.cg,
+        txval: undefined,
+      }),
+      this.amountRow('6B', t`ITC on input services`, {
+        ...data.itc.is,
+        txval: undefined,
+      }),
+      this.amountRow(
+        '6B',
+        t`Total ITC on domestic purchases`,
+        { ...sumItc(data), txval: undefined },
+        true
+      ),
+      blank,
+      this.amountRow(
+        '9',
+        t`Tax payable`,
+        { ...data.taxableTurnover, txval: undefined },
+        true
+      ),
+      blank,
+    ];
+    rows.push(
+      this.amountRow('17', t`HSN summary of outward supplies`, none, true)
+    );
+    for (const row of data.hsnOutward) {
+      rows.push(
+        this.amountRow(
+          '',
+          `${row.hsn || t`No HSN`} ${row.uqc} @ ${row.rate}%, ${t`qty`} ${
+            row.qty
+          }`,
+          row
+        )
+      );
+    }
+    for (const warning of data.warnings) {
+      rows.push(this.amountRow('', warning, none));
+    }
+    return rows;
+  }
+
+  getActions(): Action[] {
+    return [
+      {
+        group: t`Export`,
+        label: 'JSON',
+        type: 'primary',
+        action: async () => {
+          const gstin = (await this.fyo.getValue(
+            ModelNameEnum.AccountingSettings,
+            'gstin'
+          )) as string | null;
+          const { getSavePath } = await import('src/utils/ui');
+          const { showToast } = await import('src/utils/interactive');
+          if (!gstin) {
+            showToast({
+              type: 'error',
+              message: t`Please set GSTIN in General Settings.`,
+            });
+            return;
+          }
+          const { filePath, canceled } = await getSavePath(
+            `GSTR9_${gstin}_${this.year!}`,
+            'json'
+          );
+          if (canceled || !filePath) {
+            return;
+          }
+          const data =
+            this.data ?? (await getGstr9Data(this.fyo, Number(this.year)));
+          await saveExportData(buildGstr9Json(data, gstin), filePath);
+        },
+      },
+    ];
+  }
+}
+
+/** CMP-08 figures for a quarter, for a composition taxpayer to type in. */
+export class CMP08 extends GstSummaryReport {
+  static title = t`CMP-08 Composition Statement`;
+  static reportName = 'cmp-08';
+
+  year?: string;
+  quarter?: string;
+
+  setDefaultFilters() {
+    const today = DateTime.local();
+    const month = today.month;
+    // The quarter that ended last.
+    const quarter =
+      month >= 4 && month <= 6
+        ? 4
+        : month <= 3
+        ? 3
+        : Math.floor((month - 4) / 3);
+    this.year ??= String(
+      quarter === 4 ? currentFinancialYear() - 1 : currentFinancialYear()
+    );
+    this.quarter ??= String(quarter);
+  }
+
+  getFilters(): Field[] {
+    return [
+      {
+        fieldtype: 'Select',
+        fieldname: 'year',
+        label: t`Financial Year`,
+        options: yearOptions(),
+        required: true,
+      } as Field,
+      {
+        fieldtype: 'Select',
+        fieldname: 'quarter',
+        label: t`Quarter`,
+        options: [
+          { value: '1', label: t`Q1 (Apr to Jun)` },
+          { value: '2', label: t`Q2 (Jul to Sep)` },
+          { value: '3', label: t`Q3 (Oct to Dec)` },
+          { value: '4', label: t`Q4 (Jan to Mar)` },
+        ],
+        required: true,
+      } as Field,
+    ];
+  }
+
+  async setReportData() {
+    this.setDefaultFilters();
+    this.shouldRefresh = false;
+    const category = this.fyo.singles.AccountingSettings
+      ?.compositionCategory as CompositionCategory | undefined;
+    if (!category || !(category in compositionRates)) {
+      this.reportData = [
+        this.amountRow(
+          '',
+          t`Choose your composition category in Settings (GST) first.`,
+          {}
+        ),
+      ];
+      return;
+    }
+    this.loading = true;
+    try {
+      const data = await getCmp08Data(this.fyo, {
+        ...getCmp08Quarter(
+          Number(this.year),
+          Number(this.quarter) as 1 | 2 | 3 | 4
+        ),
+        category,
+      });
+      this.reportData = [
+        this.amountRow('3(1)', t`Outward supplies (including exempt)`, {
+          txval: data.outward,
+          camt: data.cgst,
+          samt: data.sgst,
+        }),
+        this.amountRow('3(2)', t`Inward supplies on reverse charge`, {
+          txval: 0,
+          iamt: 0,
+          camt: 0,
+          samt: 0,
+        }),
+        this.amountRow(
+          '',
+          t`Tax payable at ${data.rate}% on ${this.fyo.format(
+            this.fyo.pesa(data.taxedTurnover),
+            'Currency'
+          )}`,
+          { camt: data.cgst, samt: data.sgst },
+          true
+        ),
+        this.amountRow(
+          '',
+          t`Total tax payable: ${this.fyo.format(
+            this.fyo.pesa(data.total),
+            'Currency'
+          )}`,
+          {},
+          true
+        ),
+      ];
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  getActions(): Action[] {
+    return [];
+  }
+}

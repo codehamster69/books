@@ -98,7 +98,99 @@
           </tr>
         </tbody>
       </table>
+
+      <!-- Custom roles -->
+      <div class="flex items-center justify-between mt-4">
+        <p class="text-base text-gray-700 dark:text-gray-300">
+          {{
+            t`Custom roles: choose what a role may enter and whether it may submit or see reports.`
+          }}
+        </p>
+        <Button data-testid="add-role" @click="openRole(null)">{{
+          t`Add role`
+        }}</Button>
+      </div>
+      <table
+        v-if="customRoles.length"
+        class="w-full text-base dark:text-gray-200"
+        data-testid="role-list"
+      >
+        <tbody>
+          <tr
+            v-for="r of customRoles"
+            :key="r.name"
+            class="border-b dark:border-gray-800"
+          >
+            <td class="py-2">{{ r.name }}</td>
+            <td class="py-2 text-sm text-gray-600 dark:text-gray-400">
+              {{ describeRole(r) }}
+            </td>
+            <td class="py-2 text-end whitespace-nowrap">
+              <button class="underline me-4" @click="openRole(r)">
+                {{ t`Edit` }}
+              </button>
+              <button class="underline" @click="removeRole(r)">
+                {{ t`Delete` }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </template>
+
+    <!-- Add / edit custom role -->
+    <Modal :open-modal="modal === 'role'" @closemodal="closeModal">
+      <form
+        class="w-form p-4 flex flex-col gap-4"
+        data-testid="role-form"
+        @submit.prevent="saveRole"
+      >
+        <h2 class="text-xl font-semibold dark:text-gray-25">
+          {{ editingRole ? t`Edit role` : t`Add role` }}
+        </h2>
+        <LabeledInput
+          v-model="roleForm.name"
+          :label="t`Role name`"
+          :disabled="!!editingRole"
+          data-testid="role-name"
+        />
+        <fieldset class="flex flex-col gap-1 text-base dark:text-gray-200">
+          <legend class="text-sm text-gray-600 dark:text-gray-400 mb-1">
+            {{ t`May create and edit` }}
+          </legend>
+          <div class="grid grid-cols-2 gap-1">
+            <label
+              v-for="d of customRoleDoctypes"
+              :key="d"
+              class="flex items-center gap-2"
+            >
+              <input v-model="roleForm.doctypes" type="checkbox" :value="d" />
+              {{ doctypeLabel(d) }}
+            </label>
+          </div>
+        </fieldset>
+        <label class="flex items-center gap-2 text-base dark:text-gray-200">
+          <input v-model="roleForm.canSubmit" type="checkbox" />
+          {{ t`May submit and cancel them` }}
+        </label>
+        <label class="flex items-center gap-2 text-base dark:text-gray-200">
+          <input v-model="roleForm.reports" type="checkbox" />
+          {{ t`May see reports` }}
+        </label>
+        <p class="text-sm text-gray-600 dark:text-gray-400">
+          {{ t`Custom roles never change settings or users.` }}
+        </p>
+        <p v-if="error" class="text-sm text-red-600 dark:text-red-400">
+          {{ error }}
+        </p>
+        <div class="flex justify-end gap-4">
+          <Button @click.prevent="closeModal">{{ t`Cancel` }}</Button>
+          <Button type="primary" :disabled="busy || !roleForm.name">{{
+            t`Save`
+          }}</Button>
+        </div>
+      </form>
+    </Modal>
 
     <!-- Add / edit user -->
     <Modal :open-modal="modal === 'user'" @closemodal="closeModal">
@@ -148,7 +240,7 @@
             "
             data-testid="user-role"
           >
-            <option v-for="r of roles" :key="r" :value="r">{{ r }}</option>
+            <option v-for="r of allRoles" :key="r" :value="r">{{ r }}</option>
           </select>
         </label>
         <label
@@ -205,13 +297,26 @@
   </div>
 </template>
 <script lang="ts">
-import type { Role, UserInfo } from 'backend/database/users';
+import type { CustomRole, Role, UserInfo } from 'backend/database/users';
 import Button from 'src/components/Button.vue';
 import LabeledInput from 'src/components/LabeledInput.vue';
 import Modal from 'src/components/Modal.vue';
 import { showToast } from 'src/utils/interactive';
-import { backendMessage, roles, session, setSession } from 'src/utils/session';
+import {
+  backendMessage,
+  customRoleDoctypes,
+  roles,
+  session,
+  setSession,
+} from 'src/utils/session';
 import { defineComponent } from 'vue';
+
+const emptyRole = () => ({
+  name: '',
+  doctypes: [] as string[],
+  canSubmit: false,
+  reports: false,
+});
 
 const emptyForm = () => ({
   username: '',
@@ -229,13 +334,22 @@ export default defineComponent({
     return {
       session,
       roles: [...roles] as Role[],
+      customRoleDoctypes,
+      customRoles: [] as CustomRole[],
+      roleForm: emptyRole(),
+      editingRole: null as CustomRole | null,
       users: [] as UserInfo[],
       form: emptyForm(),
       editing: null as UserInfo | null,
-      modal: '' as '' | 'user' | 'reset',
+      modal: '' as '' | 'user' | 'reset' | 'role',
       error: '',
       busy: false,
     };
+  },
+  computed: {
+    allRoles(): Role[] {
+      return [...this.roles, ...this.customRoles.map((r) => r.name)];
+    },
   },
   async mounted() {
     await this.load();
@@ -249,6 +363,7 @@ export default defineComponent({
 
       try {
         this.users = await this.fyo.db.listUsers();
+        this.customRoles = await this.fyo.db.listRoles();
       } catch (error) {
         this.error = backendMessage(error);
       }
@@ -264,6 +379,48 @@ export default defineComponent({
       this.editing = user;
       this.error = '';
       this.modal = 'user';
+    },
+    doctypeLabel(schemaName: string) {
+      return this.fyo.schemaMap[schemaName]?.label ?? schemaName;
+    },
+    describeRole(role: CustomRole) {
+      const parts = [
+        role.doctypes.length
+          ? role.doctypes.map((d) => this.doctypeLabel(d)).join(', ')
+          : this.t`View only`,
+      ];
+      if (role.canSubmit) {
+        parts.push(this.t`submits`);
+      }
+      if (role.reports) {
+        parts.push(this.t`reports`);
+      }
+      return parts.join('; ');
+    },
+    openRole(role: CustomRole | null) {
+      this.roleForm = role
+        ? { ...role, doctypes: [...role.doctypes] }
+        : emptyRole();
+      this.editingRole = role;
+      this.error = '';
+      this.modal = 'role';
+    },
+    async saveRole() {
+      const done = await this.run(async () => {
+        await this.fyo.db.saveRole({ ...this.roleForm });
+      });
+      if (done) {
+        this.closeModal();
+        await this.load();
+      }
+    },
+    async removeRole(role: CustomRole) {
+      const done = await this.run(async () => {
+        await this.fyo.db.deleteRole(role.name);
+      });
+      if (done) {
+        await this.load();
+      }
     },
     openReset(user: UserInfo) {
       this.form = { ...emptyForm(), username: user.username };
