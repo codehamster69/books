@@ -2,7 +2,7 @@
  * Prices, GST and licence terms. Pure functions, so tests cover them fully.
  * Money is always integer paise.
  */
-import { addDays } from '../../utils/licence/index.js';
+import { addDays } from './licence-lib.js';
 import type { Env } from './env.js';
 
 export interface Plan {

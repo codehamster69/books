@@ -2,7 +2,7 @@
  * Endpoints the desktop app calls. Both are optional for the app: offline,
  * it keeps working from its local records.
  */
-import { signCheckin, signTrial } from '../../utils/licence/index.js';
+import { signCheckin, signTrial } from './licence-lib.js';
 import { rateLimit } from './db.js';
 import type { Env } from './env.js';
 import { clientIp, HttpError, json, rateKey } from './http.js';

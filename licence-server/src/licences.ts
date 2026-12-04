@@ -3,7 +3,7 @@
  * with (utils/licence), so a key from here is exactly what the app accepts.
  */
 import type { Db } from './sql.js';
-import { hashKey, LicencePayload, signLicence } from '../../utils/licence/index.js';
+import { hashKey, LicencePayload, signLicence } from './licence-lib.js';
 import { importPrivateKey, randomId } from './crypto.js';
 import type { Licence } from './db.js';
 import type { Env } from './env.js';
