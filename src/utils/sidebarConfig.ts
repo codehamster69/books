@@ -240,6 +240,11 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
         label: t`Pending Sales Orders`,
         name: 'pending-sales-orders',
         route: '/report/PendingSalesOrders',

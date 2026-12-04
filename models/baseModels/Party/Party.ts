@@ -4,6 +4,7 @@ import {
   Action,
   FiltersMap,
   FormulaMap,
+  HiddenMap,
   ListViewSettings,
   ValidationMap,
 } from 'fyo/model/types';
@@ -150,6 +151,10 @@ export class Party extends Doc {
         }
       },
     },
+  };
+
+  hidden: HiddenMap = {
+    creditLimit: () => this.role === 'Supplier',
   };
 
   validations: ValidationMap = {

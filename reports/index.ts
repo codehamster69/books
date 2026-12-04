@@ -15,6 +15,7 @@ import {
   PendingPurchaseOrders,
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
+import { OverdueBills } from './OverdueBills/OverdueBills';
 import { ProfitAndLoss } from './ProfitAndLoss/ProfitAndLoss';
 import { TdsDeductions } from './TdsDeductions/TdsDeductions';
 import { TrialBalance } from './TrialBalance/TrialBalance';
@@ -30,6 +31,7 @@ export const reports = {
   TrialBalance,
   OutstandingReceivables,
   OutstandingPayables,
+  OverdueBills,
   BankReconciliation,
   GSTR1,
   GSTR2,
