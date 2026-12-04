@@ -145,6 +145,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('src/pages/Form140Export.vue'),
   },
   {
+    path: '/tcs-return',
+    name: 'TCS Return (Form 143)',
+    component: () => import('src/pages/Form140Export.vue'),
+    props: { form: '143' },
+  },
+  {
     path: '/bank-reconciliation',
     name: 'Bank Reconciliation',
     component: BankReconciliation,

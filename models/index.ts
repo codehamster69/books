@@ -142,7 +142,16 @@ export async function getRegionalModels(
     './regionalModels/in/PurchaseInvoice'
   );
   const { TdsChallan } = await import('./regionalModels/in/TdsChallan');
+  const { TcsChallan } = await import('./regionalModels/in/TcsChallan');
   const { Item } = await import('./regionalModels/in/Item');
   const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
-  return { Address, Party, PurchaseInvoice, SalesInvoice, Item, TdsChallan };
+  return {
+    Address,
+    Party,
+    PurchaseInvoice,
+    SalesInvoice,
+    Item,
+    TdsChallan,
+    TcsChallan,
+  };
 }
