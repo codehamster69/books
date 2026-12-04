@@ -230,6 +230,21 @@ function getReportSidebar() {
         route: '/report/TrialBalance',
       },
       {
+        label: t`Cash Flow`,
+        name: 'cash-flow',
+        route: '/report/CashFlow',
+      },
+      {
+        label: t`Funds Flow`,
+        name: 'funds-flow',
+        route: '/report/FundsFlow',
+      },
+      {
+        label: t`Ratio Analysis`,
+        name: 'ratio-analysis',
+        route: '/report/RatioAnalysis',
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',
@@ -238,6 +253,31 @@ function getReportSidebar() {
         label: t`Outstanding Payables`,
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
+      },
+      {
+        label: t`Overdue Bills and Interest`,
+        name: 'overdue-bills',
+        route: '/report/OverdueBills',
+      },
+      {
+        label: t`Post-dated Cheques`,
+        name: 'post-dated-cheques',
+        route: '/report/PostDatedCheques',
+      },
+      {
+        label: t`Party Statement`,
+        name: 'party-statement',
+        route: '/report/PartyStatement',
+      },
+      {
+        label: t`Sales Register`,
+        name: 'sales-register',
+        route: '/report/SalesRegister',
+      },
+      {
+        label: t`Purchase Register`,
+        name: 'purchase-register',
+        route: '/report/PurchaseRegister',
       },
       {
         label: t`Pending Sales Orders`,

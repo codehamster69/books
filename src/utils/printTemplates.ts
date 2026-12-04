@@ -27,6 +27,11 @@ import {
 } from 'utils/billLayout';
 import { getPlainTextBill } from 'utils/plainTextBill';
 import { getEInvoicePrintValues } from '../../regional/in/edocs/irpResponse';
+import {
+  formatIndianFigures,
+  getChequeAmountInWords,
+  getChequeDateDigits,
+} from 'utils/cheque';
 
 export type PrintTemplateHint = {
   [key: string]: string | PrintTemplateHint | PrintTemplateHint[];
@@ -123,6 +128,7 @@ export async function getPrintTemplatePropValues(
     (values.doc as PrintTemplateData).amountPaidInWords = getGrandTotalInWords(
       (doc.amountPaid as Money)?.float
     );
+    (values.doc as PrintTemplateData).cheque = await getChequeValues(doc);
   }
 
   (values.doc as PrintTemplateData).subTotal = doc.fyo.format(
@@ -277,7 +283,10 @@ async function setGstBillValues(
     ['Branch', printSettings.bankBranch],
   ]
     .filter(([, value]) => !!value)
-    .map(([label, value]) => ({ label: label as string, value: value as string }));
+    .map(([label, value]) => ({
+      label: label as string,
+      value: value as string,
+    }));
   printValues.bankLines = bankLines;
 
   printValues.upiQr = '';
@@ -428,6 +437,23 @@ export function getPrintTemplatePropHints(schemaName: string, fyo: Fyo) {
   }
 
   return hints;
+}
+
+/** Values for the Cheque template: DDMMYYYY boxes, payee, words, figures. */
+async function getChequeValues(doc: Doc) {
+  const fyo = doc.fyo;
+  const amount = ((doc.amount as Money | undefined) ?? fyo.pesa(0)).float;
+  const date = (doc.referenceDate ?? doc.date ?? new Date()) as Date | string;
+  const printSettings = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
+  return {
+    dateDigits: getChequeDateDigits(date),
+    payee: (doc.party as string | undefined) ?? '',
+    words: getChequeAmountInWords(amount),
+    figures: `${formatIndianFigures(amount)}/-`,
+    acPayee: !!printSettings.chequeAcPayee,
+    offsetX: Number(printSettings.chequeOffsetX) || 0,
+    offsetY: Number(printSettings.chequeOffsetY) || 0,
+  };
 }
 
 function getGrandTotalInWords(total: number) {
@@ -704,7 +730,8 @@ export async function getPathAndMakePDF(
   }
 }
 
-function constructPrintDocument(innerHTML: string) {
+/** Full standalone HTML (with app CSS) for a print, as used for PDFs. */
+export function constructPrintDocument(innerHTML: string) {
   const html = document.createElement('html');
   const head = document.createElement('head');
   const body = document.createElement('body');

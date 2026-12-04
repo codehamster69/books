@@ -35,6 +35,7 @@ export class GeneralLedger extends LedgerReport {
   reverted = false;
   referenceType: ReferenceType = 'All';
   groupBy: LedgerGroupBy = 'none';
+  showOpening = false;
   page = 1;
   pageSize = 500;
   rowCount = 0;
@@ -64,6 +65,7 @@ export class GeneralLedger extends LedgerReport {
     this.loading = true;
     try {
       const result = await this.fetchPage(this.page, this.pageSize);
+      const opening = await this.getOpeningBalance();
       if (request !== this.request) {
         return;
       }
@@ -71,13 +73,47 @@ export class GeneralLedger extends LedgerReport {
       this.page = result.page;
       this.rowCount = result.count;
       this._rawData = this._parseEntries(result.rows);
-      this.reportData = this.renderPage(result, this._rawData, this.pageSize);
+      this.reportData = this.renderPage(
+        result,
+        this._rawData,
+        this.pageSize,
+        opening
+      );
       this.shouldRefresh = false;
     } finally {
       if (request === this.request) {
         this.loading = false;
       }
     }
+  }
+
+  /**
+   * Balance of the filtered account before From Date, as Tally shows at the
+   * top of a ledger. Only for one account listed as a single run of entries:
+   * with several accounts, or entries grouped by party or voucher, one
+   * opening figure would mean nothing.
+   */
+  async getOpeningBalance(): Promise<bigint | null> {
+    if (
+      !this.showOpening ||
+      !this.account ||
+      !this.fromDate ||
+      (this.groupBy !== 'none' && this.groupBy !== 'account')
+    ) {
+      return null;
+    }
+
+    const filters = this._getQueryFilters();
+    filters.date = ['<', this.fromDate as string];
+    const before = await this.fyo.db.getGeneralLedgerPage({
+      filters,
+      ascending: true,
+      groupBy: 'none',
+      page: 1,
+      pageSize: 1,
+      outputSummary: true,
+    });
+    return balanceUnits(before.closing);
   }
 
   private fetchPage(page: number, pageSize: number, outputSummary = false) {
@@ -99,6 +135,7 @@ export class GeneralLedger extends LedgerReport {
     // Print and export request all filtered rows. Read in batches independently
     // of the active page, and apply group/closing summaries exactly once.
     const summary = await this.fetchPage(1, this.pageSize, true);
+    const opening = await this.getOpeningBalance();
     const filters = this._getQueryFilters();
     const entries: LedgerEntry[] = [];
     const fields = [
@@ -129,13 +166,14 @@ export class GeneralLedger extends LedgerReport {
       entries.push(...this._parseEntries(rows));
     }
 
-    return this.renderPage(summary, entries, this.pageSize);
+    return this.renderPage(summary, entries, this.pageSize, opening);
   }
 
   private renderPage(
     page: LedgerPage,
     rows: LedgerEntry[],
-    pageSize: number
+    pageSize: number,
+    broughtForward: bigint | null = null
   ): ReportData {
     const groups = new Map<string | null | undefined, LedgerEntry[]>();
     for (const row of rows) {
@@ -147,12 +185,26 @@ export class GeneralLedger extends LedgerReport {
     }
 
     const entries: LedgerEntry[] = [];
+    if (broughtForward !== null && page.page === 1) {
+      entries.push(
+        summaryEntry(
+          -1,
+          t`Opening Balance`,
+          null,
+          null,
+          unitsToNumber(broughtForward)
+        )
+      );
+    }
+    // Running balances count the opening only when entries run oldest first.
+    const carried =
+      broughtForward !== null && this.ascending ? broughtForward : 0n;
     const openings = new Map(page.openings.map((row) => [row.groupKey, row]));
     const totals = new Map(page.groupTotals.map((row) => [row.groupKey, row]));
     let index = (page.page - 1) * pageSize;
     for (const [key, group] of groups) {
       const opening = openings.get(key);
-      let balance = opening ? balanceUnits(opening) : 0n;
+      let balance = carried + (opening ? balanceUnits(opening) : 0n);
       if (opening) {
         entries.push(
           summaryEntry(-1, t`Opening`, null, null, unitsToNumber(balance))
@@ -173,7 +225,13 @@ export class GeneralLedger extends LedgerReport {
     if (entries.at(-1)?.name !== -3) {
       entries.push(summaryEntry(-3, ''));
     }
-    entries.push(totalEntry(-2, t`Closing`, page.closing));
+    const closing = totalEntry(-2, t`Closing`, page.closing);
+    if (broughtForward !== null) {
+      closing.balance = unitsToNumber(
+        broughtForward + balanceUnits(page.closing)
+      );
+    }
+    entries.push(closing);
     return entries.map((entry) => this._getRowFromEntry(entry, this.columns));
   }
 
@@ -190,6 +248,14 @@ export class GeneralLedger extends LedgerReport {
     }
 
     const row: ReportRow = { cells: [] };
+    if (entry.name > 0 && entry.referenceType && entry.referenceName) {
+      // Enter or a click on an entry opens its voucher.
+      row.document = {
+        schemaName: entry.referenceType,
+        name: entry.referenceName,
+      };
+    }
+
     for (const col of columns) {
       const align = col.align ?? 'left';
       const width = col.width ?? 1;
@@ -348,6 +414,11 @@ export class GeneralLedger extends LedgerReport {
         fieldtype: 'Check',
         label: t`Ascending Order`,
         fieldname: 'ascending',
+      },
+      {
+        fieldtype: 'Check',
+        label: t`Opening Balance`,
+        fieldname: 'showOpening',
       },
     ] as Field[];
   }

@@ -97,7 +97,7 @@ export type DropdownItem = {
 };
 
 export type UIGroupedFields = Map<string, Map<string, Field[]>>;
-export type ExportFormat = 'csv' | 'json';
+export type ExportFormat = 'xlsx' | 'csv' | 'json';
 export type PeriodKey = 'This Year' | 'This Quarter' | 'This Month' | 'YTD';
 
 export type PrintValues = {
