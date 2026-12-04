@@ -89,6 +89,14 @@
       "section": "Details"
     },
     {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
+      "section": "Details"
+    },
+    {
       "fieldname": "clearanceDate",
       "label": "Clearance Date",
       "placeholder": "Clearance Date",

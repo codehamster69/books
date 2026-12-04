@@ -41,6 +41,7 @@ export class Payment extends Transactional {
   writeoff?: Money;
   paymentType?: PaymentType;
   paymentMethod?: string;
+  costCenter?: string;
   /**
    * Set on entries that settle tax withheld on a bill (TDS). They always
    * settle part of the bill, whatever the partial payment setting.
@@ -832,6 +833,9 @@ export class Payment extends Transactional {
   hidden: HiddenMap = {
     isPostDated: () =>
       this.paymentMethod === 'Cash' || (!!this.submitted && !this.isPostDated),
+    costCenter: () =>
+      !this.fyo.singles.AccountingSettings?.enableCostCenters &&
+      !this.costCenter,
     amountPaid: () => this.writeoff?.isZero() ?? true,
     attachment: () =>
       !(this.attachment || !(this.isSubmitted || this.isCancelled)),

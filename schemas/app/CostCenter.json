@@ -1,0 +1,27 @@
+{
+  "name": "CostCenter",
+  "label": "Cost Centre",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Cost Centre Name",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "parentCostCenter",
+      "label": "Under",
+      "fieldtype": "Link",
+      "target": "CostCenter"
+    },
+    {
+      "fieldname": "isGroup",
+      "label": "Is Group",
+      "fieldtype": "Check",
+      "default": false
+    }
+  ],
+  "quickEditFields": ["parentCostCenter", "isGroup"],
+  "keywordFields": ["name"]
+}

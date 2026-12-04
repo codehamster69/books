@@ -53,6 +53,14 @@
       "section": "Default"
     },
     {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
+      "section": "Default"
+    },
+    {
       "abstract": true,
       "fieldname": "items",
       "section": "Items"

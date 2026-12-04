@@ -261,6 +261,18 @@ function getReportSidebar() {
         route: '/report/RatioAnalysis',
       },
       {
+        label: t`Cost Centre Summary`,
+        name: 'cost-center-summary',
+        route: '/report/CostCenterSummary',
+        hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+      },
+      {
+        label: t`Budget vs Actual`,
+        name: 'budget-vs-actual',
+        route: '/report/BudgetVsActual',
+        hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',
@@ -494,6 +506,20 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Chart of Accounts`,
           name: 'chart-of-accounts',
           route: '/chart-of-accounts',
+        },
+        {
+          label: t`Cost Centres`,
+          name: 'cost-centers',
+          route: '/list/CostCenter',
+          schemaName: 'CostCenter',
+          hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
+        },
+        {
+          label: t`Budgets`,
+          name: 'budgets',
+          route: '/list/Budget',
+          schemaName: 'Budget',
+          hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
         },
         {
           label: t`Tax Templates`,
