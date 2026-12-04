@@ -12,6 +12,7 @@ import { Env, isDev } from './env';
 import type { Statement } from './sql';
 import {
   clientIp,
+  rateKey,
   email as readEmail,
   GSTIN,
   HttpError,
@@ -81,10 +82,15 @@ export async function createOrder(
     if (kind !== 'licence' || !guest) {
       throw new HttpError(401, 'Please sign in.');
     }
-    await rateLimit(env.DB, `order-ip:${clientIp(request)}`, 10, 3600);
+    await rateLimit(env.DB, `order-ip:${rateKey(clientIp(request))}`, 10, 3600);
     user = await guest(readEmail(body));
+    // Separate from the owner's own limit, so strangers ordering with
+    // someone's email can't lock that person out of buying.
+    await rateLimit(env.DB, `order-guest:${user.id}`, 5, 3600);
   }
-  await rateLimit(env.DB, `order:${user.id}`, 20, 3600);
+  if (session) {
+    await rateLimit(env.DB, `order:${user.id}`, 20, 3600);
+  }
   const plan = findPlan(
     env,
     text(body, 'plan_id', { min: 1, max: 40, label: 'Plan' })
@@ -202,10 +208,15 @@ export async function createOrder(
       rate,
       now
     ),
-    // Remember the details for next time.
-    env.DB.prepare(
-      'UPDATE users SET business_name = ?, gstin = ?, state_code = ?, phone = ?, address = ? WHERE id = ?'
-    ).bind(business_name, gstin, state_code, phone, address, user.id),
+    // Remember the details for next time (only for the signed-in owner:
+    // a buyer without an account can't rewrite someone's saved profile).
+    ...(session
+      ? [
+          env.DB.prepare(
+            'UPDATE users SET business_name = ?, gstin = ?, state_code = ?, phone = ?, address = ? WHERE id = ?'
+          ).bind(business_name, gstin, state_code, phone, address, user.id),
+        ]
+      : []),
   ]);
 
   const { session: providerSession, checkout } = await provider.createOrder(

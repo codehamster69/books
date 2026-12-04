@@ -116,7 +116,7 @@ export const razorpay: PaymentProvider = {
   },
 
   async fetchPaid({ id, session }, env) {
-    if (!session.startsWith('order_')) {
+    if (!session?.startsWith('order_')) {
       return null;
     }
     const body = await call(

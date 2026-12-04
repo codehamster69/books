@@ -295,3 +295,72 @@ describe('buying without an account', () => {
     expect(res.status).toBe(403);
   });
 });
+
+describe('buying for an existing account without signing in', () => {
+  it("can't change that account's referrer or saved details", async () => {
+    fakeRazorpay();
+    const email = uniqueEmail('owner');
+    const owner = await signIn(email);
+    await call('/api/me', {
+      cookie: owner,
+      body: { business_name: 'Owner Co', phone: '9123456789' },
+    });
+    // A partner's referral cookie on the stranger's browser.
+    const partner = await env.DB.prepare(
+      "INSERT INTO users (id, email, created_at) VALUES ('UPARTNERX1', ?, 0)"
+    )
+      .bind(uniqueEmail('partner'))
+      .run();
+    expect(partner.meta.changes).toBe(1);
+    await env.DB.prepare(
+      "INSERT INTO resellers (user_id, code, status, created_at) VALUES ('UPARTNERX1', 'PARTNERX1', 'approved', 0)"
+    ).run();
+    const res = await call('/api/orders', {
+      body: {
+        kind: 'licence',
+        plan_id: 'year',
+        email,
+        ...buyer,
+        business_name: 'Hijacked',
+      },
+      headers: { Cookie: 'ledra_ref=PARTNERX1' },
+      env: rz,
+    });
+    expect(res.status).toBe(200);
+    const row = await env.DB.prepare(
+      'SELECT business_name, referred_by FROM users WHERE email = ?'
+    )
+      .bind(email)
+      .first<{ business_name: string; referred_by: string | null }>();
+    expect(row).toEqual({ business_name: 'Owner Co', referred_by: null });
+  });
+
+  it("doesn't use up the owner's own order limit", async () => {
+    fakeRazorpay();
+    const email = uniqueEmail('busy');
+    const owner = await signIn(email);
+    for (let i = 0; i < 6; i++) {
+      await call('/api/orders', {
+        body: { kind: 'licence', plan_id: 'year', email, ...buyer },
+        headers: { 'x-real-ip': `203.0.113.${i}` },
+        env: rz,
+      });
+    }
+    const mine = await call('/api/orders', {
+      cookie: owner,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+      env: rz,
+    });
+    expect(mine.status).toBe(200);
+  });
+});
+
+describe('rate limit keys', async () => {
+  const { rateKey } = await import('../src/http');
+  it('groups IPv6 by /64 and keeps IPv4 whole', () => {
+    expect(rateKey('203.0.113.7')).toBe('203.0.113.7');
+    expect(rateKey('2001:db8:1:2:aaaa::1')).toBe('2001:db8:1:2::/64');
+    expect(rateKey('2001:0db8:0001:0002:ffff:0:0:9')).toBe('2001:db8:1:2::/64');
+    expect(rateKey('2001:db8::5')).toBe('2001:db8:0:0::/64');
+  });
+});

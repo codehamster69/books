@@ -30,7 +30,14 @@ import {
 } from './auth';
 import { audit, Order, rateLimit } from './db';
 import { Env, isDev } from './env';
-import { checkSameOrigin, clientIp, HttpError, json, maskEmail } from './http';
+import {
+  checkSameOrigin,
+  clientIp,
+  HttpError,
+  json,
+  maskEmail,
+  rateKey,
+} from './http';
 import { createOrder, fulfil, publicOrder } from './orders';
 import { getProvider, providers } from './providers';
 import * as reseller from './reseller';
@@ -125,7 +132,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
         url,
         session,
         getProvider(env, dev),
-        (email) => accountFor(request, env, email)
+        (email) => accountFor(request, env, email, false)
       )
     );
   }
@@ -134,7 +141,7 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
     // The buyer's browser comes back here after paying: ask the provider
     // too, in case the webhook is late. The order id is a long random
     // capability; without the buyer's session only the status is shown.
-    await rateLimit(env.DB, `poll-ip:${clientIp(request)}`, 240, 3600);
+    await rateLimit(env.DB, `poll-ip:${rateKey(clientIp(request))}`, 240, 3600);
     const session = await getSession(request, env, url);
     let order = await env.DB.prepare('SELECT * FROM orders WHERE id = ?')
       .bind(ord[1])
