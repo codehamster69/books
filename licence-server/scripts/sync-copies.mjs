@@ -22,8 +22,14 @@ export function header(source) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   for (const [source, target] of COPIES) {
-    const text = readFileSync(new URL(`../../${source}`, import.meta.url), 'utf8');
-    writeFileSync(new URL(`../${target}`, import.meta.url), header(source) + text);
+    const text = readFileSync(
+      new URL(`../../${source}`, import.meta.url),
+      'utf8'
+    );
+    writeFileSync(
+      new URL(`../${target}`, import.meta.url),
+      header(source) + text
+    );
     console.log(`${target} updated`);
   }
 }

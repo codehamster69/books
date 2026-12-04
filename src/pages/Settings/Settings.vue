@@ -322,7 +322,8 @@ export default defineComponent({
     if (
       typeof tab === 'string' &&
       (tab === LICENCE_TAB ||
-        tab === EMAIL_TAB || this.schemas.some(({ name }) => name === tab))
+        tab === EMAIL_TAB ||
+        this.schemas.some(({ name }) => name === tab))
     ) {
       this.activeTab = tab;
     }

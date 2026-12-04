@@ -8,3 +8,5 @@ website/
 licence-server/node_modules
 licence-server/package-lock.json
 licence-server/.wrangler
+regional/in/hsn/hsn-sac.json
+templates/Dot Matrix.template.html

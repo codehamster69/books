@@ -9,8 +9,12 @@ const rz = { PAYMENT_PROVIDER: 'razorpay' };
  * answers the payments list with whatever `payments` holds.
  */
 function fakeRazorpay() {
-  const opened: { id: string; amount: number; receipt: string; auth: string }[] =
-    [];
+  const opened: {
+    id: string;
+    amount: number;
+    receipt: string;
+    auth: string;
+  }[] = [];
   const payments: Record<string, unknown[]> = {};
   let n = 0;
   vi.stubGlobal(
@@ -18,7 +22,10 @@ function fakeRazorpay() {
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const url = String(input);
       const auth = new Headers(init.headers).get('Authorization') ?? '';
-      if (url === 'https://api.razorpay.com/v1/orders' && init.method === 'POST') {
+      if (
+        url === 'https://api.razorpay.com/v1/orders' &&
+        init.method === 'POST'
+      ) {
         const body = JSON.parse(String(init.body));
         const id = `order_T${++n}${Date.now()}`;
         opened.push({ id, amount: body.amount, receipt: body.receipt, auth });
@@ -86,12 +93,11 @@ async function webhook(
       },
     },
   });
-  const signature = await hmacHex(
-    body,
-    opts.secret ?? 'test-webhook-secret'
-  );
+  const signature = await hmacHex(body, opts.secret ?? 'test-webhook-secret');
   return call('/api/webhooks/razorpay', {
-    body: opts.tamper ? body.replace(`"amount":${amount}`, '"amount":100') : body,
+    body: opts.tamper
+      ? body.replace(`"amount":${amount}`, '"amount":100')
+      : body,
     origin: null,
     headers: { 'X-Razorpay-Signature': signature },
     env: rz,
@@ -169,9 +175,7 @@ describe('Razorpay', () => {
   it('issues nothing for a short payment, an uncaptured one, or another order', async () => {
     const rzp = fakeRazorpay();
     const o = await openOrder(rzp);
-    expect((await webhook(o.id, o.rzpOrder, 100)).data.result).toBe(
-      'mismatch'
-    );
+    expect((await webhook(o.id, o.rzpOrder, 100)).data.result).toBe('mismatch');
     expect(
       (await webhook(o.id, o.rzpOrder, o.total, { status: 'authorized' })).data
         .result
@@ -194,10 +198,17 @@ describe('Razorpay', () => {
   it('fulfils when the buyer returns, if the webhook is late', async () => {
     const rzp = fakeRazorpay();
     const o = await openOrder(rzp);
-    const poll = () => call(`/api/orders/${o.id}`, { cookie: o.cookie, env: rz });
+    const poll = () =>
+      call(`/api/orders/${o.id}`, { cookie: o.cookie, env: rz });
     expect((await poll()).data.order.status).toBe('created');
     rzp.payments[o.rzpOrder] = [
-      { id: 'pay_F', order_id: o.rzpOrder, amount: o.total, currency: 'INR', status: 'failed' },
+      {
+        id: 'pay_F',
+        order_id: o.rzpOrder,
+        amount: o.total,
+        currency: 'INR',
+        status: 'failed',
+      },
     ];
     expect((await poll()).data.order.status).toBe('created');
     rzp.payments[o.rzpOrder].push({
@@ -218,9 +229,9 @@ describe('Razorpay', () => {
     const cookie = await signIn(uniqueEmail());
     const body = { kind: 'licence', plan_id: 'year', ...buyer };
     const live = { ...rz, DEV_MODE: '' };
-    expect((await call('/api/orders', { cookie, body, env: live })).status).toBe(
-      500
-    );
+    expect(
+      (await call('/api/orders', { cookie, body, env: live })).status
+    ).toBe(500);
     expect(
       (
         await call('/api/orders', {
@@ -273,8 +284,12 @@ describe('buying without an account', () => {
     fakeRazorpay();
     const base = { plan_id: 'year', ...buyer };
     expect(
-      (await call('/api/orders', { body: { kind: 'licence', ...base }, env: rz }))
-        .status
+      (
+        await call('/api/orders', {
+          body: { kind: 'licence', ...base },
+          env: rz,
+        })
+      ).status
     ).toBe(400);
     for (const kind of ['renewal', 'credits']) {
       const res = await call('/api/orders', {
@@ -288,7 +303,12 @@ describe('buying without an account', () => {
   it('refuses cross-site order requests', async () => {
     fakeRazorpay();
     const res = await call('/api/orders', {
-      body: { kind: 'licence', plan_id: 'year', email: uniqueEmail(), ...buyer },
+      body: {
+        kind: 'licence',
+        plan_id: 'year',
+        email: uniqueEmail(),
+        ...buyer,
+      },
       origin: 'https://evil.example',
       env: rz,
     });

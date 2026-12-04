@@ -21,7 +21,7 @@ jobs:
             arch: x64
             # Config also lists arm64 and rpm for releases; CI checks one arch.
             targets: deb AppImage
-          - os: macos-14
+          - os: macos-15
             platform: mac
             arch: arm64
           - os: windows-latest

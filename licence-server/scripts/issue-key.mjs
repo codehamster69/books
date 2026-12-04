@@ -24,7 +24,9 @@ const { values, positionals } = parseArgs({
 });
 
 if (!positionals[0] || !values.name) {
-  console.error('Usage: issue-key.mjs <private-key-file> --name ... [--email ...] [--plan ...] [--expires YYYY-MM-DD] [--id ...]');
+  console.error(
+    'Usage: issue-key.mjs <private-key-file> --name ... [--email ...] [--plan ...] [--expires YYYY-MM-DD] [--id ...]'
+  );
   process.exit(1);
 }
 if (values.expires && !/^\d{4}-\d{2}-\d{2}$/.test(values.expires)) {
@@ -48,6 +50,10 @@ const payload = {
   issued: new Date().toISOString().slice(0, 10),
   expires: values.expires ?? null,
 };
-const body = `LEDRA1.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`;
-const signature = sign(null, Buffer.from(body), privateKey).toString('base64url');
+const body = `LEDRA1.${Buffer.from(JSON.stringify(payload)).toString(
+  'base64url'
+)}`;
+const signature = sign(null, Buffer.from(body), privateKey).toString(
+  'base64url'
+);
 console.log(`${body}.${signature}`);

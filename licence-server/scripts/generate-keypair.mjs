@@ -27,5 +27,7 @@ const raw = publicKey.export({ format: 'jwk' }).x; // base64url, 32 bytes
 
 writeFileSync(out, pkcs8.toString('base64url') + '\n', { mode: 0o600 });
 console.log(`Private key written to ${out}`);
-console.log('\nPublic key (paste into utils/licence/keys.ts and the server secret LICENCE_PUBLIC_KEY):');
+console.log(
+  '\nPublic key (paste into utils/licence/keys.ts and the server secret LICENCE_PUBLIC_KEY):'
+);
 console.log(raw);

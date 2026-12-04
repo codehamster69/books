@@ -190,7 +190,10 @@ describe('admin', () => {
       const res = await call(`/api/admin/licences/${licence.id}/resend`, {
         cookie: admin,
         body: {},
-        env: { RESEND_API_KEY: 're_test', MAIL_FROM: 'Ledra <keys@example.com>' },
+        env: {
+          RESEND_API_KEY: 're_test',
+          MAIL_FROM: 'Ledra <keys@example.com>',
+        },
       });
       expect(res.status).toBe(200);
       expect(res.data.email).toBe(email);

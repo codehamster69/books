@@ -71,7 +71,5 @@
     "gstLegalName",
     "gstStatus"
   ],
-  "removeFields": [
-    "taxId"
-  ]
+  "removeFields": ["taxId"]
 }
