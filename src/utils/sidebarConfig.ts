@@ -111,6 +111,17 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GSTR3B',
         },
         {
+          label: t`GSTR-9 Annual`,
+          name: 'gstr9',
+          route: '/report/GSTR9',
+        },
+        {
+          label: t`CMP-08`,
+          name: 'cmp08',
+          route: '/report/CMP08',
+          hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
           label: t`GST Check`,
           name: 'gst-check',
           route: '/report/GstCheck',

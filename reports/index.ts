@@ -10,6 +10,7 @@ import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
 import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
+import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import {
   OutstandingPayables,
@@ -56,6 +57,8 @@ export const reports = {
   GSTR1,
   GSTR2,
   GSTR3B,
+  GSTR9,
+  CMP08,
   GstCheck,
   TdsDeductions,
   TcsCollections,
