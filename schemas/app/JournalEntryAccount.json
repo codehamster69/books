@@ -21,8 +21,15 @@
       "fieldname": "credit",
       "label": "Credit",
       "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true
     }
   ],
-  "tableFields": ["account", "debit", "credit"],
+  "tableFields": ["account", "costCenter", "debit", "credit"],
   "keywordFields": ["account"]
 }

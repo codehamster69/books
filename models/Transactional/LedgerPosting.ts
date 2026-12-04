@@ -37,14 +37,34 @@ export class LedgerPosting {
     this.reverted = false;
   }
 
-  async debit(account: string, amount: Money) {
-    const ledgerEntry = this._getLedgerEntry(account, 'debit');
+  /**
+   * `costCenter` defaults to the voucher's own. Like Tally, a cost centre is
+   * kept only on income and expense accounts.
+   */
+  async debit(account: string, amount: Money, costCenter?: string) {
+    const center = await this._getCostCenter(account, costCenter);
+    const ledgerEntry = this._getLedgerEntry(account, 'debit', center);
     await ledgerEntry.set('debit', ledgerEntry.debit!.add(amount));
   }
 
-  async credit(account: string, amount: Money) {
-    const ledgerEntry = this._getLedgerEntry(account, 'credit');
+  async credit(account: string, amount: Money, costCenter?: string) {
+    const center = await this._getCostCenter(account, costCenter);
+    const ledgerEntry = this._getLedgerEntry(account, 'credit', center);
     await ledgerEntry.set('credit', ledgerEntry.credit!.add(amount));
+  }
+
+  async _getCostCenter(account: string, costCenter?: string) {
+    const center =
+      costCenter || ((this.refDoc.costCenter as string | undefined) ?? '');
+    if (!center) {
+      return '';
+    }
+    const rootType = await this.fyo.getValue(
+      ModelNameEnum.Account,
+      account,
+      'rootType'
+    );
+    return rootType === 'Income' || rootType === 'Expense' ? center : '';
   }
 
   async post() {
@@ -94,15 +114,17 @@ export class LedgerPosting {
 
   _getLedgerEntry(
     account: string,
-    type: TransactionType
+    type: TransactionType,
+    costCenter = ''
   ): AccountingLedgerEntry {
     let map = this.creditMap;
     if (type === 'debit') {
       map = this.debitMap;
     }
 
-    if (map[account]) {
-      return map[account];
+    const key = costCenter ? `${account}\u0000${costCenter}` : account;
+    if (map[key]) {
+      return map[key];
     }
 
     // end ugly timezone fix code
@@ -116,6 +138,7 @@ export class LedgerPosting {
         referenceType: this.refDoc.schemaName,
         referenceName: this.refDoc.name!,
         reverted: this.reverted,
+        ...(costCenter ? { costCenter } : {}),
         debit: this.fyo.pesa(0),
         credit: this.fyo.pesa(0),
       },
@@ -123,9 +146,9 @@ export class LedgerPosting {
     ) as AccountingLedgerEntry;
 
     this.entries.push(ledgerEntry);
-    map[account] = ledgerEntry;
+    map[key] = ledgerEntry;
 
-    return map[account];
+    return map[key];
   }
 
   _validateIsEqual() {
