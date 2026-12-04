@@ -1,4 +1,4 @@
-// GENERATED COPY of utils/licence/index.ts (the format the desktop app checks).
+// GENERATED COPY of utils/licence/index.ts.
 // Do not edit here: edit utils/licence/index.ts, then run `npm run sync`.
 // A test fails if the two differ. The copy exists because the Vercel
 // Function can only load files inside this ES-module package.

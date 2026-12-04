@@ -1,5 +1,6 @@
 import { t } from 'fyo';
 import {
+  ChangeArg,
   FormulaMap,
   HiddenMap,
   ListsMap,
@@ -13,10 +14,20 @@ import {
 } from 'regional/in/tds-rules';
 import { Party as BaseParty } from 'models/baseModels/Party/Party';
 import { GSTType } from './types';
+import {
+  checkGstin,
+  GstinDetails,
+  lookupGstin,
+  normalizeGstin,
+} from 'regional/in/gstin';
+import { getStateName, resolveStateName } from 'regional/in/gst-rules';
+import { ModelNameEnum } from 'models/types';
 import { PartyRole } from 'models/baseModels/Party/types';
 
 export class Party extends BaseParty {
   gstin?: string;
+  gstLegalName?: string;
+  gstStatus?: string;
   role?: PartyRole;
   gstType?: GSTType;
   pan?: string;
@@ -30,6 +41,10 @@ export class Party extends BaseParty {
 
     if (gstin && gstType !== 'Registered Regular') {
       this.gstin = '';
+      this.gstLegalName = '';
+      this.gstStatus = '';
+    } else if (gstin) {
+      this.gstin = normalizeGstin(gstin);
     }
 
     if (this.pan) {
@@ -50,6 +65,107 @@ export class Party extends BaseParty {
     },
   };
 
+  /** The lookup that is running, so tests and callers can wait for it. */
+  gstLookup?: Promise<void>;
+
+  async change(ch: ChangeArg) {
+    await super.change(ch);
+    if (ch.changed !== 'gstin') {
+      return;
+    }
+    if (!this.gstin) {
+      await this.set({ gstLegalName: '', gstStatus: '' });
+      return;
+    }
+    const check = checkGstin(this.gstin);
+    if (check.ok) {
+      // Not awaited: a slow network must not hold up typing.
+      this.gstLookup = this.fetchGstDetails().catch(() => undefined);
+    } else {
+      // Flagged, not refused, like Tally: imports and older records may
+      // hold one, and the GST reports list them too.
+      await this.set({
+        gstLegalName: '',
+        gstStatus: check.suggestion
+          ? t`Looks wrong: ${check.reason}. Did you mean ${check.suggestion}?`
+          : t`Looks wrong: ${check.reason}.`,
+      });
+    }
+  }
+
+  /**
+   * Fills the registered name, status and address from the GST system, the
+   * way Tally does on entering a GSTIN. Never overwrites a name or address
+   * already typed in. Offline, the GSTIN keeps its offline checks only.
+   */
+  async fetchGstDetails(): Promise<void> {
+    const gstin = normalizeGstin(this.gstin);
+    if (!checkGstin(gstin).ok) {
+      return;
+    }
+    const result = await lookupGstin(gstin);
+    if (normalizeGstin(this.gstin) !== gstin) {
+      return; // edited again while the answer was on its way
+    }
+    if ('error' in result) {
+      await this.set('gstStatus', t`Not checked online: ${result.error}`);
+      return;
+    }
+    if (!result.found) {
+      await this.set('gstLegalName', '');
+      await this.set('gstStatus', t`Not found on the GST portal`);
+      return;
+    }
+    await this.applyGstDetails(result.details);
+  }
+
+  async applyGstDetails(details: GstinDetails) {
+    const checked = details.checkedAt.slice(0, 10);
+    await this.set({
+      gstLegalName: details.legalName,
+      gstStatus: details.status
+        ? t`${details.status} (checked ${checked})`
+        : t`Checked ${checked}`,
+    });
+    const unnamed =
+      !this.name || this.fyo.doc.isTemporaryName(this.name, this.schema);
+    if (this.notInserted && unnamed) {
+      const name = details.tradeName || details.legalName;
+      if (name) {
+        await this.set('name', name);
+      }
+    }
+    if (!this.get('address') && details.address.line1) {
+      const address = await this.#addressFor(details);
+      if (address) {
+        await this.set('address', address);
+      }
+    }
+  }
+
+  async #addressFor(details: GstinDetails): Promise<string | undefined> {
+    const name = details.gstin;
+    if (await this.fyo.db.exists(ModelNameEnum.Address, name)) {
+      return name;
+    }
+    const { line1, line2, city, state, pincode } = details.address;
+    const doc = this.fyo.doc.getNewDoc(ModelNameEnum.Address, {
+      name,
+      addressLine1: line1,
+      addressLine2: line2,
+      city: city || state,
+      state: resolveStateName(state) || getStateName(details.gstin.slice(0, 2)),
+      postalCode: pincode,
+      country: 'India',
+    });
+    try {
+      await doc.sync();
+      return name;
+    } catch {
+      return undefined;
+    }
+  }
+
   validations: ValidationMap = {
     ...this.validations,
     pan: (value) => {
@@ -68,6 +184,10 @@ export class Party extends BaseParty {
 
   hidden: HiddenMap = {
     gstin: () => (this.gstType as GSTType) !== 'Registered Regular',
+    gstLegalName: () =>
+      (this.gstType as GSTType) !== 'Registered Regular' || !this.gstLegalName,
+    gstStatus: () =>
+      (this.gstType as GSTType) !== 'Registered Regular' || !this.gstStatus,
     loyaltyProgram: () => {
       if (!this.fyo.singles.AccountingSettings?.enableLoyaltyProgram) {
         return true;

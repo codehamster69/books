@@ -9,6 +9,7 @@
  *   /api/admin/*         admin console
  *   /api/webhooks/<p>    payment provider webhooks
  *   /api/app/checkin     desktop app: device + revocation check
+ *   /api/app/gstin       desktop app: GSTIN name/address lookup (cached)
  *   /trial               desktop app: one trial per computer
  *   /invoice/<order>     printable receipt or GST invoice
  *   /r/<code>            partner referral link
@@ -18,6 +19,7 @@
 import * as account from './account.js';
 import * as admin from './admin.js';
 import * as app from './app.js';
+import * as gstin from './gstin.js';
 import {
   accountFor,
   getSession,
@@ -55,6 +57,9 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   }
   if (method === 'POST' && pathname === '/api/app/checkin') {
     return app.checkin(request, env);
+  }
+  if (method === 'POST' && pathname === '/api/app/gstin') {
+    return gstin.lookup(request, env);
   }
   const hook = pathname.match(/^\/api\/webhooks\/([a-z]+)$/);
   if (method === 'POST' && hook) {

@@ -12,6 +12,7 @@ import registerIpcRendererListeners from './renderer/registerIpcRendererListener
 import router from './router';
 import { stringifyCircular } from './utils';
 import { setLanguageMap } from './utils/language';
+import { setGstinLookup } from 'regional/in/gstin';
 
 document.title = PRODUCT_NAME;
 
@@ -24,6 +25,7 @@ document.title = PRODUCT_NAME;
   fyo.store.language = language || 'English';
 
   registerIpcRendererListeners();
+  setGstinLookup((gstin) => ipc.lookupGstin(gstin));
   const { isDevelopment, platform, version } = await ipc.getEnv();
 
   fyo.store.isDevelopment = isDevelopment;

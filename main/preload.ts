@@ -1,3 +1,4 @@
+import type { GstinLookupResult } from '../regional/in/gstin';
 import type {
   OpenDialogOptions,
   OpenDialogReturnValue,
@@ -234,7 +235,11 @@ const ipc = {
   },
 
   async saveSmtpSettings(settings: SmtpSettings, password?: string) {
-    await ipcRenderer.invoke(IPC_ACTIONS.SAVE_SMTP_SETTINGS, settings, password);
+    await ipcRenderer.invoke(
+      IPC_ACTIONS.SAVE_SMTP_SETTINGS,
+      settings,
+      password
+    );
   },
 
   async testSmtp() {
@@ -265,6 +270,13 @@ const ipc = {
     return (await ipcRenderer.invoke(IPC_ACTIONS.ACTIVATE_LICENCE, key)) as
       | { status: LicenceStatus; error?: undefined }
       | { error: string; status?: undefined };
+  },
+
+  async lookupGstin(gstin: string) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.LOOKUP_GSTIN,
+      gstin
+    )) as GstinLookupResult;
   },
 
   async removeLicence() {

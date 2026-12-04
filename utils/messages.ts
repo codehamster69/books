@@ -53,6 +53,7 @@ export enum IPC_ACTIONS {
   GET_LICENCE_STATUS = 'get-licence-status',
   ACTIVATE_LICENCE = 'activate-licence',
   REMOVE_LICENCE = 'remove-licence',
+  LOOKUP_GSTIN = 'lookup-gstin',
   // Sending documents
   GET_SMTP_SETTINGS = 'get-smtp-settings',
   SAVE_SMTP_SETTINGS = 'save-smtp-settings',

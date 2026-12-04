@@ -106,7 +106,16 @@ project, change `SITE_URL`, and update the two URLs in
    (`rzp_test_…`) orders are refused unless `ALLOW_SANDBOX=1` (test payments
    then issue real keys, so withdraw them afterwards). Turn on automatic
    capture in Razorpay's payment settings.
-7. **App:** set `LICENCE_SERVER_URL` in `utils/licence/keys.ts` to
+7. **GSTIN lookup (optional):** the app's party form fills the registered
+   name, status and address from a GSTIN, like Tally. It goes through
+   `/api/app/gstin`, which asks Cashfree's GSTIN verification (Cashfree's
+   Verification Suite: billed per lookup, its own keys, separate from
+   payments) and caches answers for 7 days. Set
+   `CASHFREE_VERIFY_CLIENT_ID` and `CASHFREE_VERIFY_CLIENT_SECRET`, plus
+   `CASHFREE_ENV=production` (sandbox otherwise). Without them the app
+   still checks GSTINs offline and says online lookup is off. Limits: 300
+   lookups a day per licence, 20 per trial computer.
+8. **App:** set `LICENCE_SERVER_URL` in `utils/licence/keys.ts` to
    `https://<site>` once the server is set up.
 
 Cashfree also still works (`PAYMENT_PROVIDER=cashfree`, `CASHFREE_*`), as a
