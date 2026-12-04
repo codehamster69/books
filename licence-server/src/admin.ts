@@ -206,6 +206,22 @@ export async function unrevoke(env: Env, session: Session, id: string) {
   return json({ ok: true });
 }
 
+/** Email a licence key to its owner again (e.g. the first email failed). */
+export async function resendKey(env: Env, session: Session, id: string) {
+  const l = await env.DB.prepare('SELECT * FROM licences WHERE id = ?')
+    .bind(id)
+    .first<Licence>();
+  if (!l || l.revoked_at) {
+    throw new HttpError(404, 'No such active licence.');
+  }
+  const sent = await sendMail(env, mails.key(env, l.email, l));
+  if (!sent) {
+    throw new HttpError(502, 'The email could not be sent. Copy the key and send it yourself.');
+  }
+  await audit(env.DB, session.user.email, 'licence.resend', id, { email: l.email });
+  return json({ ok: true, email: l.email });
+}
+
 export async function listResellers(env: Env) {
   const { results } = await env.DB.prepare(
     `SELECT r.*, u.email,

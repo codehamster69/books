@@ -239,6 +239,11 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       method === 'POST'
     )
       return admin.unrevoke(env, session, m[1]);
+    if (
+      (m = p.match(/^\/licences\/([A-Za-z0-9]{6,40})\/resend$/)) &&
+      method === 'POST'
+    )
+      return admin.resendKey(env, session, m[1]);
     if (method === 'GET' && p === '/resellers') return admin.listResellers(env);
     if (
       (m = p.match(/^\/resellers\/([A-Za-z0-9]{6,40})$/)) &&
