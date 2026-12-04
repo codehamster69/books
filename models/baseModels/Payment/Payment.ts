@@ -601,7 +601,10 @@ export class Payment extends Transactional {
 
     const accounts = (await this.fyo.db.getAll(ModelNameEnum.Account, {
       fields: ['name', 'accountType'],
+      // Only ledgers take postings; the "Cash In Hand" group is also typed
+      // Cash, and picking it made payments post to a group at random.
       filters: {
+        isGroup: false,
         accountType: [
           'in',
           [
