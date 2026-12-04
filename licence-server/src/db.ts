@@ -126,16 +126,25 @@ export async function rateLimit(
        ON CONFLICT (key) DO UPDATE SET
          count = CASE WHEN window_start <= ?3 THEN 1 ELSE count + 1 END,
          window_start = CASE WHEN window_start <= ?3 THEN ?2 ELSE window_start END
-       RETURNING count`
+       RETURNING count, window_start`
     )
     .bind(key, now, cutoff)
-    .first<{ count: number }>();
+    .first<{ count: number; window_start: number }>();
   if ((row?.count ?? 0) > max) {
-    throw new HttpError(
-      429,
-      'Too many attempts. Please wait a few minutes and try again.'
-    );
+    throw tooMany(row!.window_start + windowSec * 1000 - now);
   }
+}
+
+/** 429 that says how long to wait, in whole minutes. */
+export function tooMany(waitMs: number) {
+  const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
+  return new HttpError(
+    429,
+    `Too many attempts. Please try again in ${minutes} minute${
+      minutes === 1 ? '' : 's'
+    }.`,
+    { retryAfter: minutes * 60 }
+  );
 }
 
 /** Throws 429 if `key` has already been used `max` times in the window. */
@@ -147,14 +156,13 @@ export async function checkLimit(
   now = Date.now()
 ) {
   const row = await db
-    .prepare('SELECT count FROM rate_limits WHERE key = ? AND window_start > ?')
+    .prepare(
+      'SELECT count, window_start FROM rate_limits WHERE key = ? AND window_start > ?'
+    )
     .bind(key, now - windowSec * 1000)
-    .first<{ count: number }>();
-  if ((row?.count ?? 0) >= max) {
-    throw new HttpError(
-      429,
-      'Too many attempts. Please wait a few minutes and try again.'
-    );
+    .first<{ count: number; window_start: number }>();
+  if (row && row.count >= max) {
+    throw tooMany(row.window_start + windowSec * 1000 - now);
   }
 }
 
