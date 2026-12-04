@@ -32,24 +32,5 @@ jobs:
           npm ci
           npm run build
 
-  deploy:
-    # Runs only once Rohan adds the CLOUDFLARE_API_TOKEN repository secret.
-    needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
-      - uses: actions/setup-node@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        with:
-          node-version: 22
-      - name: Build and deploy
-        if: env.CLOUDFLARE_API_TOKEN != ''
-        run: |
-          (cd website && npm ci && npm run build)
-          cd licence-server && npm ci
-          npx wrangler d1 migrations apply ledra --remote
-          npx wrangler deploy
+# Deploys: Vercel builds website/ (with the API in website/api/server.ts)
+# from master. See licence-server/README.md.

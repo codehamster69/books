@@ -54,4 +54,4 @@ In a company file on your computer. See [Backups](/docs/security/backups/).
 No. They are new and are being reviewed by native speakers. Please report wording that sounds wrong.
 
 **Still stuck?**
-[Contact support](/support), or open an issue on [GitHub](https://github.com/codehamster69/books/issues). Please do not send your private data.
+[Contact us](/contact) by email or phone. Please do not send your private data files unless we ask.

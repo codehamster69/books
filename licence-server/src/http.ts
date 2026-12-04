@@ -172,3 +172,36 @@ export function num(
   }
   return value;
 }
+
+/**
+ * The visitor's IP address, for rate limits. Vercel sets x-real-ip and
+ * overwrites x-forwarded-for, so a client can't choose its own.
+ */
+export function clientIp(request: Request): string {
+  return (
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    'unknown'
+  );
+}
+
+/** "ra***@gmail.com": enough for a buyer to recognise, no more. */
+export function maskEmail(email: string): string {
+  const [name, domain] = email.split('@');
+  return `${name.slice(0, 2)}***@${domain ?? ''}`;
+}
+
+/**
+ * The part of an address that identifies one customer for rate limits:
+ * an IPv6 /64 (what one connection usually gets), or the whole IPv4.
+ */
+export function rateKey(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const [head, tail = ''] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = ip.includes('::')
+    ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right]
+    : left;
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}

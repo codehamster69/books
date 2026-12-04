@@ -24,7 +24,15 @@ import {
 } from './db';
 import { sendMail, mails } from './email';
 import { adminEmails, Env, isDev } from './env';
-import { email as readEmail, HttpError, json, readJson, text } from './http';
+import {
+  clientIp,
+  email as readEmail,
+  HttpError,
+  json,
+  rateKey,
+  readJson,
+  text,
+} from './http';
 
 const CODE_TTL = 10 * 60_000;
 const CODE_ATTEMPTS = 5;
@@ -64,9 +72,6 @@ function sessionCookie(url: URL, token: string, maxAgeSec: number) {
 const codeHash = (env: Env, email: string, code: string) =>
   hmacHex(`${email}:${code}`, env.SESSION_SECRET);
 
-function clientIp(request: Request) {
-  return request.headers.get('CF-Connecting-IP') ?? 'unknown';
-}
 
 /** POST /api/auth/start { email } -> emails a code. */
 export async function startSignIn(request: Request, env: Env, url: URL) {
@@ -76,7 +81,7 @@ export async function startSignIn(request: Request, env: Env, url: URL) {
   const body = await readJson(request);
   const email = readEmail(body);
   const now = Date.now();
-  await rateLimit(env.DB, `start-ip:${clientIp(request)}`, 20, 3600, now);
+  await rateLimit(env.DB, `start-ip:${rateKey(clientIp(request))}`, 20, 3600, now);
   await rateLimit(env.DB, `start-email:${email}`, 5, 3600, now);
 
   const code = randomCode();
@@ -104,7 +109,7 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
     label: 'Code',
   });
   const now = Date.now();
-  await rateLimit(env.DB, `verify-ip:${clientIp(request)}`, 60, 3600, now);
+  await rateLimit(env.DB, `verify-ip:${rateKey(clientIp(request))}`, 60, 3600, now);
   // Wrong guesses count per email across codes, so asking for new codes
   // doesn't give an attacker more tries.
   const failKey = `verify-fail:${email}`;
@@ -180,15 +185,7 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
     throw wrong;
   }
 
-  const referred = await referrerFromCookie(request, env);
-  const user = await ensureUser(env.DB, email, { referred_by: referred });
-  if (!user.referred_by && referred && referred !== user.id) {
-    await env.DB.prepare(
-      'UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL'
-    )
-      .bind(referred, user.id)
-      .run();
-  }
+  const user = await accountFor(request, env, email);
 
   const token = randomToken();
   const ttl = isAdmin ? ADMIN_SESSION_TTL : SESSION_TTL;
@@ -255,6 +252,32 @@ export async function requireAdmin(request: Request, env: Env, url: URL) {
     throw new HttpError(403, 'Admins only.');
   }
   return session;
+}
+
+/**
+ * The account for an email (made if needed), crediting the partner whose
+ * referral link this browser came through, if it has none yet.
+ */
+export async function accountFor(
+  request: Request,
+  env: Env,
+  email: string,
+  /** The caller proved they own the email (signed in with its code). */
+  verified = true
+): Promise<User> {
+  const referred = await referrerFromCookie(request, env);
+  const user = await ensureUser(env.DB, email, { referred_by: referred });
+  // An unverified buyer only credits a partner on an account made just now;
+  // nobody can attach a stranger's existing account to their own link.
+  if (verified && !user.referred_by && referred && referred !== user.id) {
+    await env.DB.prepare(
+      'UPDATE users SET referred_by = ? WHERE id = ? AND referred_by IS NULL'
+    )
+      .bind(referred, user.id)
+      .run();
+    return { ...user, referred_by: referred };
+  }
+  return user;
 }
 
 // ---------- referral links ----------

@@ -1,0 +1,19 @@
+---
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS } from '../data/business';
+---
+<PolicyPage title="Shipping and delivery policy" description="Ledra licences are delivered digitally by email, within minutes of payment. Nothing is shipped.">
+  <h2>Digital delivery only</h2>
+  <p>Ledra is software. We do not ship any physical goods, so there are no shipping charges and no delivery address is needed.</p>
+  <h2>What you receive and when</h2>
+  <ul>
+    <li><strong>Licence key:</strong> sent to the email address you gave at checkout, usually within 5 minutes of a successful payment, and at most within 24 hours.</li>
+    <li><strong>Receipt:</strong> available in your account as soon as the payment is confirmed.</li>
+    <li><strong>The app:</strong> downloaded from our <a href="/download">download page</a> at any time; it is the same app for the trial and the paid version.</li>
+  </ul>
+  <p>You can also sign in at <a href="/login">your account</a> with the same email address to see your key at any time.</p>
+  <h2>If the key does not arrive</h2>
+  <p>Check your spam folder first. If it is not there within 24 hours, or the payment was taken and no key is shown in your account, email <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> with your payment reference and we will send it or refund you.</p>
+  <h2>Service area</h2>
+  <p>We sell to customers in India and charge in Indian rupees (INR).</p>
+</PolicyPage>

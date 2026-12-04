@@ -2,6 +2,7 @@
  * Making licence keys. Keys are signed with the same code the app verifies
  * with (utils/licence), so a key from here is exactly what the app accepts.
  */
+import type { Db } from './sql';
 import { hashKey, LicencePayload, signLicence } from '../../utils/licence';
 import { importPrivateKey, randomId } from './crypto';
 import type { Licence } from './db';
@@ -89,7 +90,7 @@ function values(l: NewLicence, now: number) {
   ];
 }
 
-export function insertLicence(db: D1Database, l: NewLicence, now: number) {
+export function insertLicence(db: Db, l: NewLicence, now: number) {
   return db
     .prepare(
       `INSERT INTO licences (${COLUMNS}) VALUES (${COLUMNS.split(',')
@@ -104,7 +105,7 @@ export function insertLicence(db: D1Database, l: NewLicence, now: number) {
  * equals `guardValue` at that moment, inside the same batch.
  */
 export function insertLicenceIf(
-  db: D1Database,
+  db: Db,
   l: NewLicence,
   now: number,
   guardSql: string,

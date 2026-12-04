@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import { BUSINESS } from '../data/business';
+---
+<Base title="Thank you" description="Payment status for your Ledra order.">
+  <section class="wrap narrow portal" style="padding-bottom:64px">
+    <h1>Thank you</h1>
+    <div id="status" aria-live="polite"><p class="notice notice-info">Confirming your payment…</p></div>
+    <p class="muted">Questions about this order? Write to <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> with the order id.</p>
+  </section>
+</Base>
+
+<script>
+  import { apiIfSignedIn, h, mount } from '../scripts/portal';
+
+  const box = document.getElementById('status')!;
+  const id = new URLSearchParams(location.search).get('order') ?? '';
+
+  function show(kind: 'ok' | 'info' | 'error', ...lines: (Node | string)[]) {
+    mount(box, h('div', { class: `notice notice-${kind}` }, ...lines));
+  }
+
+  async function watch() {
+    if (!/^[A-Za-z0-9]{6,40}$/.test(id)) {
+      show('error', 'This link has no order in it. Open your account to see your orders.');
+      return;
+    }
+    for (let i = 0; i < 20; i++) {
+      try {
+        const res = await apiIfSignedIn('/api/orders/' + encodeURIComponent(id));
+        const status = res?.order?.status;
+        if (status === 'paid') {
+          if (res.mine) {
+            show('ok', h('p', {}, 'Payment received. Your licence key is in your account and on its way by email.'),
+              h('p', {}, h('a', { class: 'btn primary', href: '/account' }, 'Open my account')));
+          } else {
+            show('ok', h('p', {}, `Payment received. Your licence key has been emailed to ${res.email}.`),
+              h('p', {}, 'To see the key and your receipt any time, sign in with that email address. ',
+                h('a', { class: 'btn primary', href: '/account' }, 'Sign in')));
+          }
+          return;
+        }
+        if (status === 'cancelled') {
+          show('error', 'This order was cancelled. You have not been charged.');
+          return;
+        }
+      } catch {
+        // try again
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    show('info', `We have not received the payment confirmation yet. If money was taken, your key will arrive by email within a few minutes. Order id: ${id}.`);
+  }
+  watch();
+</script>

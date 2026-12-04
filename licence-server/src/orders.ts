@@ -6,10 +6,21 @@
  */
 import type { Session } from './auth';
 import { randomId, randomToken } from './crypto';
-import { audit, getReseller, Licence, Order, rateLimit } from './db';
+import { audit, getReseller, Licence, Order, rateLimit, User } from './db';
 import { mails, sendMail } from './email';
 import { Env, isDev } from './env';
-import { GSTIN, HttpError, int, PHONE, readJson, text } from './http';
+import type { Statement } from './sql';
+import {
+  clientIp,
+  rateKey,
+  email as readEmail,
+  GSTIN,
+  HttpError,
+  int,
+  PHONE,
+  readJson,
+  text,
+} from './http';
 import { insertLicenceIf, makeLicence, NewLicence } from './licences';
 import {
   commission,
@@ -32,34 +43,53 @@ export async function createOrder(
   request: Request,
   env: Env,
   url: URL,
-  session: Session,
-  provider: PaymentProvider
+  session: Session | null,
+  provider: PaymentProvider,
+  /** Account for a buyer who is not signed in (from their email). */
+  guest?: (email: string) => Promise<User>
 ) {
   const live = !isDev(env, url);
   const s = seller(env);
   if (live) {
     // Fail closed: never take money that can't be invoiced properly, and
     // never issue real keys for test-mode payments by accident.
-    if (!s.name || !s.gstin || !STATES[s.state_code]) {
-      throw new Error(
-        'SELLER (name, GSTIN, state code) must be set before taking orders.'
-      );
-    }
     if (
-      provider.name === 'cashfree' &&
-      env.CASHFREE_ENV !== 'production' &&
-      env.ALLOW_SANDBOX !== '1'
+      !s.name ||
+      !STATES[s.state_code] ||
+      (s.gstin && s.gstin.slice(0, 2) !== s.state_code)
     ) {
       throw new Error(
-        'CASHFREE_ENV is not "production" (set ALLOW_SANDBOX=1 to test).'
+        'SELLER (name, state code; GSTIN if registered) must be set before taking orders.'
+      );
+    }
+    if (provider.isTest(env) && env.ALLOW_SANDBOX !== '1') {
+      throw new Error(
+        `${provider.name} is in test mode (set ALLOW_SANDBOX=1 to test).`
       );
     }
   }
-  await rateLimit(env.DB, `order:${session.user.id}`, 20, 3600);
   const body = await readJson(request);
   const kind = body.kind;
   if (kind !== 'licence' && kind !== 'renewal' && kind !== 'credits') {
     throw new HttpError(400, 'Choose what to buy.');
+  }
+  let user: User;
+  if (session) {
+    user = session.user;
+  } else {
+    // Buying without an account: the key goes to this email, and signing
+    // in with it later shows the key and invoice.
+    if (kind !== 'licence' || !guest) {
+      throw new HttpError(401, 'Please sign in.');
+    }
+    await rateLimit(env.DB, `order-ip:${rateKey(clientIp(request))}`, 10, 3600);
+    user = await guest(readEmail(body));
+    // Separate from the owner's own limit, so strangers ordering with
+    // someone's email can't lock that person out of buying.
+    await rateLimit(env.DB, `order-guest:${user.id}`, 5, 3600);
+  }
+  if (session) {
+    await rateLimit(env.DB, `order:${user.id}`, 20, 3600);
   }
   const plan = findPlan(
     env,
@@ -99,7 +129,6 @@ export async function createOrder(
     label: 'Mobile number',
   });
   const address = text(body, 'address', { max: 300, label: 'Address' });
-  const user = session.user;
 
   let quantity = 1;
   let discount = 0;
@@ -179,10 +208,15 @@ export async function createOrder(
       rate,
       now
     ),
-    // Remember the details for next time.
-    env.DB.prepare(
-      'UPDATE users SET business_name = ?, gstin = ?, state_code = ?, phone = ?, address = ? WHERE id = ?'
-    ).bind(business_name, gstin, state_code, phone, address, user.id),
+    // Remember the details for next time (only for the signed-in owner:
+    // a buyer without an account can't rewrite someone's saved profile).
+    ...(session
+      ? [
+          env.DB.prepare(
+            'UPDATE users SET business_name = ?, gstin = ?, state_code = ?, phone = ?, address = ? WHERE id = ?'
+          ).bind(business_name, gstin, state_code, phone, address, user.id),
+        ]
+      : []),
   ]);
 
   const { session: providerSession, checkout } = await provider.createOrder(
@@ -190,7 +224,7 @@ export async function createOrder(
       id,
       amount: q.total,
       customer: { id: user.id, email: user.email, phone, name: business_name },
-      returnUrl: `${env.SITE_URL}/account?order=${id}`,
+      returnUrl: `${env.SITE_URL}/thanks?order=${id}`,
       notifyUrl: `${env.SITE_URL}/api/webhooks/${provider.name}`,
       note: `${plan.name} x ${quantity}`,
     },
@@ -226,7 +260,11 @@ export async function fulfil(
   if (order.status !== 'created') {
     return 'already';
   }
-  if (paid.amount !== order.total || paid.currency !== 'INR') {
+  if (
+    paid.amount !== order.total ||
+    paid.currency !== 'INR' ||
+    (paid.session !== undefined && paid.session !== order.provider_session)
+  ) {
     await audit(db, actor, 'payment.amount_mismatch', order.id, {
       paid,
       expected: order.total,
@@ -242,7 +280,7 @@ export async function fulfil(
   const fy = financialYear(today);
   const counter = `invoice:${fy}`;
   const prefix = (env.INVOICE_PREFIX || 'LED').slice(0, 3);
-  const statements: D1PreparedStatement[] = [
+  const statements: Statement[] = [
     db
       .prepare(
         `UPDATE orders SET status = 'paid', claim = ?, payment_ref = ?, paid_at = ?

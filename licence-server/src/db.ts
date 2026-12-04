@@ -1,4 +1,5 @@
 /** Row types and small database helpers. */
+import type { Db } from './sql';
 import { randomId } from './crypto';
 import { HttpError } from './http';
 
@@ -86,7 +87,7 @@ export interface Licence {
 }
 
 export async function audit(
-  db: D1Database,
+  db: Db,
   actor: string,
   action: string,
   target = '',
@@ -111,7 +112,7 @@ export async function audit(
  * times within `windowSec`.
  */
 export async function rateLimit(
-  db: D1Database,
+  db: Db,
   key: string,
   max: number,
   windowSec: number,
@@ -138,7 +139,7 @@ export async function rateLimit(
 
 /** Throws 429 if `key` has already been used `max` times in the window. */
 export async function checkLimit(
-  db: D1Database,
+  db: Db,
   key: string,
   max: number,
   windowSec: number,
@@ -156,7 +157,7 @@ export async function checkLimit(
   }
 }
 
-export function getUserByEmail(db: D1Database, email: string) {
+export function getUserByEmail(db: Db, email: string) {
   return db
     .prepare('SELECT * FROM users WHERE email = ?')
     .bind(email)
@@ -165,7 +166,7 @@ export function getUserByEmail(db: D1Database, email: string) {
 
 /** The account for an email, creating it if needed. */
 export async function ensureUser(
-  db: D1Database,
+  db: Db,
   email: string,
   fields: { business_name?: string; referred_by?: string | null } = {}
 ): Promise<User> {
@@ -189,7 +190,7 @@ export async function ensureUser(
   return user;
 }
 
-export function getReseller(db: D1Database, userId: string) {
+export function getReseller(db: Db, userId: string) {
   return db
     .prepare('SELECT * FROM resellers WHERE user_id = ?')
     .bind(userId)

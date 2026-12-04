@@ -12,6 +12,7 @@ export const fake: PaymentProvider = {
       checkout: { provider: 'fake', url: `/api/dev/pay/${order.id}` },
     };
   },
+  isTest: () => true,
   async fetchPaid() {
     return null;
   },

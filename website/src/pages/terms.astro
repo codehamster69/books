@@ -1,31 +1,29 @@
 ---
-import Base from '../layouts/Base.astro';
+import PolicyPage from '../components/PolicyPage.astro';
+import { BUSINESS, priceText } from '../data/business';
 ---
-<Base title="Terms of use" description="Draft terms for using Ledra and buying a licence.">
-  <div class="wrap">
-    <div class="page-head">
-      <p class="banner" role="note">Draft: to be reviewed before launch</p>
-      <h1>Terms of use</h1>
-      <p class="muted">Last updated: draft, not yet in force.</p>
-    </div>
-    <div class="prose narrow" style="padding-bottom:64px">
-
-      <h2>1. The software</h2>
-      <p>Ledra is desktop accounting software. Its source code is published under the GNU AGPL-3.0, and that licence governs your rights to the source. These terms cover the official builds, the licence key and this website.</p>
-      <h2>2. Licence and trial</h2>
-      <p>Each computer can use Ledra free for 30 days. After that, a valid licence key is needed to change your books. A licence is per business, for the term shown on your key, and can be renewed. The key is not tied to one computer.</p>
-      <h2>3. Lapsed licences</h2>
-      <p>After a licence ends there are 15 days of grace. After that Ledra is read-only: you can open, view, print and export your books, but not add or change entries until you renew.</p>
-      <h2>4. Price and payment</h2>
-      <p>The price is shown on the <a href="/pricing">pricing page</a>, plus GST. Payments are processed by our payment provider. A GST invoice is issued for each purchase.</p>
-      <h2>5. Your books and your responsibility</h2>
-      <p>Your accounting data stays on your computer. You are responsible for its accuracy, for keeping backups, and for your tax filings. Ledra prepares files for upload to government portals; it does not file on your behalf and is not a substitute for professional advice. Compliance rules change, so check important filings with your accountant.</p>
-      <h2>6. No warranty, limited liability</h2>
-      <p>Ledra is provided as is. To the extent the law allows, our liability is limited to the amount you paid for the licence in the last 12 months. [Wording to be reviewed.]</p>
-      <h2>7. Partners</h2>
-      <p>Reseller and referral partners are bound by the partner terms shown when they apply.</p>
-      <h2>8. Changes and contact</h2>
-      <p>We may update these terms and will post the date here. Questions: see <a href="/support">Support</a>.</p>
-    </div>
-  </div>
-</Base>
+<PolicyPage title="Terms and conditions" description="Terms for using the Ledra app, buying a licence and using this website.">
+  <p>These terms are an agreement between you and <strong>{BUSINESS.legalName}</strong> ("we", "us"), {BUSINESS.address}, India, who sells Ledra. By using this website, starting a trial or buying a licence you accept them.</p>
+  <h2>1. What you buy</h2>
+  <p>A Ledra licence is a right to use the official Ledra desktop app for one business for one year from the date shown on your licence key, including updates released in that year. The current price is {priceText} per year, shown on the <a href="/pricing">pricing page</a> before you pay.</p>
+  <h2>2. Trial</h2>
+  <p>Each computer can use Ledra free for 30 days without paying. After that a valid licence key is needed to add or change entries.</p>
+  <h2>3. Payment and delivery</h2>
+  <p>Payments are processed by our payment gateway, Razorpay, in Indian rupees. We never see or store your card, UPI or bank details. The licence key is delivered by email and in your account, usually within minutes; see the <a href="/shipping">delivery policy</a>. A receipt is issued for each payment.</p>
+  <h2>4. Renewal, lapse and cancellation</h2>
+  <p>Licences do not renew automatically. After a licence ends there are 15 days of grace; then Ledra becomes read-only until you renew: you can still open, view, print and export your books. Refunds and cancellations are covered by the <a href="/refunds">cancellation and refund policy</a>.</p>
+  <h2>5. Fair use of keys</h2>
+  <p>A key is for the business named on it. Do not share, sell or publish it. We may withdraw a key that is refunded, charged back, or published for others to use.</p>
+  <h2>6. Your data and your responsibility</h2>
+  <p>Your accounting data stays on your own computer; we do not receive it. You are responsible for keeping backups, for the accuracy of your entries and for your tax filings. Ledra prepares files for upload to government portals; it does not file on your behalf and is not professional tax or legal advice.</p>
+  <h2>7. Warranty and liability</h2>
+  <p>We work to keep Ledra accurate and up to date, but it is provided "as is" without a guarantee that it is free of errors. To the extent the law allows, our total liability for any claim is limited to the amount you paid for the licence in the 12 months before the claim, and we are not liable for indirect losses such as lost profits or penalties.</p>
+  <h2>8. Partners</h2>
+  <p>Resellers and referral partners also agree to the partner terms shown when they apply.</p>
+  <h2>9. Software licence notice</h2>
+  <p>Ledra includes software licensed under the GNU Affero General Public License v3. Your rights under that licence are not limited by these terms. To receive the corresponding source code, write to us at the email below.</p>
+  <h2>10. Law and disputes</h2>
+  <p>These terms are governed by the laws of India. Courts at Jhunjhunun, Rajasthan have jurisdiction. Please contact us first; most problems are solved by email.</p>
+  <h2>11. Changes and contact</h2>
+  <p>We may update these terms and will change the date above when we do. Questions: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>, {BUSINESS.phone}, or see <a href="/contact">contact us</a>.</p>
+</PolicyPage>

@@ -1,10 +1,11 @@
+import type { Db } from './sql';
+
 /**
- * Settings the Worker reads. Secrets are set with `wrangler secret put`;
- * plain settings live in wrangler.toml under [vars].
+ * Settings the server reads: Vercel environment variables (Project
+ * Settings > Environment Variables), plus the database.
  */
 export interface Env {
-  DB: D1Database;
-  ASSETS?: Fetcher;
+  DB: Db;
 
   // Secrets
   /** base64url PKCS#8 Ed25519 private key (scripts/generate-keypair.mjs). */
@@ -13,22 +14,26 @@ export interface Env {
   LICENCE_PUBLIC_KEY: string;
   /** Long random text used to hash sign-in codes. */
   SESSION_SECRET: string;
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  /** Secret typed when creating the webhook in Razorpay's dashboard. */
+  RAZORPAY_WEBHOOK_SECRET?: string;
   CASHFREE_APP_ID?: string;
   CASHFREE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
-  /** Base32 secret of the admin's authenticator app (optional, advised). */
+  /** Base32 secret of the admin's authenticator app (required for admin). */
   ADMIN_TOTP_SECRET?: string;
 
   // Vars
-  /** Public address of the site, e.g. https://ledra.in (no trailing slash). */
+  /** Public address of the site, e.g. https://ledra.hokora.xyz (no trailing slash). */
   SITE_URL: string;
-  /** "cashfree", or "fake" for local testing (needs DEV_MODE). */
+  /** "razorpay", "cashfree", or "fake" for local testing (needs DEV_MODE). */
   PAYMENT_PROVIDER: string;
   /** "sandbox" or "production". */
   CASHFREE_ENV?: string;
   /** Comma-separated emails that may sign in as admin. */
   ADMIN_EMAILS: string;
-  /** e.g. "Ledra <keys@ledra.in>". */
+  /** e.g. "Ledra <keys@<your domain>>". */
   MAIL_FROM?: string;
   /** JSON list of plans; see pricing.ts. */
   PLANS: string;

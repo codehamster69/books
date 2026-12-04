@@ -174,7 +174,16 @@ describe('buying a licence', () => {
     const { orderId } = await buyAndPay(a);
     const b = await signIn(uniqueEmail());
     expect((await call(`/invoice/${orderId}`, { cookie: b })).status).toBe(404);
-    expect((await call(`/api/orders/${orderId}`, { cookie: b })).status).toBe(
+    // Someone else holding the order id sees only whether it is paid.
+    const other = await call(`/api/orders/${orderId}`, { cookie: b });
+    expect(other.status).toBe(200);
+    expect(other.data).toEqual({
+      order: { id: orderId, status: 'paid' },
+      email: expect.stringMatching(/^\w{2}\*\*\*@example\.com$/),
+      mine: false,
+    });
+    expect(JSON.stringify(other.data)).not.toContain('Sharma');
+    expect((await call('/api/orders/NOSUCHORDER1', { cookie: b })).status).toBe(
       404
     );
     expect(
@@ -340,5 +349,69 @@ describe('production safety', () => {
     });
     expect(later.data).not.toContain('Renamed Co');
     expect(later.data).toContain('CGST @ 9%');
+  });
+});
+
+describe('selling without a GSTIN', () => {
+  const unregistered = {
+    SELLER:
+      '{"name":"Test Individual","gstin":"","state_code":"08","address":"Singhana, Rajasthan","email":"support@example.com"}',
+  };
+
+  it('charges no GST and issues a plain receipt', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const order = await call('/api/orders', {
+      cookie,
+      body: { kind: 'licence', plan_id: 'year', ...buyer },
+      env: unregistered,
+    });
+    expect(order.status).toBe(200);
+    expect(order.data.total).toBe(599900);
+    const pay = await call(`/api/dev/pay/${order.data.order_id}`, {
+      cookie,
+      body: {},
+      env: unregistered,
+    });
+    expect(pay.data.result).toBe('fulfilled');
+    const doc = await call(`/invoice/${order.data.order_id}`, {
+      cookie,
+      env: unregistered,
+    });
+    expect(doc.data).toContain('<h1>RECEIPT</h1>');
+    expect(doc.data).not.toContain('GST @');
+    expect(doc.data).not.toContain('TAX INVOICE');
+    expect(doc.data).toContain('not registered under GST');
+    expect(doc.data).toContain('5,999.00');
+  });
+
+  it('takes live orders without a GSTIN but not without a name', async () => {
+    const cookie = await signIn(uniqueEmail());
+    const body = { kind: 'licence', plan_id: 'year', ...buyer };
+    const live = { DEV_MODE: '', PAYMENT_PROVIDER: 'razorpay', ALLOW_SANDBOX: '1' };
+    expect(
+      (
+        await call('/api/orders', {
+          cookie,
+          body,
+          env: {
+            ...live,
+            SELLER: '{"name":"","gstin":"","state_code":"08"}',
+          },
+        })
+      ).status
+    ).toBe(500);
+    // A GSTIN from another state than the one given is a setup mistake.
+    expect(
+      (
+        await call('/api/orders', {
+          cookie,
+          body,
+          env: {
+            ...live,
+            SELLER: '{"name":"X","gstin":"27AAAAA0000A1Z5","state_code":"08"}',
+          },
+        })
+      ).status
+    ).toBe(500);
   });
 });

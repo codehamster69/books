@@ -47,10 +47,24 @@ export function findPlan(env: Env, id: string): Plan | undefined {
 }
 
 export function seller(env: Env): Seller {
-  return JSON.parse(env.SELLER) as Seller;
+  const s = JSON.parse(env.SELLER || '{}') as Partial<Seller>;
+  return {
+    name: s.name ?? '',
+    gstin: (s.gstin ?? '').toUpperCase(),
+    state_code: s.state_code ?? '',
+    address: s.address ?? '',
+    email: s.email ?? '',
+  };
 }
 
+/**
+ * GST charged on new orders: none while the seller has no GSTIN (an
+ * unregistered seller must not collect GST), else GST_RATE.
+ */
 export function gstRate(env: Env): number {
+  if (!seller(env).gstin) {
+    return 0;
+  }
   const rate = Number(env.GST_RATE);
   if (!Number.isFinite(rate) || rate < 0 || rate > 40) {
     throw new Error('GST_RATE must be a percentage.');
