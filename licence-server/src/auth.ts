@@ -81,8 +81,9 @@ export async function startSignIn(request: Request, env: Env, url: URL) {
   const body = await readJson(request);
   const email = readEmail(body);
   const now = Date.now();
-  await rateLimit(env.DB, `start-ip:${rateKey(clientIp(request))}`, 20, 3600, now);
-  await rateLimit(env.DB, `start-email:${email}`, 5, 3600, now);
+  // Five codes per email every 15 minutes; an office behind one IP gets more.
+  await rateLimit(env.DB, `code-ip:${rateKey(clientIp(request))}`, 30, 3600, now);
+  await rateLimit(env.DB, `code-email:${email}`, 5, 900, now);
 
   const code = randomCode();
   await env.DB.batch([

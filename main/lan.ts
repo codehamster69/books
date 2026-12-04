@@ -94,16 +94,14 @@ function getAddresses() {
 
 export class LanManager {
   #main: Main;
-  #licenceDenial: () => string | null;
   #server?: LanServer;
   #serverDbPath?: string;
   #remote?: { client: LanClient; connection: SavedConnection };
   #pending: DbChange[] = [];
   #flushTimer?: NodeJS.Timeout;
 
-  constructor(main: Main, licenceDenial: () => string | null) {
+  constructor(main: Main) {
     this.#main = main;
-    this.#licenceDenial = licenceDenial;
     // Tell this window about writes made from other computers.
     databaseManager.changes.onChange((change) => {
       if (change.client !== LOCAL_CLIENT) {
@@ -357,7 +355,9 @@ export class LanManager {
       sharingCode: connection.code,
       client: connection.client,
       name: hostname(),
-      licenceDenial: this.#licenceDenial,
+      // No licenceDenial: office computers work under the host computer's
+      // licence (unlimited LAN users), so they need no key or seat of
+      // their own. The host still refuses changes if its own licence lapses.
     });
   }
 

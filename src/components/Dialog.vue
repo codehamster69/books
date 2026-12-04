@@ -2,7 +2,11 @@
   <Teleport to="body">
     <Transition>
       <!-- Backdrop -->
-      <div v-if="open" class="backdrop z-20 flex justify-center items-center">
+      <div
+        v-if="open"
+        class="backdrop z-20 flex justify-center items-center"
+        @click.self="cancelFromOutside"
+      >
         <!-- Dialog -->
         <div
           class="
@@ -19,7 +23,9 @@
             flex flex-col
             gap-4
             inner
+            overflow-auto
           "
+          style="max-height: calc(100vh - 2rem)"
         >
           <div class="flex justify-between items-center">
             <h1 class="font-semibold">{{ title }}</h1>
@@ -119,6 +125,16 @@ export default defineComponent({
       }
 
       button.$el.focus();
+    },
+    /** A click outside acts like Esc: the dialog's cancel button, if any. */
+    cancelFromOutside() {
+      if (this.buttons.length === 1) {
+        return this.handleClick(0);
+      }
+      const index = this.buttons.findIndex(({ isEscape }) => isEscape);
+      if (index !== -1) {
+        return this.handleClick(index);
+      }
     },
     handleEscape(event: KeyboardEvent) {
       if (event.code !== 'Escape') {

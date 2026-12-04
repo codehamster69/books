@@ -13,7 +13,14 @@ import {
   readJson,
   text,
 } from './http.js';
-import { insertLicence, makeLicence, publicLicence } from './licences.js';
+import {
+  DEFAULT_MAX_DEVICES,
+  keyFamily,
+  SEAT_DAYS,
+  insertLicence,
+  makeLicence,
+  publicLicence,
+} from './licences.js';
 import { findPlan, indiaDate, term } from './pricing.js';
 
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -78,6 +85,8 @@ export async function listOrders(env: Env, url: URL) {
   return json({ orders: results });
 }
 
+const DAY_MS = 86_400_000;
+
 export async function listLicences(env: Env, url: URL) {
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
   const { results } = await env.DB.prepare(
@@ -100,12 +109,78 @@ export async function listLicences(env: Env, url: URL) {
 }
 
 export async function licenceDevices(env: Env, id: string) {
+  const since = Date.now() - SEAT_DAYS * DAY_MS;
   const { results } = await env.DB.prepare(
-    'SELECT machine, name, app_version, first_seen, last_seen, hidden_at FROM devices WHERE licence_id = ? ORDER BY last_seen DESC'
+    `SELECT machine, name, app_version, first_seen, last_seen, hidden_at,
+       (hidden_at IS NULL AND last_seen > ?) AS active
+     FROM devices WHERE licence_id = ? ORDER BY last_seen DESC`
   )
-    .bind(id)
-    .all();
-  return json({ devices: results });
+    .bind(since, id)
+    .all<Record<string, unknown>>();
+  return json({
+    devices: results.map((d) => ({ ...d, active: !!d.active })),
+  });
+}
+
+/** Frees a computer's seat; unlike customers, the admin has no monthly cap. */
+export async function removeDevice(
+  request: Request,
+  env: Env,
+  session: Session,
+  id: string
+) {
+  const body = await readJson(request);
+  const machine = text(body, 'machine', {
+    min: 16,
+    max: 64,
+    label: 'Computer',
+  });
+  const now = Date.now();
+  const res = await env.DB.prepare(
+    `UPDATE devices SET hidden_at = ? WHERE machine = ? AND hidden_at IS NULL
+     AND licence_id IN (SELECT value FROM json_each(?))`
+  )
+    .bind(now, machine, JSON.stringify(await keyFamily(env.DB, id)))
+    .run();
+  if (!res.meta.changes) {
+    throw new HttpError(404, 'No such computer on this key.');
+  }
+  await env.DB.prepare(
+    "INSERT INTO device_removals (licence_id, machine, by, at) VALUES (?, ?, 'admin', ?)"
+  )
+    .bind(id, machine, now)
+    .run();
+  await audit(env.DB, session.user.email, 'device.remove', id, { machine });
+  return json({ ok: true });
+}
+
+/** How many computers a key may be active on at once. */
+export async function setDeviceLimit(
+  request: Request,
+  env: Env,
+  session: Session,
+  id: string
+) {
+  const body = await readJson(request);
+  const max = Number(body.max_devices);
+  if (!Number.isInteger(max) || max < 1 || max > 100) {
+    throw new HttpError(
+      400,
+      'The computer limit must be a whole number from 1 to 100.'
+    );
+  }
+  const res = await env.DB.prepare(
+    'UPDATE licences SET max_devices = ? WHERE id = ?'
+  )
+    .bind(max, id)
+    .run();
+  if (!res.meta.changes) {
+    throw new HttpError(404, 'No such licence.');
+  }
+  await audit(env.DB, session.user.email, 'licence.limit', id, {
+    max_devices: max,
+  });
+  return json({ ok: true, max_devices: max });
 }
 
 /** Hand-made key: offline payments, free keys, replacements. */
@@ -161,6 +236,7 @@ export async function issue(request: Request, env: Env, session: Session) {
         renewed_by: null,
         revoked_at: null,
         revoke_reason: '',
+        max_devices: DEFAULT_MAX_DEVICES,
         created_at: now,
       }),
     },
@@ -216,9 +292,14 @@ export async function resendKey(env: Env, session: Session, id: string) {
   }
   const sent = await sendMail(env, mails.key(env, l.email, l));
   if (!sent) {
-    throw new HttpError(502, 'The email could not be sent. Copy the key and send it yourself.');
+    throw new HttpError(
+      502,
+      'The email could not be sent. Copy the key and send it yourself.'
+    );
   }
-  await audit(env.DB, session.user.email, 'licence.resend', id, { email: l.email });
+  await audit(env.DB, session.user.email, 'licence.resend', id, {
+    email: l.email,
+  });
   return json({ ok: true, email: l.email });
 }
 

@@ -2,7 +2,7 @@
 title: Licence and trial
 description: How the 30-day trial, licence key, grace period and read-only mode work.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 ## The free trial
@@ -36,10 +36,16 @@ Renew from your account at [/account](/account). A renewal extends from the **en
 
 ## Moving to a new computer
 
-The key is **not tied to one computer**. Install Ledra on the new computer, copy your company file across (or restore a backup), and paste the same key in **Settings > Licence**. Each computer has its own 30-day trial.
+One key works on **up to 3 computers at a time**. Office users who connect to your main computer over the network (see [LAN multi-user](/docs/security/lan-multi-user/)) don't count and don't need a key.
+
+To move: install Ledra on the new computer, copy your company file across (or restore a backup), and paste the same key in **Settings > Licence**. If the key is already on 3 computers, first remove one you no longer use in your account (up to 3 removals a month). Each computer also has its own 30-day trial.
+
+## Staying online, now and then
+
+Ledra confirms the key with our server when you activate it, so activation needs the internet. After that it checks quietly whenever it is online. If a computer stays offline for more than **30 days**, it asks you to connect once; your books stay readable meanwhile, and everything works again as soon as it connects.
 
 You can see and manage the computers that have checked in under your account at [/account](/account). See [Your account](/docs/account/your-account/).
 
 ## Refunds and revoked keys
 
-If a payment is refunded, the key may stop working after you next update the app. See [Refunds](/refunds).
+If a payment is refunded, the key stops working the next time Ledra checks in online. See [Refunds](/refunds).

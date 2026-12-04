@@ -71,6 +71,8 @@ describe('sign-in', () => {
       last = (await call('/api/auth/start', { body: { email } })).status;
     }
     expect(last).toBe(429);
+    const res = await call('/api/auth/start', { body: { email } });
+    expect(res.data.error).toMatch(/try again in 1[45] minutes/);
   });
 
   it('refuses cross-site and non-JSON writes', async () => {
@@ -160,7 +162,7 @@ describe('sign-in', () => {
     const email = uniqueEmail();
     for (let round = 0; round < 3; round++) {
       await env.DB.prepare(
-        "DELETE FROM rate_limits WHERE key LIKE 'start-%'"
+        "DELETE FROM rate_limits WHERE key LIKE 'code-%'"
       ).run();
       const start = await call('/api/auth/start', { body: { email } });
       const wrong = start.data.devCode === '000000' ? '111111' : '000000';
@@ -169,7 +171,7 @@ describe('sign-in', () => {
       }
     }
     await env.DB.prepare(
-      "DELETE FROM rate_limits WHERE key LIKE 'start-%'"
+      "DELETE FROM rate_limits WHERE key LIKE 'code-%'"
     ).run();
     const start = await call('/api/auth/start', { body: { email } });
     const right = await call('/api/auth/verify', {

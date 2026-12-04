@@ -14,7 +14,7 @@ Ledra is now read-only. Buy a licence at [/buy](/buy) and paste the key in **Set
 Copy the whole key; it starts with `LEDRA1.` and is one long line with no spaces. If it still fails, [contact us](/support) with the email you bought with.
 
 **Can I use the same key on a new computer?**
-Yes. It is not tied to one computer. See [Licence and trial](/docs/getting-started/licence-and-trial/).
+Yes. A key works on up to 3 computers at a time; remove an old one in your account if all 3 are in use. See [Licence and trial](/docs/getting-started/licence-and-trial/).
 
 **Did reinstalling restart my trial?**
 No. The trial is remembered per computer.
