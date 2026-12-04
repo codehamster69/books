@@ -12,13 +12,15 @@ import { constants } from 'fs';
 import fs from 'fs-extra';
 import type { RequestInit } from 'node-fetch';
 import path from 'path';
-import { SelectFileOptions, SelectFileReturn } from 'utils/types';
+import {
+  BusySelection,
+  SelectFileOptions,
+  SelectFileReturn,
+} from 'utils/types';
 import databaseManager from '../backend/database/manager';
 import { emitMainProcessError } from '../backend/helpers';
-import {
-  DownloadedFile,
-  isStatementFile,
-} from '../importers/bank/downloads';
+import { DownloadedFile, isStatementFile } from '../importers/bank/downloads';
+import { readBusyFiles } from '../importers/busy/readBusy';
 import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
@@ -368,6 +370,36 @@ export default function registerIpcMainActionListeners(main: Main) {
         return null;
       }
       return await fs.readFile(resolved);
+    }
+  );
+
+  ipcMain.handle(
+    IPC_ACTIONS.SELECT_BUSY_DATA,
+    async (): Promise<BusySelection> => {
+      const { filePaths, canceled } = await dialog.showOpenDialog(
+        main.mainWindow!,
+        {
+          title: 'Select Busy company files',
+          filters: [{ name: 'Busy data', extensions: ['bds', 'zip'] }],
+          properties: ['openFile', 'multiSelections'],
+        }
+      );
+      if (canceled || !filePaths.length) {
+        return { canceled: true, names: [] };
+      }
+      try {
+        return {
+          canceled: false,
+          names: filePaths.map((filePath) => path.basename(filePath)),
+          data: await readBusyFiles(filePaths),
+        };
+      } catch (error) {
+        return {
+          canceled: false,
+          names: filePaths.map((filePath) => path.basename(filePath)),
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
     }
   );
 

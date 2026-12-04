@@ -13,6 +13,7 @@ import type { BackendResponse } from 'utils/ipc/types';
 import type { LicenceStatus } from 'utils/licence';
 import { IPC_ACTIONS, IPC_CHANNELS, IPC_MESSAGES } from 'utils/messages';
 import type {
+  BusySelection,
   ConfigFilesWithModified,
   Creds,
   LanguageMap,
@@ -110,6 +111,13 @@ const ipc = {
       IPC_ACTIONS.SELECT_FILE,
       options
     )) as SelectFileReturn;
+  },
+
+  /** Asks for Busy company files and returns the tables the import needs. */
+  async selectBusyData(): Promise<BusySelection> {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.SELECT_BUSY_DATA
+    )) as BusySelection;
   },
 
   /** Recent bank statement files in the user's Downloads folder. */

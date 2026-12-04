@@ -40,6 +40,8 @@ export interface TallyMasters {
   booksFrom?: string;
   voucherTypes?: TallyGroup[];
   warnings?: string[];
+  /** Product the masters came from, used to label renamed accounts. */
+  source?: string;
 }
 
 const fieldsByMaster: Record<string, string[]> = {

@@ -457,6 +457,11 @@ function getCompleteSidebar(): SidebarConfig {
           route: '/import-from-tally',
         },
         {
+          label: t`Import from Busy`,
+          name: 'import-from-busy',
+          route: '/import-from-busy',
+        },
+        {
           label: t`Bank Reconciliation`,
           name: 'bank-reconciliation',
           route: '/bank-reconciliation',

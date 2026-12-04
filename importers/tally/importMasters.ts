@@ -153,6 +153,7 @@ async function runImport(
   openingDate?: string | Date
 ): Promise<TallyImportResult> {
   const date = getOpeningDate(masters, openingDate);
+  const source = masters.source ?? 'Tally';
   const zero = fyo.pesa(0);
   const { precision } = zero.internal;
   for (const entries of [
@@ -272,7 +273,7 @@ async function runImport(
           break;
         }
       }
-      name = `${tallyName} (Tally${index === 1 ? '' : ` ${index}`})`;
+      name = `${tallyName} (${source}${index === 1 ? '' : ` ${index}`})`;
       existing = accounts.get(name);
     }
     if (name !== tallyName) {
@@ -379,7 +380,7 @@ async function runImport(
         }
         return;
       }
-      partyName = `${ledger.name} (Tally${index === 1 ? '' : ` ${index}`})`;
+      partyName = `${ledger.name} (${source}${index === 1 ? '' : ` ${index}`})`;
     }
     if (partyName !== ledger.name) {
       warnings.push(

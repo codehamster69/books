@@ -125,6 +125,12 @@ const routes: RouteRecordRaw[] = [
     component: ImportFromTally,
   },
   {
+    path: '/import-from-busy',
+    name: 'Import from Busy',
+    component: ImportFromTally,
+    props: { source: 'busy' },
+  },
+  {
     path: '/scan-bill',
     name: 'Scan Bill',
     component: () => import('src/pages/Assist/ScanBill.vue'),
