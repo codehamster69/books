@@ -1,5 +1,9 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import sitemap from '@astrojs/sitemap';
+
+// Sign-in and checkout pages: kept out of the sitemap and marked noindex.
+const privatePages = /\/(account|admin|login|reseller|thanks)\/?$/;
 
 // SITE_URL is a placeholder until the domain is bought.
 const site = process.env.SITE_URL || 'https://ledra.hokora.xyz';
@@ -21,11 +25,8 @@ export default defineConfig({
       customCss: ['./src/styles/tokens.css', './src/styles/docs.css'],
       disable404Route: true,
       pagefind: true,
+      routeMiddleware: './src/route-data.ts',
       lastUpdated: false,
-      editLink: { baseUrl: 'https://github.com/codehamster69/books/edit/master/website/' },
-      social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/codehamster69/books' },
-      ],
       sidebar: [
         { label: 'Ledra website', link: '/' },
         { label: 'Start here', link: '/docs/' },
@@ -40,5 +41,6 @@ export default defineConfig({
         { label: 'Help', items: [{ autogenerate: { directory: 'docs/help' } }] },
       ],
     }),
+    sitemap({ filter: (page) => !privatePages.test(new URL(page).pathname) }),
   ],
 });
