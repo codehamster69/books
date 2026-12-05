@@ -138,6 +138,28 @@ test('GSTR-9 tables from a year of books', async (t) => {
   );
   t.equal(json.table9.camt.txpyble, 81, 'tax payable');
   t.equal(json.table17.items[1].hsn_sc, '84713010');
+  // GSTN save schema (additionalProperties false, items minItems 1).
+  t.deepEqual(
+    Object.keys(json.table4.exp).sort(),
+    ['csamt', 'iamt', 'txval'],
+    'exports carry IGST only'
+  );
+  t.deepEqual(Object.keys(json.table4.sez).sort(), ['csamt', 'iamt', 'txval']);
+  const service = JSON.parse(
+    buildGstr9Json(
+      {
+        ...data,
+        hsnOutward: [{ ...data.hsnOutward[1], hsn: '998314' }],
+        hsnInward: [],
+      },
+      companyGstin
+    )
+  );
+  t.notOk(
+    'uqc' in service.table17.items[0] || 'qty' in service.table17.items[0],
+    'service codes have no unit or quantity'
+  );
+  t.notOk('table18' in service, 'an empty HSN table is left out');
 });
 
 test('CMP-08 composition tax on a quarter', async (t) => {

@@ -1,5 +1,10 @@
 {
   "lastReviewed": null,
   "actChangeDate": "2026-04-01",
-  "note": "TDS sections, rates and thresholds. NOT YET VERIFIED against the official text of the Income-tax Act, 2025 (Section 393) or the Income-tax Rules, 2026: the official sites refused automated reads, so the values came from two secondary sources (easevalue.com and pardeepjha.com, read 2026-12-03) that agree on every entry used here. Payment codes come from one source only. A CA should check each entry and then set lastReviewed. Bills dated before actChangeDate show the 1961 Act section (oldSection), later ones the 2025 Act section (newSection)."
+  "note": "TDS sections, rates and thresholds under section 393(1) of the Income-tax Act, 2025. Checked 2026-12-05 against the enacted Act (Gazette Extraordinary No. 265620, Act 30 of 2025, via a mirror of the gazette PDF: s.393(1) Table, s.397(2)(b)(i) for the no-PAN rate, s.402) and the Finance Bill 2026 (clause 72 and First Schedule Part II, indiabudget.gov.in); every rate, threshold and no-PAN rate matched. Payment codes match Annexure 2 of Protean's Form 140 file format (tinpan.proteantech.in, 22 July 2026). Not re-read: the enacted Finance Act 2026 text (a secondary comparison shows no change to s.393 between Bill and Act) and the 1961 Act sections in oldSection. The rent thresholds (Rs 50,000) apply per month or part of a month: a bill covering several months is tested as a whole. lastReviewed stays empty until a CA signs off. Bills dated before actChangeDate show the 1961 Act section (oldSection), later ones the 2025 Act section (newSection).",
+  "sources": [
+    "https://www.staffnews.in/wp-content/uploads/2025/08/THE-INCOME-TAX-ACT-2025-265620.pdf (copy of egazette.gov.in/WriteReadData/2025/265620.pdf)",
+    "https://www.indiabudget.gov.in/doc/Finance_Bill.pdf",
+    "https://tinpan.proteantech.in/downloads/e-tds/Form%20Number%20140%20-%2026Q%20-%20Q1%20to%20Q4_22072026.xlsx"
+  ]
 }

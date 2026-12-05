@@ -306,7 +306,7 @@ test('TDS Deductions lists what the quarterly statement needs', async (t) => {
       [
         'No PAN Consultant',
         '',
-        '393(1) Table Sl. 6(iii)',
+        '393(1) Table Sl. 6(iii).D(b)',
         '1027',
         60000,
         60000,

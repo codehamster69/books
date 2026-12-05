@@ -20,13 +20,13 @@ const portalDate = (iso: string) =>
   DateTime.fromISO(iso).toFormat('dd/MM/yyyy');
 const optional = (text: string) => (text ? text : undefined);
 
-function partyDetails(party: EDocParty) {
+function partyDetails(party: EDocParty, locMax = 100) {
   return {
     Gstin: party.gstin,
     LglNm: party.legalName.slice(0, 100),
     Addr1: party.address1.slice(0, 100),
     Addr2: optional(party.address2.slice(0, 100)),
-    Loc: party.city.slice(0, 100),
+    Loc: party.city.slice(0, locMax),
     Pin: Number(party.pin),
     Stcd: party.stateCode,
     Ph: party.phone.length >= 6 ? party.phone.slice(0, 12) : undefined,
@@ -93,7 +93,8 @@ export function buildEinvoice(doc: EDocument) {
       No: doc.name,
       Dt: portalDate(doc.date),
     },
-    SellerDtls: partyDetails(doc.seller),
+    // INV-01 v1.1: the seller's Loc is at most 50 characters, the buyer's 100.
+    SellerDtls: partyDetails(doc.seller, 50),
     BuyerDtls: { ...partyDetails(doc.buyer), Pos: doc.placeOfSupply },
     ItemList,
     ValDtls: {

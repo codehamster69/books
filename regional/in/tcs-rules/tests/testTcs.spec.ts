@@ -34,6 +34,11 @@ test('rules: codes, rates and threshold', (t) => {
   t.equal(scrap.collectionCode, '1073', 'scrap code from Annexure 2');
   t.equal(getTcsRate(scrap, 'ABCDE1234F'), 2, 'scrap at 2% with PAN');
   t.equal(getTcsRate(scrap, ''), 5, 'without PAN: 5% (more than twice 2%)');
+  t.equal(
+    getTcsRate({ ...scrap, rate: 15 }, ''),
+    20,
+    'without PAN: twice the rate, but never above 20%'
+  );
   const car = getTcsSection('motorVehicle', date)!;
   t.equal(getTcsRate(car, ''), 5, 'car without PAN: 5%');
   t.deepEqual(
