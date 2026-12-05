@@ -53,6 +53,15 @@ import {
   testSmtp,
 } from './email';
 import {
+  getIrpSettings,
+  IrpAction,
+  IrpSecrets,
+  IrpSettings,
+  removeIrpSettings,
+  runIrpAction,
+  saveIrpSettings,
+} from './irpSettings';
+import {
   LICENCE_PUBLIC_KEY,
   LICENCE_SERVER_URL,
   REVOKED_LICENCE_IDS,
@@ -148,6 +157,22 @@ export default function registerIpcMainActionListeners(main: Main) {
       saveSmtpSettings(settings, password)
   );
   ipcMain.handle(IPC_ACTIONS.TEST_SMTP, async () => await testSmtp());
+  ipcMain.handle(IPC_ACTIONS.GET_IRP_SETTINGS, (_, gstin: string) =>
+    getIrpSettings(gstin)
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.SAVE_IRP_SETTINGS,
+    (_, settings: IrpSettings, secrets: IrpSecrets) =>
+      saveIrpSettings(settings, secrets)
+  );
+  ipcMain.handle(IPC_ACTIONS.REMOVE_IRP_SETTINGS, (_, gstin: string) =>
+    removeIrpSettings(gstin)
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.IRP_ACTION,
+    async (_, gstin: string, request: IrpAction) =>
+      await runIrpAction(gstin, request)
+  );
   ipcMain.handle(
     IPC_ACTIONS.SEND_EMAIL,
     async (_, message: EmailMessage) => await sendEmail(message, app)

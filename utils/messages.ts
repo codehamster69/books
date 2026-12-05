@@ -60,6 +60,11 @@ export enum IPC_ACTIONS {
   TEST_SMTP = 'test-smtp',
   SEND_EMAIL = 'send-email',
   SAVE_SHARE_PDF = 'save-share-pdf',
+  // E-invoice API with the user's own GSP or IRP access
+  GET_IRP_SETTINGS = 'get-irp-settings',
+  SAVE_IRP_SETTINGS = 'save-irp-settings',
+  REMOVE_IRP_SETTINGS = 'remove-irp-settings',
+  IRP_ACTION = 'irp-action',
   // Sharing a company over the LAN
   LAN_STATUS = 'lan-status',
   LAN_START_SHARING = 'lan-start-sharing',

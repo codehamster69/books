@@ -19,6 +19,13 @@ import type {
   SmtpSettings,
   SmtpSettingsView,
 } from './email';
+import type { IrpResult } from './irpApi';
+import type {
+  IrpAction,
+  IrpSecrets,
+  IrpSettings,
+  IrpSettingsView,
+} from './irpSettings';
 import { IPC_ACTIONS, IPC_CHANNELS, IPC_MESSAGES } from 'utils/messages';
 import type {
   BusySelection,
@@ -251,6 +258,29 @@ const ipc = {
       IPC_ACTIONS.SEND_EMAIL,
       message
     )) as SendResult;
+  },
+
+  async getIrpSettings(gstin: string) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.GET_IRP_SETTINGS,
+      gstin
+    )) as IrpSettingsView | null;
+  },
+
+  async saveIrpSettings(settings: IrpSettings, secrets: IrpSecrets) {
+    await ipcRenderer.invoke(IPC_ACTIONS.SAVE_IRP_SETTINGS, settings, secrets);
+  },
+
+  async removeIrpSettings(gstin: string) {
+    await ipcRenderer.invoke(IPC_ACTIONS.REMOVE_IRP_SETTINGS, gstin);
+  },
+
+  async irpAction(gstin: string, request: IrpAction) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.IRP_ACTION,
+      gstin,
+      request
+    )) as IrpResult<unknown>;
   },
 
   async saveSharePdf(attachment: EmailAttachment) {
