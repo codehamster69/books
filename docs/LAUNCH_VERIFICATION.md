@@ -30,17 +30,27 @@ used faithful copies of official files; each is labelled.
 
 ## GST files
 
-Checked against copies of the official schemas (GSTN GSTR-9 save schema, NIC
-INV-01 v1.1 e-invoice schema) and India Compliance's production bulk e-way
-bill generator:
+GSTR-9 was checked against a copy of GSTN's GSTR-9 save schema. The e-way
+bill and e-invoice files were then checked against NIC's own files, read from
+an Indian connection: `EWAY_BILL_SCHEMA.xlsx` and `EINVOICE_SCHEMA.xlsx`
+(einvoice1.gst.gov.in, bulk tools page, updated 1 February 2026) and the NIC
+API documentation (einv-apisandbox.nic.in, auth v1.04, generate IRN v1.03).
 
 - GSTR-9: export and SEZ rows carry IGST only; service HSN rows have no unit
   or quantity; empty HSN tables are left out.
-- E-way bill bulk JSON: `actualFromStateCode` / `actualToStateCode`.
-- E-invoice: seller location at most 50 characters.
-- IRP results: the API's `ErrorDetails` list now reads as text.
-- Not verified: the column headers of the IRP's bulk-download Excel, and the
-  GSTR-9 offline tool's own JSON (its keys sit in compressed VBA).
+- E-way bill bulk JSON: every key matches NIC's attribute list, including
+  `actualFromStateCode` / `actualToStateCode`.
+- E-invoice: field names and lengths match NIC's schema; seller location at
+  most 50 characters, buyer 100.
+- Direct NIC API: login (Base64 JSON, RSA with the IRP public key, 32-byte
+  AppKey, SEK decrypted with AES-256-ECB), the response fields (AckNo, AckDt,
+  Irn, SignedInvoice, SignedQRCode, Status, EwbNo) and the eivital / eicore
+  paths match. NIC documents `ErrorDetails` as a Base64 string, so Ledra now
+  reads that as well as a plain list.
+- Not verified: the GSTR-9 offline tool's own JSON (its keys sit in compressed
+  VBA; GSTN's developer portal does not publish it). The IRP portal's
+  bulk-download Excel needs a login; Ledra reads it by a list of column-name
+  variants (`irpResponse.ts`).
 
 ## Tally export
 
