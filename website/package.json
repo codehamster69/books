@@ -5,12 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/og-images.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "@astrojs/starlight": "0.43.2",
     "@libsql/client": "0.18.0",
     "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/noto-sans-devanagari": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.64.3"
   }
 }
