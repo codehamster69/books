@@ -101,7 +101,14 @@ const listFields = new Map([
   ],
   [
     'LEDMAILINGDETAILS.LIST',
-    ['ADDRESS.LIST', 'APPLICABLEFROM', 'MAILINGNAME', 'STATE', 'COUNTRY', 'PINCODE'],
+    [
+      'ADDRESS.LIST',
+      'APPLICABLEFROM',
+      'MAILINGNAME',
+      'STATE',
+      'COUNTRY',
+      'PINCODE',
+    ],
   ],
   // Bill-wise opening balances; the ledger's OPENINGBALANCE is their total.
   [

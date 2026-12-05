@@ -339,9 +339,7 @@ test('follows Tally’s documented import format', (t) => {
 
   // Bill-wise opening: the unpaid February bill, so the period's receipts
   // and returns against older bills find it.
-  const bills = party.children.filter(
-    (c) => c.name === 'BILLALLOCATIONS.LIST'
-  );
+  const bills = party.children.filter((c) => c.name === 'BILLALLOCATIONS.LIST');
   t.deepEqual(
     bills.map((b) => [
       value(b, 'NAME'),
@@ -373,7 +371,10 @@ test('XML stays valid with characters Tally cannot read', (t) => {
       },
     ],
   });
-  t.notOk(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(xml), 'no control characters');
+  t.notOk(
+    /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(xml),
+    'no control characters'
+  );
   t.ok(xml.includes('NAME="BadName &amp; Co"'), 'escaped');
   t.end();
 });

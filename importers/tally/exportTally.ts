@@ -721,15 +721,17 @@ function getBills(
 }
 
 function escapeXml(text: string): string {
-  return text
-    // Control characters are not allowed in XML 1.0 and stop Tally's import.
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+  return (
+    text
+      // Control characters are not allowed in XML 1.0 and stop Tally's import.
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;')
+  );
 }
 
 function tag(name: string, value: string | undefined, indent: string) {
@@ -831,9 +833,7 @@ export function buildTallyMastersXml(data: TallyExportData): string {
         `${i} <COUNTRY>India</COUNTRY>\n` +
         `${i}</LEDMAILINGDETAILS.LIST>\n`
       : '';
-    const gstType = ledger.gstType
-      ? gstTypesPrime3[ledger.gstType]
-      : undefined;
+    const gstType = ledger.gstType ? gstTypesPrime3[ledger.gstType] : undefined;
     const gstRegistration =
       ledger.isParty && (gstType || ledger.gstin)
         ? `${i}<LEDGSTREGDETAILS.LIST>\n` +
