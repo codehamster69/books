@@ -8,6 +8,7 @@ import {
   formatIrpMessage,
   IrpConfig,
   NicClient,
+  nicErrors,
 } from '../irpApi';
 
 type Call = {
@@ -365,4 +366,17 @@ test('NIC direct: missing public key and login errors', async (t) => {
     !failed.ok && failed.error.includes('1004: Header GSTIN is required'),
     !failed.ok ? failed.error : ''
   );
+});
+
+test('nicErrors reads a list or a Base64 string of one', (t) => {
+  const list = [{ ErrorCode: '2150', ErrorMessage: 'Duplicate IRN' }];
+  t.equal(nicErrors({ ErrorDetails: list }).text, '2150: Duplicate IRN');
+  const encoded = Buffer.from(JSON.stringify(list)).toString('base64');
+  t.deepEqual(nicErrors({ ErrorDetails: encoded }).codes, ['2150']);
+  t.equal(
+    nicErrors({ ErrorDetails: 'not base64 json' }).text,
+    'not base64 json'
+  );
+  t.equal(nicErrors({}).text, '');
+  t.end();
 });

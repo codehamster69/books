@@ -57,12 +57,15 @@ export function getTcsSection(
   );
 }
 
-/** Without the buyer's PAN: twice the rate or 5%, whichever is higher. */
+/**
+ * Without the buyer's PAN: twice the rate or 5%, whichever is higher, but
+ * not above 20% (section 397(2)(b)(ii) of the Income-tax Act, 2025).
+ */
 export function getTcsRate(section: TcsSection, pan: string): number {
   if (isValidPan(pan)) {
     return section.rate;
   }
-  return Math.max(section.rate * 2, 5);
+  return Math.min(Math.max(section.rate * 2, 5), 20);
 }
 
 export interface TcsLine {

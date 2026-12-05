@@ -126,6 +126,13 @@ test('e-invoice JSON for intra and inter-state invoices', async (t) => {
   t.equal(json.DocDtls.Dt, '15/04/2026', 'portal date format');
   t.equal(json.SellerDtls.Stcd, '29');
   t.equal(json.SellerDtls.Pin, 560001);
+  const longCity = buildEinvoice({
+    ...localDoc,
+    seller: { ...localDoc.seller, city: 'x'.repeat(80) },
+    buyer: { ...localDoc.buyer, city: 'y'.repeat(80) },
+  });
+  t.equal(longCity.SellerDtls.Loc.length, 50, 'seller Loc at most 50');
+  t.equal(longCity.BuyerDtls.Loc.length, 80, 'buyer Loc up to 100');
   t.equal(json.BuyerDtls.Pos, '29', 'place of supply');
   t.deepEqual(
     json.ItemList.map((i) => [i.HsnCd, i.IsServc, i.AssAmt, i.CgstAmt]),
@@ -238,6 +245,12 @@ test('e-way bill totals and transport checks', async (t) => {
     [bill.fromStateCode, bill.toStateCode, bill.totalValue, bill.igstValue],
     [29, 27, 2000, 360]
   );
+  t.deepEqual(
+    [bill.actualFromStateCode, bill.actualToStateCode],
+    [29, 27],
+    'bulk-file names for the actual states'
+  );
+  t.notOk('actFromStateCode' in bill, 'not the API name');
   t.equal(
     Math.round(
       (bill.totalValue +

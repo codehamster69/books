@@ -121,6 +121,21 @@ test('parseIrpResponse reads CSV with quotes and loose headers', (t) => {
   t.end();
 });
 
+test('parseIrpResponse reads the API error list', (t) => {
+  const [row] = parseIrpResponse(
+    JSON.stringify({
+      DocNo: 'S-3',
+      Status: '0',
+      ErrorDetails: [
+        { ErrorCode: '2150', ErrorMessage: 'Duplicate IRN' },
+        { ErrorCode: '2172', ErrorMessage: 'Invalid HSN' },
+      ],
+    })
+  );
+  t.equal(row.error, '2150: Duplicate IRN; 2172: Invalid HSN');
+  t.end();
+});
+
 test('importIrpResults attaches and checks', async (t) => {
   const summary = await importIrpResults(
     fyo,

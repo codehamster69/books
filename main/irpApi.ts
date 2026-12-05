@@ -592,9 +592,21 @@ export class NicClient implements IrpClient {
   }
 }
 
-/** Error text and codes from a NIC response: ErrorDetails is a list. */
+/**
+ * Error text and codes from a NIC response. ErrorDetails is a list; NIC's
+ * API documentation describes it as a Base64 string of that list, so both
+ * are read.
+ */
 export function nicErrors(body: Record<string, unknown>) {
-  const details = Array.isArray(body.ErrorDetails) ? body.ErrorDetails : [];
+  let raw: unknown = body.ErrorDetails;
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      raw = JSON.parse(Buffer.from(raw, 'base64').toString('utf8'));
+    } catch {
+      raw = [{ ErrorMessage: raw }];
+    }
+  }
+  const details = Array.isArray(raw) ? raw : [];
   const codes: string[] = [];
   const lines: string[] = [];
   for (const item of details as Record<string, unknown>[]) {

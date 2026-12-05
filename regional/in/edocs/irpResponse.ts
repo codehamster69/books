@@ -59,8 +59,29 @@ const aliases: Record<
 
 const normalizeKey = (key: string) =>
   key.toLowerCase().replace(/[^a-z0-9]/g, '');
-const text = (value: unknown) =>
-  value === null || value === undefined ? '' : String(value).trim();
+const text = (value: unknown): string => {
+  if (value === null || value === undefined) {
+    return '';
+  }
+  // The API's ErrorDetails is a list of { ErrorCode, ErrorMessage }.
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => {
+        if (entry && typeof entry === 'object') {
+          const e = entry as Record<string, unknown>;
+          const message = text(e.ErrorMessage ?? e.errorMessage);
+          const code = text(e.ErrorCode ?? e.errorCode);
+          return message
+            ? [code, message].filter(Boolean).join(': ')
+            : JSON.stringify(entry);
+        }
+        return text(entry);
+      })
+      .filter(Boolean)
+      .join('; ');
+  }
+  return String(value).trim();
+};
 
 /** The JSON payload inside a signed JWT (the IRP signs QR and invoice). */
 export function decodeJwtPayload(

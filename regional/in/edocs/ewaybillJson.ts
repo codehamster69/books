@@ -10,7 +10,8 @@
  *
  * Key names follow the portal's bulk JSON format (the layout its Excel
  * template and converter produce), not the e-way bill API, whose names
- * differ (for example transactionType, otherValue).
+ * differ (for example transactionType, otherValue, actFromStateCode, which
+ * the bulk file calls transType, OthValue, actualFromStateCode).
  */
 import { DateTime } from 'luxon';
 import type { Money } from 'pesa';
@@ -104,7 +105,7 @@ export function buildEwayBill(doc: EDocument, transport: Transport) {
     fromPlace: doc.seller.city.slice(0, 50),
     fromPincode: Number(doc.seller.pin),
     fromStateCode: Number(doc.seller.stateCode),
-    actFromStateCode: Number(doc.seller.stateCode),
+    actualFromStateCode: Number(doc.seller.stateCode),
     toGstin: doc.buyer.gstin || 'URP',
     toTrdName: doc.buyer.legalName.slice(0, 100),
     toAddr1: doc.buyer.address1.slice(0, 120),
@@ -112,7 +113,7 @@ export function buildEwayBill(doc: EDocument, transport: Transport) {
     toPlace: doc.buyer.city.slice(0, 50),
     toPincode: Number(doc.buyer.pin),
     toStateCode: Number(doc.placeOfSupply || doc.buyer.stateCode),
-    actToStateCode: Number(doc.buyer.stateCode),
+    actualToStateCode: Number(doc.buyer.stateCode),
     totalValue: rupees(taxable),
     cgstValue: rupees(cgst),
     sgstValue: rupees(sgst),

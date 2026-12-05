@@ -21,7 +21,7 @@ import {
   money,
   personProblems,
 } from '../tds-rules/form140';
-import { isValidPan } from '../tds-rules/index';
+import { isIndividualPan, isValidPan, isValidTan } from '../tds-rules/index';
 import format from './form143Format.json';
 
 export type Form143Statement = Form140Statement;
@@ -53,7 +53,7 @@ export function getForm143Problems(
       }. Earlier quarters are filed as Form 27EQ.`
     );
   }
-  if (!/^[A-Z]{4}[0-9]{5}[A-Z]$/.test(collector.tan.trim().toUpperCase())) {
+  if (!isValidTan(collector.tan)) {
     add(`TAN "${collector.tan}" is not valid. Set it in ${settings}.`);
   }
   if (!(collector.deductorType in tdsFormat.deductorTypes)) {
@@ -74,6 +74,14 @@ export function getForm143Problems(
     settings
   )) {
     add(message);
+  }
+  if (
+    isValidPan(collector.responsible.pan) &&
+    !isIndividualPan(collector.responsible.pan)
+  ) {
+    add(
+      `Person responsible: PAN "${collector.responsible.pan}" must be a person's own PAN (fourth letter P), not the company's.`
+    );
   }
   if (!clean(collector.responsible.designation, 20)) {
     add(`Person responsible: designation is missing (${settings})`);
@@ -136,6 +144,15 @@ export function getForm143Problems(
         at(`buyer PAN "${collectee.pan}" is not valid`);
       }
     }
+  }
+  // FVU 1.2 rejects a Form 143 where fewer than 85% of the collectee rows
+  // have a valid PAN (T-FV-4276).
+  const rows = statement.challans.flatMap((c) => c.deductees);
+  const withPan = rows.filter((c) => isValidPan(c.pan)).length;
+  if (rows.length && withPan < 0.85 * rows.length) {
+    add(
+      `Only ${withPan} of ${rows.length} buyers have a PAN. The return is refused when fewer than 85% do: add the missing PANs.`
+    );
   }
   return problems;
 }

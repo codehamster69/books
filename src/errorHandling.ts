@@ -73,6 +73,17 @@ export function getErrorLogObject(
   return errorLogObj;
 }
 
+export const LAN_SESSION_LOST = 'ledra-lan-session-lost';
+
+/** A company on another computer refused this one for want of a sign-in. */
+export function isLanSessionLost(error: Error): boolean {
+  return (
+    error.name === 'ForbiddenError' &&
+    /^Sign in (to |first)/.test(error.message) &&
+    !!fyo.db.dbPath?.startsWith('lan://')
+  );
+}
+
 export async function handleError(
   logToConsole: boolean,
   error: Error,
@@ -82,6 +93,13 @@ export async function handleError(
   if (logToConsole) {
     // eslint-disable-next-line no-console
     console.error(error);
+  }
+
+  if (isLanSessionLost(error)) {
+    // The host computer restarted and forgot who signed in here: App.vue
+    // takes this computer back to the sign-in screen.
+    window.dispatchEvent(new CustomEvent(LAN_SESSION_LOST));
+    return;
   }
 
   if (shouldNotStore(error)) {

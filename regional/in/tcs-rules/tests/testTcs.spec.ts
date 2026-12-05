@@ -32,17 +32,22 @@ const date = '2026-05-10';
 test('rules: codes, rates and threshold', (t) => {
   const scrap = getTcsSection('scrap', date)!;
   t.equal(scrap.collectionCode, '1073', 'scrap code from Annexure 2');
-  t.equal(getTcsRate(scrap, 'ABCDE1234F'), 2, 'scrap at 2% with PAN');
+  t.equal(getTcsRate(scrap, 'ABCPE1234F'), 2, 'scrap at 2% with PAN');
   t.equal(getTcsRate(scrap, ''), 5, 'without PAN: 5% (more than twice 2%)');
+  t.equal(
+    getTcsRate({ ...scrap, rate: 15 }, ''),
+    20,
+    'without PAN: twice the rate, but never above 20%'
+  );
   const car = getTcsSection('motorVehicle', date)!;
   t.equal(getTcsRate(car, ''), 5, 'car without PAN: 5%');
   t.deepEqual(
-    computeTcs({ section: car, value: 1000000 }, 'ABCDE1234F'),
+    computeTcs({ section: car, value: 1000000 }, 'ABCPE1234F'),
     { rate: 0, base: 0, amount: 0 },
     'a car of exactly 10 lakh collects nothing'
   );
   t.deepEqual(
-    computeTcs({ section: car, value: 1062000 }, 'ABCDE1234F'),
+    computeTcs({ section: car, value: 1062000 }, 'ABCPE1234F'),
     { rate: 1, base: 1062000, amount: 10620 },
     'above 10 lakh: 1% of the whole value'
   );
@@ -278,7 +283,7 @@ test('Form 143 file from the books', async (t) => {
   });
   const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
   await settings.setAndSync({
-    tan: 'BLRA12345B',
+    tan: 'BLRA12345E',
     deductorType: 'K',
     responsiblePerson: 'Asha Rao',
     responsibleDesignation: 'Director',
@@ -291,7 +296,14 @@ test('Form 143 file from the books', async (t) => {
     created: '2026-07-10',
   });
   t.deepEqual(problems, [], 'every collection is in a challan');
-  t.deepEqual(getForm143Problems(statement), [], 'nothing for FVU to reject');
+  // One of the two buyers has no PAN: FVU 1.2 needs 85% with a PAN.
+  t.deepEqual(
+    getForm143Problems(statement).map((p) => p.message),
+    [
+      'Only 1 of 2 buyers have a PAN. The return is refused when fewer than 85% do: add the missing PANs.',
+    ],
+    'only the PAN share stands in the way (T-FV-4276)'
+  );
   t.equal(statement.challans.length, 1);
   t.deepEqual(
     statement.challans[0].deductees.map((d) => [d.name, d.tax]),
@@ -319,7 +331,7 @@ test('Form 143 file from the books', async (t) => {
   );
   const [fh, bh, cd, walkIn, dealer] = rows;
   t.equal(fh[2], 'TC1', 'TCS file type');
-  t.equal(fh[7], 'BLRA12345B');
+  t.equal(fh[7], 'BLRA12345E');
   t.equal(bh[4], '143', 'form number');
   t.equal(bh[16], '202627', 'tax year');
   t.equal(bh[46], '11210.00', 'batch deposit total');
@@ -343,7 +355,7 @@ test('Form 143 file from the books', async (t) => {
     ['PANNOTAVBL', '10', '1073', '5.0000', 'C'],
     'no PAN: higher rate flagged'
   );
-  t.equal(getForm143FileName(statement), 'BLRA12345B_143_Q1_2026-27.txt');
+  t.equal(getForm143FileName(statement), 'BLRA12345E_143_Q1_2026-27.txt');
 });
 
 closeTestFyo(fyo, __filename);

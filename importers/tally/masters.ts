@@ -54,6 +54,12 @@ const fieldsByMaster: Record<string, string[]> = {
     'PARTYGSTIN',
     'GSTIN',
     'LEDGSTREGDETAILS.LIST',
+    'LEDMAILINGDETAILS.LIST',
+    'GSTREGISTRATIONTYPE',
+    'ISBILLWISEON',
+    'TAXTYPE',
+    'GSTDUTYHEAD',
+    'BILLALLOCATIONS.LIST',
     'LEDSTATENAME',
     'STATENAME',
     'ADDRESS.LIST',
@@ -76,11 +82,41 @@ const fieldsByMaster: Record<string, string[]> = {
 };
 
 const listFields = new Map([
-  ['NAME.LIST', 'NAME'],
-  ['ADDRESS.LIST', 'ADDRESS'],
-  ['LEDGSTREGDETAILS.LIST', 'GSTIN'],
-  ['GSTDETAILS.LIST', 'HSNCODE'],
-  ['HSNDETAILS.LIST', 'HSNCODE'],
+  ['NAME.LIST', ['NAME']],
+  ['ADDRESS.LIST', ['ADDRESS']],
+  // TallyPrime 3.0+: dated GST registration and mailing address.
+  [
+    'LEDGSTREGDETAILS.LIST',
+    [
+      'GSTIN',
+      'APPLICABLEFROM',
+      'GSTREGISTRATIONTYPE',
+      'STATE',
+      'PLACEOFSUPPLY',
+      'ISOTHTERRITORYASSESSEE',
+      'CONSIDERPURCHASEFOREXPORT',
+      'ISTRANSPORTER',
+      'ISCOMMONPARTY',
+    ],
+  ],
+  [
+    'LEDMAILINGDETAILS.LIST',
+    [
+      'ADDRESS.LIST',
+      'APPLICABLEFROM',
+      'MAILINGNAME',
+      'STATE',
+      'COUNTRY',
+      'PINCODE',
+    ],
+  ],
+  // Bill-wise opening balances; the ledger's OPENINGBALANCE is their total.
+  [
+    'BILLALLOCATIONS.LIST',
+    ['NAME', 'BILLDATE', 'ISADVANCE', 'OPENINGBALANCE', 'BILLCREDITPERIOD'],
+  ],
+  ['GSTDETAILS.LIST', ['HSNCODE']],
+  ['HSNDETAILS.LIST', ['HSNCODE']],
 ]);
 
 function child(node: XmlNode, name: string): XmlNode | undefined {
@@ -101,6 +137,25 @@ function nestedValue(node: XmlNode, list: string, name: string): string {
     }
   }
   return '';
+}
+
+/** Address lines; TallyPrime 3.0+ keeps them in the latest mailing details. */
+function readAddress(node: XmlNode): string[] {
+  const lines = (list?: XmlNode) =>
+    (list?.children ?? [])
+      .filter((entry) => entry.name === 'ADDRESS')
+      .map((entry) => entry.text.trim())
+      .filter(Boolean);
+  const direct = lines(child(node, 'ADDRESS.LIST'));
+  if (direct.length) {
+    return direct;
+  }
+  const mailing = node.children
+    .filter((entry) => entry.name === 'LEDMAILINGDETAILS.LIST')
+    .sort((a, b) =>
+      value(a, 'APPLICABLEFROM').localeCompare(value(b, 'APPLICABLEFROM'))
+    );
+  return lines(child(mailing.at(-1) ?? node, 'ADDRESS.LIST'));
 }
 
 function readMaster(
@@ -135,7 +190,7 @@ function readMaster(
     if (listField) {
       for (const entry of field.children) {
         if (
-          entry.name !== listField &&
+          !listField.includes(entry.name) &&
           (entry.text.trim() || entry.children.length)
         ) {
           warnings.add(
@@ -166,12 +221,15 @@ function readMaster(
           value(node, 'PARTYGSTIN') ||
           value(node, 'GSTIN') ||
           nestedValue(node, 'LEDGSTREGDETAILS.LIST', 'GSTIN'),
-        state: value(node, 'LEDSTATENAME') || value(node, 'STATENAME'),
-        address: (child(node, 'ADDRESS.LIST')?.children ?? [])
-          .filter((entry) => entry.name === 'ADDRESS')
-          .map((entry) => entry.text.trim())
-          .filter(Boolean),
-        pincode: value(node, 'PINCODE'),
+        state:
+          value(node, 'LEDSTATENAME') ||
+          value(node, 'STATENAME') ||
+          nestedValue(node, 'LEDMAILINGDETAILS.LIST', 'STATE') ||
+          nestedValue(node, 'LEDGSTREGDETAILS.LIST', 'STATE'),
+        address: readAddress(node),
+        pincode:
+          value(node, 'PINCODE') ||
+          nestedValue(node, 'LEDMAILINGDETAILS.LIST', 'PINCODE'),
         email: value(node, 'EMAIL'),
         phone: value(node, 'LEDGERPHONE') || value(node, 'LEDGERMOBILE'),
         incomeTaxNumber: value(node, 'INCOMETAXNUMBER'),

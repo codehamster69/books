@@ -71,10 +71,33 @@ export function getSectionLabel(section: TdsSection, date: string): string {
   return date < meta.actChangeDate ? section.oldSection : section.newSection;
 }
 
-const panPattern = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+// The fourth letter is the holder type; Protean's FVU 1.2 rejects any
+// other letter there (T-FV-2030).
+const panPattern = /^[A-Z]{3}[ABCFGHJKLPT][A-Z][0-9]{4}[A-Z]$/;
 
 export function isValidPan(pan: string): boolean {
   return panPattern.test(pan.trim().toUpperCase());
+}
+
+/** An individual's PAN (holder type P), as the person responsible needs. */
+export function isIndividualPan(pan: string): boolean {
+  return isValidPan(pan) && pan.trim().toUpperCase()[3] === 'P';
+}
+
+/**
+ * TAN shape plus its check letter, as Protean's FVU 1.2 tests it (T-FV-1010):
+ * the five digits modulo 7 pick the last letter, 0 for A or H, 1 for B or I,
+ * and so on to 6 for G or N. Catches most mistyped TANs before the FVU does.
+ */
+export function isValidTan(tan: string): boolean {
+  const value = tan.trim().toUpperCase();
+  const match = /^[A-Z]{4}([0-9]{5})([A-Z])$/.exec(value);
+  if (!match) {
+    return false;
+  }
+  const remainder = Number(match[1]) % 7;
+  const letter = match[2].charCodeAt(0) - 65;
+  return letter === remainder || letter === remainder + 7;
 }
 
 /** The PAN inside a GSTIN (characters 3 to 12), or '' */

@@ -30,7 +30,9 @@ import {
   getSectionLabel,
   getTdsSection,
   getTdsSections,
+  isIndividualPan,
   isValidPan,
+  isValidTan,
 } from '..';
 
 const fyo = getTestFyo();
@@ -306,7 +308,7 @@ test('TDS Deductions lists what the quarterly statement needs', async (t) => {
       [
         'No PAN Consultant',
         '',
-        '393(1) Table Sl. 6(iii)',
+        '393(1) Table Sl. 6(iii).D(b)',
         '1027',
         60000,
         60000,
@@ -499,7 +501,7 @@ test('Form 140 file from the books', async (t) => {
   const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
   await settings.setAndSync({
     gstin: '29AAACA1234A1Z5',
-    tan: 'blra12345b',
+    tan: 'blra12345e',
     deductorType: 'K',
     responsiblePerson: 'Asha Rao',
     responsibleDesignation: 'Director',
@@ -548,7 +550,7 @@ test('Form 140 file from the books', async (t) => {
     '20072026',
     '1',
     'D',
-    'BLRA12345B',
+    'BLRA12345E',
     '1',
     'Ledra',
   ]);
@@ -585,7 +587,7 @@ test('Form 140 file from the books', async (t) => {
   t.equal(noPan[7], 'PANNOTAVBL');
   t.equal(noPan[14], '1027', 'professional fees');
   t.equal(noPan[31], 'C', 'higher rate for no PAN is flagged');
-  t.equal(getForm140FileName(statement), 'BLRA12345B_140_Q1_2026-27.txt');
+  t.equal(getForm140FileName(statement), 'BLRA12345E_140_Q1_2026-27.txt');
 
   const filed = getForm140Problems({ ...statement, previousToken: '123' });
   t.ok(
@@ -610,3 +612,18 @@ async function rejects(
 }
 
 closeTestFyo(fyo, __filename);
+
+test('TAN check letter and PAN holder type, as the FVU tests them', (t) => {
+  // T-FV-1010: 12345 mod 7 = 4, so the last letter is E or L.
+  t.ok(isValidTan('MUMA12345E'));
+  t.ok(isValidTan('muma12345l'));
+  t.notOk(isValidTan('MUMA12345A'), 'wrong check letter');
+  t.notOk(isValidTan('MUM12345E'), 'wrong shape');
+  // T-FV-2030: the fourth letter is the holder type.
+  t.ok(isValidPan('ABCPE1234F'));
+  t.notOk(isValidPan('ABCDE1234F'), 'D is no holder type');
+  // T-FV-2235: the person responsible files with their own PAN.
+  t.ok(isIndividualPan('ABCPE1234F'));
+  t.notOk(isIndividualPan('AAACA1234A'), 'company PAN');
+  t.end();
+});

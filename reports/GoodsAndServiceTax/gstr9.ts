@@ -247,13 +247,15 @@ export function buildGstr9Json(data: Gstr9Data, gstin: string): string {
     itc_typ,
     ...pick(data.itc[itc_typ]),
   }));
+  // GSTN's save schema: items needs at least one row, and service codes
+  // (starting 99) take no unit or quantity. From FY 2024-25 the form has no
+  // differential-rate flag, so GSTN's offline tool (v2.2) leaves it out.
   const hsn = (rows: Gstr9HsnRow[]) => ({
     items: rows.map((row) => ({
-      hsn_sc: row.hsn,
-      uqc: row.uqc,
-      qty: row.qty,
+      hsn_sc: row.hsn.slice(0, 8),
+      ...(row.hsn.startsWith('99') ? {} : { uqc: row.uqc, qty: row.qty }),
       txval: row.txval,
-      isconcesstional: 'N',
+      ...(data.year >= 2024 ? {} : { isconcesstional: 'N' }),
       rt: row.rate,
       iamt: row.iamt,
       camt: row.camt,
@@ -268,8 +270,10 @@ export function buildGstr9Json(data: Gstr9Data, gstin: string): string {
     table4: {
       b2c: supply(data.table4.b2c),
       b2b: supply(data.table4.b2b),
-      exp: supply(zero),
-      sez: supply(zero),
+      // Exports and SEZ supplies carry IGST only: the schema allows no
+      // CGST or SGST keys here.
+      exp: { txval: 0, iamt: 0, csamt: 0 },
+      sez: { txval: 0, iamt: 0, csamt: 0 },
       deemed: supply(zero),
       at: supply(zero),
       rchrg: supply(zero),
@@ -297,8 +301,8 @@ export function buildGstr9Json(data: Gstr9Data, gstin: string): string {
       samt: payable(data.taxableTurnover.samt),
       csamt: payable(0),
     },
-    table17: hsn(data.hsnOutward),
-    table18: hsn(data.hsnInward),
+    ...(data.hsnOutward.length ? { table17: hsn(data.hsnOutward) } : {}),
+    ...(data.hsnInward.length ? { table18: hsn(data.hsnInward) } : {}),
   });
 }
 
