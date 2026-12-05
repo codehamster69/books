@@ -15,7 +15,10 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..'
+);
 const address =
   process.argv[2] ??
   Object.values(os.networkInterfaces())
@@ -55,7 +58,11 @@ function lines(child, onLine) {
 
 function startHost() {
   return new Promise((resolve, reject) => {
-    const child = runner('scripts/lan-sim/host.ts', [dbPath, String(HOST_PORT), code]);
+    const child = runner('scripts/lan-sim/host.ts', [
+      dbPath,
+      String(HOST_PORT),
+      code,
+    ]);
     lines(child, (line) => line.startsWith('READY') && resolve(child));
     child.on('exit', (status) => reject(new Error(`host exited ${status}`)));
   });
@@ -70,7 +77,10 @@ const proxy = net.createServer((inbound) => {
   sockets.add(inbound).add(outbound);
   const pipe = (from, to) =>
     from.on('data', (chunk) =>
-      setTimeout(() => networkUp && !to.destroyed && to.write(chunk), LATENCY_MS)
+      setTimeout(
+        () => networkUp && !to.destroyed && to.write(chunk),
+        LATENCY_MS
+      )
     );
   pipe(inbound, outbound);
   pipe(outbound, inbound);
@@ -92,15 +102,11 @@ function cutNetwork(ms) {
 function client(id, user, password, count, env = {}) {
   return new Promise((resolve) => {
     const results = [];
-    const child = runner('scripts/lan-sim/client.ts', [
-      address,
-      String(PROXY_PORT),
-      code,
-      id,
-      user,
-      password,
-      String(count),
-    ], env);
+    const child = runner(
+      'scripts/lan-sim/client.ts',
+      [address, String(PROXY_PORT), code, id, user, password, String(count)],
+      env
+    );
     const signedIn = new Promise((ok) =>
       lines(child, (line) => {
         if (process.env.LAN_SIM_DEBUG) console.error(`[${id}] ${line}`);
@@ -134,24 +140,28 @@ function sql(query) {
 }
 
 function check(scenario, runs) {
-  const ok = runs.flatMap((r) => r.results.filter((x) => x.ok).map((x) => x.name));
+  const ok = runs.flatMap((r) =>
+    r.results.filter((x) => x.ok).map((x) => x.name)
+  );
   const errors = runs.flatMap((r) => r.results.filter((x) => !x.ok));
   const fatal = runs.flatMap((r) => r.results.filter((x) => x.fatal));
   const submitted = JSON.parse(
-    sql("select name from SalesInvoice where submitted = 1")
+    sql('select name from SalesInvoice where submitted = 1')
   ).map((r) => r[0]);
-  const drafts = JSON.parse(sql('select name from SalesInvoice where submitted = 0')).map(
-    (r) => r[0]
-  );
+  const drafts = JSON.parse(
+    sql('select name from SalesInvoice where submitted = 0')
+  ).map((r) => r[0]);
   const missing = ok.filter((name) => !submitted.includes(name));
   const ledger = JSON.parse(
     sql(
-      "select round(sum(debit) - sum(credit), 2) from AccountingLedgerEntry where reverted = 0"
+      'select round(sum(debit) - sum(credit), 2) from AccountingLedgerEntry where reverted = 0'
     )
   )[0][0];
   const debtorsRows = Number(
     JSON.parse(
-      sql("select count(*) from AccountingLedgerEntry where account = 'Debtors'")
+      sql(
+        "select count(*) from AccountingLedgerEntry where account = 'Debtors'"
+      )
     )[0][0]
   );
   const integrity = JSON.parse(sql('pragma integrity_check'))[0][0];
@@ -186,7 +196,9 @@ async function afterInvoices(n) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
-  console.log(`Host address ${address}, latency ${LATENCY_MS} ms each way, files in ${work}`);
+  console.log(
+    `Host address ${address}, latency ${LATENCY_MS} ms each way, files in ${work}`
+  );
   let host = await startHost();
   await new Promise((r) => proxy.listen(PROXY_PORT, address, r));
   const results = [];
@@ -194,12 +206,16 @@ async function main() {
   const runs = (n) => !only || only.includes(String(n));
 
   // 1. Both computers bill at once.
-  if (runs(1)) results.push(
-    check('both bill at once', await Promise.all([
-      client('pc1', 'clerk1', 'clerk-pass-1', 15),
-      client('pc2', 'clerk2', 'clerk-pass-2', 15),
-    ]))
-  );
+  if (runs(1))
+    results.push(
+      check(
+        'both bill at once',
+        await Promise.all([
+          client('pc1', 'clerk1', 'clerk-pass-1', 15),
+          client('pc2', 'clerk2', 'clerk-pass-2', 15),
+        ])
+      )
+    );
 
   // 2. The network drops for 5 seconds in the middle.
   if (runs(2)) {
@@ -257,7 +273,11 @@ async function main() {
       r.signInAsked === false ||
       r.fatal.length
   );
-  console.log(failed.length ? `FAILED: ${failed.map((r) => r.scenario)}` : 'ALL CHECKS PASSED');
+  console.log(
+    failed.length
+      ? `FAILED: ${failed.map((r) => r.scenario)}`
+      : 'ALL CHECKS PASSED'
+  );
   process.exit(failed.length ? 1 : 0);
 }
 
