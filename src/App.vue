@@ -121,7 +121,7 @@ import { defineComponent, provide, ref, Ref } from 'vue';
 import Button from './components/Button.vue';
 import FeatherIcon from './components/FeatherIcon.vue';
 import WindowsTitleBar from './components/WindowsTitleBar.vue';
-import { handleErrorWithDialog } from './errorHandling';
+import { handleErrorWithDialog, LAN_SESSION_LOST } from './errorHandling';
 import { fyo } from './initFyo';
 import DatabaseSelector from './pages/DatabaseSelector.vue';
 import Desk from './pages/Desk.vue';
@@ -198,6 +198,7 @@ export default defineComponent({
       loginPath: '',
       pendingLogin: null,
       ledgerIntegrityDetails: [],
+      signingOutForLan: false,
     } as {
       activeScreen: null | Screen;
       dbPath: string;
@@ -207,6 +208,7 @@ export default defineComponent({
       loginPath: string;
       pendingLogin: null | { countryCode: string; auditCheckId: number };
       ledgerIntegrityDetails: string[];
+      signingOutForLan: boolean;
     };
   },
   computed: {
@@ -237,6 +239,7 @@ export default defineComponent({
     },
   },
   async mounted() {
+    window.addEventListener(LAN_SESSION_LOST, () => void this.lanSessionLost());
     await this.setInitialScreen();
     const darkMode = !!fyo.singles.SystemSettings?.darkMode;
     setDarkMode(darkMode);
@@ -389,6 +392,23 @@ export default defineComponent({
       } catch (error) {
         await handleErrorWithDialog(error, undefined, true, true);
         await this.showDbSelector();
+      }
+    },
+    async lanSessionLost(): Promise<void> {
+      if (this.activeScreen !== Screen.Desk || this.signingOutForLan) {
+        return;
+      }
+      this.signingOutForLan = true;
+      try {
+        showToast({
+          type: 'warning',
+          message: this
+            .t`The host computer restarted. Sign in again to carry on.`,
+          duration: 'long',
+        });
+        await this.signOut();
+      } finally {
+        this.signingOutForLan = false;
       }
     },
     async signOut(): Promise<void> {

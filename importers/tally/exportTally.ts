@@ -311,16 +311,15 @@ export async function getTallyExportData(
   // Bill-wise openings: the bills still open at fromDate, built the same
   // way as the vouchers' own bill allocations so that Agst Ref lines in the
   // period find their bill in Tally.
-  const openingBills = new Map<
-    string,
-    Map<string, { date: string; amount: Money }>
-  >();
+  type OpenBills = Map<string, { date: string; amount: Money }>;
+  const openingBills = new Map<string, OpenBills>();
   for (const voucher of await getVouchers(fyo, before, ledgerFor, [])) {
     for (const line of voucher.lines) {
       if (!line.isPartyLedger) {
         continue;
       }
-      const bills = openingBills.get(line.ledgerName) ?? new Map();
+      const bills: OpenBills =
+        openingBills.get(line.ledgerName) ?? (new Map() as OpenBills);
       openingBills.set(line.ledgerName, bills);
       for (const bill of line.bills) {
         const entry = bills.get(bill.name) ?? {
