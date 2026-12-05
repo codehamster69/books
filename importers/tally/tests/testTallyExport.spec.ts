@@ -14,7 +14,8 @@ import {
 import { parseTallyMasters } from '../masters';
 import { runTallyImport } from '../runTallyImport';
 import { parseTallyVouchers } from '../vouchers';
-import { parseXml } from '../xml';
+import { parseXml, XmlNode } from '../xml';
+import { value } from '../masters';
 
 /**
  * Books exported for a CA's Tally must say exactly what Ledra's ledger says.
@@ -33,7 +34,21 @@ const item = 'Export Item';
 let data: TallyExportData;
 let mastersXml = '';
 let vouchersXml = '';
-const names = { sale: '', ret: '', receipt: '', purchase: '', cancelled: '' };
+const names = {
+  old: '',
+  sale: '',
+  ret: '',
+  receipt: '',
+  purchase: '',
+  cancelled: '',
+};
+
+function findAll(node: XmlNode, name: string): XmlNode[] {
+  return [
+    ...(node.name === name ? [node] : []),
+    ...node.children.flatMap((c) => findAll(c, name)),
+  ];
+}
 
 async function journal(
   date: string,
@@ -140,6 +155,7 @@ test('make books with openings, invoices, a return, payments and a cancelled bil
   await cancelled.cancel();
 
   Object.assign(names, {
+    old: old.name!,
     sale: sale.name!,
     ret: ret.name!,
     receipt: payment.name!,
@@ -264,6 +280,132 @@ test('vouchers: types, signs, bills, and nothing cancelled', (t) => {
     [{ name: names.sale, billType: 'Agst Ref', amount: '1180.00' }],
     'credit note settles against the bill it returns'
   );
+  t.end();
+});
+
+test('follows Tally’s documented import format', (t) => {
+  // help.tallysolutions.com/sample-xml: accounting vouchers name their view.
+  const vouchers = parseXml(vouchersXml);
+  const voucherNodes = findAll(vouchers, 'VOUCHER');
+  t.ok(voucherNodes.length > 0, 'vouchers found');
+  t.ok(
+    voucherNodes.every(
+      (v) =>
+        v.attrs.OBJVIEW === 'Accounting Voucher View' &&
+        value(v, 'PERSISTEDVIEW') === 'Accounting Voucher View' &&
+        value(v, 'ISINVOICE') === 'No'
+    ),
+    'every voucher is an accounting voucher, not an invoice'
+  );
+
+  const masters = parseXml(mastersXml);
+  const ledgers = new Map(
+    findAll(masters, 'LEDGER').map((node) => [node.attrs.NAME, node])
+  );
+  // Every new Tally company already has Cash and Profit & Loss A/c.
+  t.equal(ledgers.get('Cash')?.attrs.ACTION, 'Alter', 'Cash is altered');
+  t.equal(
+    ledgers.get('Profit & Loss A/c')?.attrs.ACTION,
+    'Alter',
+    'Profit & Loss A/c is altered'
+  );
+  t.equal(ledgers.get('Sales')?.attrs.ACTION, 'Create', 'others are created');
+
+  for (const [name, head] of [
+    ['CGST', 'Central Tax'],
+    ['SGST', 'State Tax'],
+    ['IGST', 'Integrated Tax'],
+  ]) {
+    const ledger = ledgers.get(name);
+    t.equal(value(ledger!, 'TAXTYPE'), 'GST', `${name} is a GST ledger`);
+    t.equal(value(ledger!, 'GSTDUTYHEAD'), head, `${name} is ${head}`);
+  }
+  t.equal(value(ledgers.get('TDS')!, 'GSTDUTYHEAD'), '', 'TDS is not GST');
+
+  // TallyPrime 3.0+ reads GST registration and address from dated lists.
+  const party = ledgers.get(customer)!;
+  const registration = party.children.find(
+    (c) => c.name === 'LEDGSTREGDETAILS.LIST'
+  )!;
+  t.equal(value(registration, 'GSTIN'), '27AAPFU0939F1ZV', 'GSTIN, Prime 3+');
+  t.equal(value(registration, 'GSTREGISTRATIONTYPE'), 'Regular');
+  t.equal(value(registration, 'APPLICABLEFROM'), '20240401');
+  const mailing = party.children.find(
+    (c) => c.name === 'LEDMAILINGDETAILS.LIST'
+  )!;
+  t.equal(value(mailing, 'STATE'), 'Maharashtra', 'state, Prime 3+');
+  t.equal(value(mailing, 'PINCODE'), '400001', 'PIN, Prime 3+');
+  t.equal(value(party, 'PARTYGSTIN'), '27AAPFU0939F1ZV', 'GSTIN, older Tally');
+
+  // Bill-wise opening: the unpaid February bill, so the period's receipts
+  // and returns against older bills find it.
+  const bills = party.children.filter(
+    (c) => c.name === 'BILLALLOCATIONS.LIST'
+  );
+  t.deepEqual(
+    bills.map((b) => [
+      value(b, 'NAME'),
+      value(b, 'BILLDATE'),
+      value(b, 'OPENINGBALANCE'),
+    ]),
+    [[names.old, '20240210', '-2360.00']],
+    'opening bill is the February invoice'
+  );
+  t.equal(
+    value(party, 'OPENINGBALANCE'),
+    '-2360.00',
+    'opening bills add up to the opening balance'
+  );
+  t.end();
+});
+
+test('XML stays valid with characters Tally cannot read', (t) => {
+  const xml = buildTallyMastersXml({
+    ...data,
+    groups: [],
+    ledgers: [
+      {
+        name: 'Bad\u0001Name & Co',
+        parent: 'Sundry Debtors',
+        openingBalance: '0.00',
+        closingBalance: '0.00',
+        isParty: true,
+      },
+    ],
+  });
+  t.notOk(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(xml), 'no control characters');
+  t.ok(xml.includes('NAME="BadName &amp; Co"'), 'escaped');
+  t.end();
+});
+
+test('reads TallyPrime 3.0+ ledgers that keep the address in mailing details', (t) => {
+  const xml = `<ENVELOPE><BODY><IMPORTDATA><REQUESTDATA><TALLYMESSAGE>
+    <LEDGER NAME="Prime Party" ACTION="Create">
+      <PARENT>Sundry Debtors</PARENT>
+      <LEDMAILINGDETAILS.LIST>
+        <ADDRESS.LIST TYPE="String"><ADDRESS>Old Road</ADDRESS></ADDRESS.LIST>
+        <APPLICABLEFROM>20170701</APPLICABLEFROM>
+        <STATE>Gujarat</STATE><PINCODE>380001</PINCODE>
+      </LEDMAILINGDETAILS.LIST>
+      <LEDMAILINGDETAILS.LIST>
+        <ADDRESS.LIST TYPE="String"><ADDRESS>New Road</ADDRESS></ADDRESS.LIST>
+        <APPLICABLEFROM>20240401</APPLICABLEFROM>
+        <STATE>Gujarat</STATE><PINCODE>380001</PINCODE>
+      </LEDMAILINGDETAILS.LIST>
+      <LEDGSTREGDETAILS.LIST>
+        <APPLICABLEFROM>20170701</APPLICABLEFROM>
+        <GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>
+        <GSTIN>24AAACC1206D1ZM</GSTIN>
+      </LEDGSTREGDETAILS.LIST>
+      <OPENINGBALANCE>-500.00</OPENINGBALANCE>
+    </LEDGER></TALLYMESSAGE></REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
+  const masters = parseTallyMasters(parseXml(xml));
+  const ledger = masters.ledgers[0];
+  t.equal(ledger.state, 'Gujarat');
+  t.equal(ledger.pincode, '380001');
+  t.equal(ledger.gstin, '24AAACC1206D1ZM');
+  t.deepEqual(ledger.address, ['New Road'], 'latest address');
+  t.deepEqual(masters.warnings ?? [], [], 'no unsupported-field warnings');
   t.end();
 });
 

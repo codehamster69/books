@@ -43,6 +43,17 @@ export interface TallyExportLedger {
   email?: string;
   phone?: string;
   pan?: string;
+  /** Bill-wise opening for party ledgers: unpaid bills as at booksFrom. */
+  openingBills?: TallyOpeningBill[];
+  /** GST ledgers under Duties & Taxes: Central, State or Integrated Tax. */
+  gstDutyHead?: string;
+}
+
+export interface TallyOpeningBill {
+  name: string;
+  date: string;
+  /** Tally sign: debit negative. */
+  amount: string;
 }
 
 export interface TallyExportBill {
@@ -119,6 +130,23 @@ interface LedgerRow {
   credit: string;
   referenceType: string;
   referenceName: string;
+}
+
+/** Tally's GST duty head for a tax ledger, by its name. */
+export function gstDutyHeadOf(name: string): string | undefined {
+  if (/\bIGST\b|integrated/i.test(name)) {
+    return 'Integrated Tax';
+  }
+  if (/\bCGST\b|central tax/i.test(name)) {
+    return 'Central Tax';
+  }
+  if (/\b(SGST|UTGST)\b|state tax|union territory tax/i.test(name)) {
+    return 'State Tax';
+  }
+  if (/\bcess\b/i.test(name)) {
+    return 'Cess';
+  }
+  return undefined;
 }
 
 function isPartyAccount(account?: AccountRow) {
@@ -280,6 +308,58 @@ export async function getTallyExportData(
     movement.set(key, (movement.get(key) ?? zero).add(net(row)));
   }
 
+  // Bill-wise openings: the bills still open at fromDate, built the same
+  // way as the vouchers' own bill allocations so that Agst Ref lines in the
+  // period find their bill in Tally.
+  const openingBills = new Map<
+    string,
+    Map<string, { date: string; amount: Money }>
+  >();
+  for (const voucher of await getVouchers(fyo, before, ledgerFor, [])) {
+    for (const line of voucher.lines) {
+      if (!line.isPartyLedger) {
+        continue;
+      }
+      const bills = openingBills.get(line.ledgerName) ?? new Map();
+      openingBills.set(line.ledgerName, bills);
+      for (const bill of line.bills) {
+        const entry = bills.get(bill.name) ?? {
+          date: voucher.date,
+          amount: zero,
+        };
+        if (voucher.date < entry.date) {
+          entry.date = voucher.date;
+        }
+        entry.amount = entry.amount.add(fyo.pesa(bill.amount));
+        bills.set(bill.name, entry);
+      }
+    }
+  }
+  const dayBefore = DateTime.fromISO(fromDate).minus({ days: 1 }).toISODate()!;
+  const billsFor = (name: string): TallyOpeningBill[] => {
+    // Bills are in Tally sign; the ledger opening is Ledra sign.
+    const open = (opening.get(name) ?? zero).neg();
+    const bills: TallyOpeningBill[] = [];
+    let total = zero;
+    for (const [bill, { date, amount }] of openingBills.get(name) ?? []) {
+      if (amount.isZero()) {
+        continue;
+      }
+      bills.push({ name: bill, date, amount: amount.round(2) });
+      total = total.add(amount);
+    }
+    const rest = open.sub(total);
+    if (!rest.isZero()) {
+      // Party lines without a bill (journals, opening entries).
+      bills.push({
+        name: 'Opening Balance',
+        date: dayBefore,
+        amount: rest.round(2),
+      });
+    }
+    return bills;
+  };
+
   // Party masters.
   const partyNames = [...partyLedgerName.keys()];
   const parties = partyNames.length
@@ -333,11 +413,15 @@ export async function getTallyExportData(
       // Debtors and Creditors live on as party ledgers in Tally.
       continue;
     }
+    const parent =
+      tallyGroupOf.get(account.parentAccount ?? '') ?? 'Suspense A/c';
     ledgers.push({
       name,
-      parent: tallyGroupOf.get(account.parentAccount ?? '') ?? 'Suspense A/c',
+      parent,
       isParty: false,
       ...balances(name),
+      gstDutyHead:
+        parent === 'Duties & Taxes' ? gstDutyHeadOf(account.name) : undefined,
     });
   }
   for (const party of parties) {
@@ -348,6 +432,7 @@ export async function getTallyExportData(
       parent: partyParent.get(party.name!)!,
       isParty: true,
       ...balances(name),
+      openingBills: billsFor(name),
       gstin: party.gstin ?? undefined,
       gstType: party.gstType ?? undefined,
       state: address?.state ?? undefined,
@@ -637,6 +722,9 @@ function getBills(
 
 function escapeXml(text: string): string {
   return text
+    // Control characters are not allowed in XML 1.0 and stop Tally's import.
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -672,14 +760,39 @@ function envelope(reportName: string, data: TallyExportData, body: string) {
   );
 }
 
+/** Registration type for TallyPrime before Release 3.0 and Tally.ERP 9. */
 const gstTypes: Record<string, string> = {
   'Registered Regular': 'Regular',
   Unregistered: 'Unregistered',
   Consumer: 'Consumer',
 };
 
+/**
+ * TallyPrime 3.0 and later keep GST registration and the mailing address in
+ * dated lists (LEDGSTREGDETAILS, LEDMAILINGDETAILS) and merged Unregistered
+ * and Consumer into one type. Both forms are written; each version reads
+ * its own and ignores the other.
+ */
+const gstTypesPrime3: Record<string, string> = {
+  'Registered Regular': 'Regular',
+  Unregistered: 'Unregistered/Consumer',
+  Consumer: 'Unregistered/Consumer',
+};
+
+/** Ledgers every new Tally company already has: altered, not created. */
+const tallyDefaultLedgers = new Map([
+  ['cash', 'Cash-in-Hand'],
+  [PROFIT_AND_LOSS.toLowerCase(), ''],
+]);
+
+function ledgerAction(ledger: TallyExportLedger) {
+  const parent = tallyDefaultLedgers.get(ledger.name.toLowerCase());
+  return parent !== undefined && parent === ledger.parent ? 'Alter' : 'Create';
+}
+
 export function buildTallyMastersXml(data: TallyExportData): string {
   const i = '      ';
+  const from = tallyDate(data.booksFrom);
   let body = '';
   for (const group of data.groups) {
     body +=
@@ -694,20 +807,74 @@ export function buildTallyMastersXml(data: TallyExportData): string {
   }
 
   for (const ledger of data.ledgers) {
-    const address = ledger.address?.length
-      ? `${i}<ADDRESS.LIST TYPE="String">\n` +
-        ledger.address.map((line) => tag('ADDRESS', line, `${i} `)).join('') +
-        `${i}</ADDRESS.LIST>\n`
+    const addressList = (indent: string) =>
+      ledger.address?.length
+        ? `${indent}<ADDRESS.LIST TYPE="String">\n` +
+          ledger.address
+            .map((line) => tag('ADDRESS', line, `${indent} `))
+            .join('') +
+          `${indent}</ADDRESS.LIST>\n`
+        : '';
+    const address = addressList(i);
+    const hasMailing = !!(
+      ledger.address?.length ||
+      ledger.state ||
+      ledger.pincode
+    );
+    const mailing = hasMailing
+      ? `${i}<LEDMAILINGDETAILS.LIST>\n` +
+        addressList(`${i} `) +
+        `${i} <APPLICABLEFROM>${from}</APPLICABLEFROM>\n` +
+        tag('MAILINGNAME', ledger.name, `${i} `) +
+        tag('PINCODE', ledger.pincode, `${i} `) +
+        tag('STATE', ledger.state, `${i} `) +
+        `${i} <COUNTRY>India</COUNTRY>\n` +
+        `${i}</LEDMAILINGDETAILS.LIST>\n`
       : '';
+    const gstType = ledger.gstType
+      ? gstTypesPrime3[ledger.gstType]
+      : undefined;
+    const gstRegistration =
+      ledger.isParty && (gstType || ledger.gstin)
+        ? `${i}<LEDGSTREGDETAILS.LIST>\n` +
+          `${i} <APPLICABLEFROM>${from}</APPLICABLEFROM>\n` +
+          tag('GSTREGISTRATIONTYPE', gstType, `${i} `) +
+          tag('STATE', ledger.state, `${i} `) +
+          tag('PLACEOFSUPPLY', ledger.state, `${i} `) +
+          tag('GSTIN', ledger.gstin, `${i} `) +
+          `${i}</LEDGSTREGDETAILS.LIST>\n`
+        : '';
+    const gstDuty = ledger.gstDutyHead
+      ? `${i}<TAXTYPE>GST</TAXTYPE>\n` +
+        tag('GSTDUTYHEAD', ledger.gstDutyHead, i)
+      : '';
+    const openingBills = (ledger.openingBills ?? [])
+      .map(
+        (bill) =>
+          `${i}<BILLALLOCATIONS.LIST>\n` +
+          `${i} <BILLDATE>${tallyDate(bill.date)}</BILLDATE>\n` +
+          tag('NAME', bill.name, `${i} `) +
+          `${i} <ISADVANCE>${
+            bill.amount.startsWith('-') ? 'No' : 'Yes'
+          }</ISADVANCE>\n` +
+          `${i} <OPENINGBALANCE>${bill.amount}</OPENINGBALANCE>\n` +
+          `${i}</BILLALLOCATIONS.LIST>\n`
+      )
+      .join('');
     body +=
       '    <TALLYMESSAGE xmlns:UDF="TallyUDF">\n' +
-      `     <LEDGER NAME="${escapeXml(ledger.name)}" ACTION="Create">\n` +
+      `     <LEDGER NAME="${escapeXml(ledger.name)}" ACTION="${ledgerAction(
+        ledger
+      )}">\n` +
       `${i}<NAME.LIST>\n${i} <NAME>${escapeXml(
         ledger.name
       )}</NAME>\n${i}</NAME.LIST>\n` +
       tag('PARENT', ledger.parent, i) +
       tag('ISBILLWISEON', ledger.isParty ? 'Yes' : undefined, i) +
+      gstDuty +
       address +
+      mailing +
+      gstRegistration +
       tag('LEDSTATENAME', ledger.state, i) +
       tag('PINCODE', ledger.pincode, i) +
       tag('EMAIL', ledger.email, i) +
@@ -721,6 +888,7 @@ export function buildTallyMastersXml(data: TallyExportData): string {
       tag('PARTYGSTIN', ledger.gstin, i) +
       `${i}<OPENINGBALANCE>${ledger.openingBalance}</OPENINGBALANCE>\n` +
       `${i}<CLOSINGBALANCE>${ledger.closingBalance}</CLOSINGBALANCE>\n` +
+      openingBills +
       '     </LEDGER>\n' +
       '    </TALLYMESSAGE>\n';
   }
@@ -764,7 +932,9 @@ export function buildTallyVouchersXml(data: TallyExportData): string {
 
     body +=
       '    <TALLYMESSAGE xmlns:UDF="TallyUDF">\n' +
-      `     <VOUCHER VCHTYPE="${escapeXml(voucher.type)}" ACTION="Create">\n` +
+      `     <VOUCHER VCHTYPE="${escapeXml(
+        voucher.type
+      )}" ACTION="Create" OBJVIEW="Accounting Voucher View">\n` +
       `${i}<DATE>${tallyDate(voucher.date)}</DATE>\n` +
       tag('GUID', voucher.guid, i) +
       tag('VOUCHERTYPENAME', voucher.type, i) +
@@ -772,6 +942,9 @@ export function buildTallyVouchersXml(data: TallyExportData): string {
       tag('REFERENCE', voucher.number, i) +
       tag('PARTYLEDGERNAME', voucher.partyLedgerName, i) +
       tag('NARRATION', voucher.narration, i) +
+      // Accounting vouchers, not invoices: Sales and Purchase types may be
+      // set to open in invoice mode, so the view is stated.
+      `${i}<PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>\n` +
       `${i}<ISINVOICE>No</ISINVOICE>\n` +
       lines +
       '     </VOUCHER>\n' +
