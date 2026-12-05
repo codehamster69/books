@@ -13,7 +13,7 @@
  * correction statements.
  */
 import format from './form140Format.json';
-import { isValidPan } from './index';
+import { isIndividualPan, isValidPan, isValidTan } from './index';
 
 export interface Form140Address {
   /** Free text lines, split into the format's 25-character slots */
@@ -86,7 +86,6 @@ export interface Form140Problem {
   name?: string;
 }
 
-const tanPattern = /^[A-Z]{4}[0-9]{5}[A-Z]$/;
 const emailPattern = /^[^\s@^]+@[^\s@^]+\.[^\s@^]+$/;
 
 /** `YYYY-MM-DD` first and last day of a quarter of a tax year */
@@ -210,7 +209,7 @@ export function getForm140Problems(
       }. Earlier quarters are filed as Form 26Q.`
     );
   }
-  if (!tanPattern.test(deductor.tan.trim().toUpperCase())) {
+  if (!isValidTan(deductor.tan)) {
     add(`TAN "${deductor.tan}" is not valid. Set it in ${settings}.`);
   }
   if (!(deductor.deductorType in format.deductorTypes)) {
@@ -229,6 +228,14 @@ export function getForm140Problems(
     settings
   )) {
     add(message);
+  }
+  if (
+    isValidPan(deductor.responsible.pan) &&
+    !isIndividualPan(deductor.responsible.pan)
+  ) {
+    add(
+      `Person responsible: PAN "${deductor.responsible.pan}" must be a person's own PAN (fourth letter P), not the company's.`
+    );
   }
   if (!clean(deductor.responsible.designation, 20)) {
     add(`Person responsible: designation is missing (${settings})`);
