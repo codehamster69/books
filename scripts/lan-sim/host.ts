@@ -10,6 +10,7 @@ import { Fyo } from 'fyo';
 import { DummyAuthDemux } from 'fyo/tests/helpers';
 import { ModelNameEnum } from 'models/types';
 import setupInstance from 'src/setup/setupInstance';
+import { initializeInstance } from 'src/utils/initialization';
 import { getTestSetupWizardOptions } from 'tests/helpers';
 import { DatabaseManager } from '../../backend/database/manager';
 import { LanServer } from '../../backend/lan/server';
@@ -29,7 +30,11 @@ async function main() {
   });
 
   if (fs.existsSync(dbPath)) {
-    await manager.connectToDatabase(dbPath);
+    // As the host's own window does when the company is opened again: the
+    // owner signs in and the app initialises the company.
+    const countryCode = await host.db.connectToDatabase(dbPath);
+    await host.db.login('owner', 'owner-pass-1');
+    await initializeInstance(dbPath, false, countryCode, host);
   } else {
     await setupInstance(dbPath, getTestSetupWizardOptions(), host);
     for (const [username, password, role] of [

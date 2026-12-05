@@ -103,6 +103,7 @@ function client(id, user, password, count, env = {}) {
     ], env);
     const signedIn = new Promise((ok) =>
       lines(child, (line) => {
+        if (process.env.LAN_SIM_DEBUG) console.error(`[${id}] ${line}`);
         if (line === 'SIGNED_IN') ok();
         else if (line.startsWith('{')) {
           results.push(JSON.parse(line));
@@ -189,9 +190,11 @@ async function main() {
   let host = await startHost();
   await new Promise((r) => proxy.listen(PROXY_PORT, address, r));
   const results = [];
+  const only = process.env.LAN_SIM_SCENARIOS?.split(',');
+  const runs = (n) => !only || only.includes(String(n));
 
   // 1. Both computers bill at once.
-  results.push(
+  if (runs(1)) results.push(
     check('both bill at once', await Promise.all([
       client('pc1', 'clerk1', 'clerk-pass-1', 15),
       client('pc2', 'clerk2', 'clerk-pass-2', 15),
@@ -199,7 +202,7 @@ async function main() {
   );
 
   // 2. The network drops for 5 seconds in the middle.
-  {
+  if (runs(2)) {
     const runs = Promise.all([
       client('pc1', 'clerk1', 'clerk-pass-1', 25),
       client('pc2', 'clerk2', 'clerk-pass-2', 25),
@@ -210,7 +213,7 @@ async function main() {
   }
 
   // 3. The host computer crashes (power cut) and comes back.
-  {
+  if (runs(3)) {
     const runs = Promise.all([
       client('pc1', 'clerk1', 'clerk-pass-1', 25),
       client('pc2', 'clerk2', 'clerk-pass-2', 25),
@@ -223,10 +226,11 @@ async function main() {
   }
 
   // 4. After the host restarts, a computer that does not sign in again is
-  // refused with "Sign in to change the books.", the message the app
+  // refused with "Sign in to ..." (open this company, change the books),
+  // the message the app
   // answers by going back to its sign-in screen (isLanSessionLost).
-  {
-    const run = client('pc1', 'clerk1', 'clerk-pass-1', 8, {
+  if (runs(4)) {
+    const run = client('pc3', 'clerk1', 'clerk-pass-1', 30, {
       LAN_SIM_RELOGIN: '0',
     });
     await afterInvoices(2);
@@ -235,7 +239,7 @@ async function main() {
     host = await startHost();
     const result = check('host restarts, no sign-in again', [await run]);
     result.signInAsked = result.errorKinds.some((e) =>
-      e.startsWith('Sign in to change the books')
+      /^Sign in (to |first)/.test(e)
     );
     console.log(`signInAsked: ${result.signInAsked}`);
     results.push(result);
