@@ -248,13 +248,14 @@ export function buildGstr9Json(data: Gstr9Data, gstin: string): string {
     ...pick(data.itc[itc_typ]),
   }));
   // GSTN's save schema: items needs at least one row, and service codes
-  // (starting 99) take no unit or quantity.
+  // (starting 99) take no unit or quantity. From FY 2024-25 the form has no
+  // differential-rate flag, so GSTN's offline tool (v2.2) leaves it out.
   const hsn = (rows: Gstr9HsnRow[]) => ({
     items: rows.map((row) => ({
       hsn_sc: row.hsn.slice(0, 8),
       ...(row.hsn.startsWith('99') ? {} : { uqc: row.uqc, qty: row.qty }),
       txval: row.txval,
-      isconcesstional: 'N',
+      ...(data.year >= 2024 ? {} : { isconcesstional: 'N' }),
       rt: row.rate,
       iamt: row.iamt,
       camt: row.camt,

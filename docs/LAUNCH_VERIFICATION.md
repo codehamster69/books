@@ -14,9 +14,16 @@ used faithful copies of official files; each is labelled.
   (tinpan.proteantech.in, 22 July 2026). All matched.
 - Fixed: four `newSection` labels made precise; TCS without PAN capped at 20%
   (s.397(2)(b)(ii)).
-- Not re-read: the enacted Finance Act 2026 text (a secondary comparison shows
-  no change to s.393/394 between Bill and Act), and the notification listing
-  the luxury goods under s.394(1). `lastReviewed` stays empty for a CA.
+- Enacted Finance Act 2026 (No. 4 of 2026, egazette.gov.in 269757, read from
+  an Indian connection) and its corrigendum (271980, section renumbering
+  only): s.394(1) TCS rates of 2% for liquor, tendu leaves, scrap and coal
+  match Ledra. Its other TDS/TCS changes touch nothing Ledra computes
+  (co-operative banks and accident-claim awards under s.393(4), Form 15G/15H
+  through depositories, lower-deduction certificates, the no-PAN rule for
+  property buyers from 1 October 2026).
+- Luxury goods under s.394(1) Sl. 6: the ten items match CBDT Notification
+  36/2025 (22 April 2025), carried into the 2025 Act; no newer notification
+  found. `lastReviewed` stays empty for a CA.
 
 ## Form 140 / Form 143 files
 
@@ -47,8 +54,11 @@ API documentation (einv-apisandbox.nic.in, auth v1.04, generate IRN v1.03).
   Irn, SignedInvoice, SignedQRCode, Status, EwbNo) and the eivital / eicore
   paths match. NIC documents `ErrorDetails` as a Base64 string, so Ledra now
   reads that as well as a plain list.
-- Not verified: the GSTR-9 offline tool's own JSON (its keys sit in compressed
-  VBA; GSTN's developer portal does not publish it). The IRP portal's
+- GSTR-9 offline tool v2.2 (14 August 2026): its VBA was decoded and every
+  key Ledra writes is one the tool reads and writes. From FY 2024-25 the tool
+  leaves out the HSN differential-rate flag (`isconcesstional`), so Ledra
+  does too.
+- Not verified: the IRP portal's
   bulk-download Excel needs a login; Ledra reads it by a list of column-name
   variants (`irpResponse.ts`).
 

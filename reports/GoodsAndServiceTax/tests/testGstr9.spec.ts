@@ -160,6 +160,12 @@ test('GSTR-9 tables from a year of books', async (t) => {
     'service codes have no unit or quantity'
   );
   t.notOk('table18' in service, 'an empty HSN table is left out');
+  // GSTN offline tool v2.2: no differential-rate flag from FY 2024-25.
+  t.notOk('isconcesstional' in json.table17.items[0], 'FY 2025-26: no flag');
+  const fy2023 = JSON.parse(
+    buildGstr9Json({ ...data, year: 2023 }, companyGstin)
+  );
+  t.equal(fy2023.table17.items[0].isconcesstional, 'N', 'FY 2023-24 keeps it');
 });
 
 test('CMP-08 composition tax on a quarter', async (t) => {
