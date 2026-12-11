@@ -1,0 +1,186 @@
+{
+ "version": 1,
+ "sources": {
+  "gstn-news": {
+   "seen": {
+    "674": "2026-12-05",
+    "675": "2026-12-05",
+    "676": "2026-12-05",
+    "677": "2026-12-05",
+    "678": "2026-12-05",
+    "680": "2026-12-05",
+    "681": "2026-12-05",
+    "682": "2026-12-05",
+    "683": "2026-12-05",
+    "684": "2026-12-05",
+    "685": "2026-12-05",
+    "686": "2026-12-05",
+    "687": "2026-12-05",
+    "688": "2026-12-05",
+    "689": "2026-12-05",
+    "690": "2026-12-05",
+    "691": "2026-12-05",
+    "692": "2026-12-05",
+    "693": "2026-12-05",
+    "694": "2026-12-05"
+   },
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "cbic-gst": {
+   "seen": {
+    "https://cbic-gst.gov.in/pdf/sectoral-working-gp-contactdtls-14june2017.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/HSNS%20ACT%20No%2035%20of%202025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Notification%20No%2001_2026%20-%20HSNS%20CESS.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Notification%20No%2002_2026%20-%20HSNS%20CESS.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Advisory%20No.%2009_2026%20dated%20050626_HSNS.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Notification%20No%2003_2026%20-%20HSNS%20CESS.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/IGST-Amendment-Act-2023.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/CGST-Amendment-Act-2023.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/central-excise-7-24-hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/central-excise-7-24-eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/central-excise-6-24-hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/central-excise-6-24-eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/CE-17-2024-Hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/CE-17-2024-Eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-services-228-22-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-229-23-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/instruction-02-2024-GST-12082024.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Press-Release-54-GSTC-090924.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-230.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-231.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-232.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-233.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-237-31-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-238-32-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/letter-trade-associations-webmaster.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/corrigendum-Circular-237-31-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-26-2024-Hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-26-2024_Eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-29-Hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-29-Eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/circular-239-33-2024-GST.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-30-2024-Hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-30-2024-Eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-31-2024-Hindiss.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/NN-31-2024-Eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Circular-Services-Co-insurance-Re-insurance.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Circular-55thGSTC-Services.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/GST-Circular.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/ins-gst-02-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/cir-cgst-246-03-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/gst-ct-11-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/ins-gst-no-03-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Circular-No-249-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Circular-No-250-2025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/procedure-locate-e-payment-challan.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Helpdesk-Advisory-8-2025-29072025.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Advisory022026.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/HSNS_Advisory_Helpdesk_01-2026.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/ADVISORY_03-2026_CE_DECLARATION.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/HSNS_Declaration_filing_procedure.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/ADVISORY_05-2026_CE_PMT_01.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/AdvisoryNo.06of2026dated12.03.26onfilingofHSNSReturns_RET-01.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/DuePayment.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/AdvisoryNo.%2007_2026HSNSAMENDMENT%20DECLARATION.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/AdvisoryNo%2008%20of%202026_CE%20Declaration_Change%20_Addition_disposal%20of%20machines.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Introduction_of_2FA.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Advisory%20No.%2009_2026%20dated%20050626_HSNS_%20for%20filing%20Sealing_De%20sealing%20request.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Advisory%20No.%2010%20of%202026%20dated%2009.06.2026%20on%20filing%20procedure%20of%20CE%20INT%2001%20and%20CE_INT02.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Advisory%20No.%2011of%202026%20on%202%20Factor%20Authentication.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/ovw-short.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/01062019-GST-An-Update.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/public-notice-st-gst-last-date-hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/public-notice-st-gst-last-date-eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/public-notice-st-new-address-hindi.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/public-notice-st-new-address-eng.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Guidance-Note-for-Importers-Exporters-v2.pdf": "2026-12-05",
+    "https://cbic-gst.gov.in/pdf/Citizens_Charter_CBIC_GST.pdf": "2026-12-05"
+   },
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "gst-council": {
+   "seen": {
+    "https://www.gstcouncil.gov.in/sites/default/files/2025-09/document-339.pdf": "2026-12-09",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-02/comments-dor-1st-discn-paper-01012010.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-02/cea-rpt-rnr.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-02/first_discussion_paper_on_gst.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-03/model-all-india-gst-audit-manual_final.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-09/om_gom_on_life_and_health_insurance_1.pdf": "2026-12-05",
+    "https://gstcouncil.gov.in/sites/default/files/2024-09/compensation_cess.pdf": "2026-12-05",
+    "https://pib.gov.in/PressReleasePage.aspx?PRID=2086873": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2025-08/meeting_notice_56th_gst_council_meeting_0.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2025-09/faq_0.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2025-09/press_release_press_information_bureau_0.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2026-10/faqs_on_recommendations_made_in_57th_gst_council_meeting.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2026-10/press_release_0.pdf": "2026-12-05",
+    "https://www.gstcouncil.gov.in/sites/default/files/2024-02/consti-amend-act.pdf": "2026-12-05"
+   },
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "einvoice": {
+   "seen": {},
+   "failures": 7,
+   "lastError": "fetch failed",
+   "failureAlerted": true
+  },
+  "offline-tool-returns": {
+   "seen": {
+    "78adcf8fdf658c28d848d0ffe9ecec20a2b13f0cd7262738f23b5c062ea1b54a": "2026-12-05"
+   },
+   "lastText": "Goods & Services Tax (GST) | Returns\n{{trans.HDR_SKIP_MAIN}}\nA +\nA -\n{{trans.HDR_SITE_TITLE}}\n{{trans.HDR_REGISTER}}\n{{trans.HDR_MULTI_STATE_REGISTRATION}}\n{{trans.HDR_LOGIN}}\n20)? udata.bname.substr(0,19) : udata.bname\">\nLast Logged In at\nIST\nMy Profile\nChange Password\nRegister / Update DSC\nLogout\nLogout\nToggle navigation\nHome\nDownloads\nReturns\nReturns Offline Tool Version V3.2.4\nDownload, extract and run the Returns Offline Tool to collate and upload the invoices and other data in offline mode. Currently this tool is available only for GSTR-1 and GSTR-2 form. Download\nYour downloaded (Returns Offline Tool) zip file contains:\nGST Offline tool (Application)\nSection Wise CSV files\nGSTR1 & GSTR2 Excel Workbook Template\nUser Manual\nReadme\nImportant!\nBefore you extract and run the downloaded file, ensure that the file is not corrupted. How do I know that my file is not corrupt? Click here to know more.\nGo through the Readme document before you begin installation.\nDouble-click on GST Offline Tool to install the offline tool.\nSystem Requirement\nTo use the tool efficiently, ensure that you have the following installed on your system:\nOperating system Windows 7 or above. The tool does not work on Linux and Mac.\nBrowser: You need one of these browsers installed on your system.\nInternet Explorer 10+\nGoogle Chrome 49+\nFirefox 45+\nMicrosoft Excel 2010 & above\nAlternatively, for any below version the tool will open in a default browser.\nHow do I know if downloaded gst_offline_tool.zip file is not corrupt?\nMatch one of the\nvalues provided in your downloaded file with the ones mentioned below. If there is an exact match, then your file is not corrupted. Else, download again.\nWhere do I find the\nvalues?\nWindows : (Run from windows power shell)\nGet-FileHash <<FileUrl>> Algorithm <<SHA256>>\nEg: Get-FileHash C:\\Users\\Test\\Downloads\\gst_offline_tool.zip -Algorithm SHA256\nYour unique\nvalues:\nSHA256: F0A7D6F66BF71B30E9ECD045A664DDA428C8FAC239F51127D656E6FAAC60E312\nLoading...\nTop",
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "offline-tool-gstr3b": {
+   "seen": {
+    "916ab5e865e085887aba8add486efaa23a20b28238e3ad52cc24a55eab2c3afc": "2026-12-05"
+   },
+   "lastText": "Goods & Services Tax (GST) | Returns\n{{trans.HDR_SKIP_MAIN}}\nA +\nA -\n{{trans.HDR_SITE_TITLE}}\n{{trans.HDR_REGISTER}}\n{{trans.HDR_MULTI_STATE_REGISTRATION}}\n{{trans.HDR_LOGIN}}\n20)? udata.bname.substr(0,19) : udata.bname\">\nLast Logged In at\nIST\nMy Profile\nChange Password\nRegister / Update DSC\nLogout\nLogout\nToggle navigation\nHome\nDownloads\nGSTR3B\nGSTR3B Offline Utility\nThe excel based GSTR3B offline utility is designed to help the taxpayer to prepare the GSTR3B return offline. The utility can be downloaded from this link. Download\nImportant!\nBefore you extract the downloaded file, ensure that the file is not corrupted. How do I know that my file is not corrupt? Click here to know more.\nSystem Requirement\nTo use the tool efficiently, ensure that you have the following installed on your system:\nOperating system Windows 7 or above.\nMicrosoft Excel 2007 & above\nHow do I know if downloaded GSTR3B_Excel_Utility.zip file is not corrupt?\nMatch one of the\nvalues provided in your downloaded file with the ones mentioned below. If there is an exact match, then your file is not corrupted. Else, download again.\nWhere do I find the\nvalues?\nWindows : (Run from windows power shell)\nGet-FileHash <<FileUrl>> -Algorithm <<SHA256>>\nEg: Get-FileHash C:\\Users\\Test\\Downloads\\GSTR3B_Excel_Utility.zip -Algorithm SHA256\nYour unique\nvalues:\nSHA256: 54E7A39B0D1DB41CD726B93E14FCE616695A2651CCA633ED26124E8CC9211F03\nLoading...\nTop",
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "offline-tool-gstr2b": {
+   "seen": {
+    "e8e4ad4ddd14e72db948f484d3ca755d600770dceea4b323f1e60a36076b0eec": "2026-12-05"
+   },
+   "lastText": "Goods & Services Tax (GST) | Returns\n{{trans.HDR_SKIP_MAIN}}\nA +\nA -\n{{trans.HDR_SITE_TITLE}}\n{{trans.HDR_REGISTER}}\n{{trans.HDR_MULTI_STATE_REGISTRATION}}\n{{trans.HDR_LOGIN}}\n20)? udata.bname.substr(0,19) : udata.bname\">\nLast Logged In at\nIST\nMy Profile\nChange Password\nRegister / Update DSC\nLogout\nLogout\nToggle navigation\nHome\nDownloads\nReturn\nMatching Offline Tool v2.9\nThe Matching Offline Tool can be used to:\nView GSTR-2B (Auto-drafted Input tax credit (ITC) statement)\nMatch GSTR-2B with Purchase register\nTo install the tool, please download, extract the zip file and run the\nDownload\nYour downloaded (Matching_Offline_Tool) zip file contains:\nGSTR2B_Matching_Tool_v2.9.exe (Application)\nPurchase Register Excel Template\nReadme\nUser Manual\nChange History\nImportant!\nBefore you extract and run the downloaded file, ensure that the file is not corrupted. How do I know that my file is not corrupt? Click here to know more.\nGo through the Readme document before you begin installation.\nDouble-click on GSTR2B_Matching_Tool_v2.9.exe to install the offline tool.\nWhat's new :\nGSTR2B_Matching_Tool_v2.9.exe (Released on 28/01/2025) - Updated 2.9 version includes ECO and ECOA sections including importing downloaded JSON from portal. Updated the Matching Tool based on IMS changes.\nSystem Requirement\nTo use the tool efficiently, ensure that you have the following installed on your system:\nOperating system Windows 7 or above. The tool does not work on Linux and Mac.\nBrowser: You need one of these browsers installed on your system:\nInternet Explorer 10+\nGoogle Chrome 7+\nFirefox 45+\nMicrosoft Excel 2007 & above\nAlternatively, for any below versions, the tool will open in a default browser.\nBefore installation of Offline tool, ensure that you have 200 MB of free disk space in your local machine\nHow do I know if downloaded Matching_Offline_Tool.zip file is not corrupt?\nMatch one of the\nvalues provided in your downloaded file with the ones mentioned below. If there is an exact match, then your file is not corrupted. Else, download again.\nWhere do I find the\nvalues?\nWindows : (Run from windows power shell)\nGet-FileHash <<FileUrl>> -Algorithm <<SHA256>>\nEg: Get-FileHash C:\\Users\\Test\\Downloads\\Matching_Offline_Tool.zip -Algorithm SHA256\nYour unique\nvalues:\nSHA256: 574BE2DAD6A725CCEE3B423E456A30633FE9E782880AED2DC9696DEFFA7CFD05\nLoading...\nTop",
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "offline-tool-ims": {
+   "seen": {
+    "71b2a0ab7a1e81046a9c2f108aebc9a712029c4569d86b5ece84da4d30c9fb28": "2026-12-05"
+   },
+   "lastText": "Goods & Services Tax (GST) | Returns\n{{trans.HDR_SKIP_MAIN}}\nA +\nA -\n{{trans.HDR_SITE_TITLE}}\n{{trans.HDR_REGISTER}}\n{{trans.HDR_MULTI_STATE_REGISTRATION}}\n{{trans.HDR_LOGIN}}\n20)? udata.bname.substr(0,19) : udata.bname\">\nLast Logged In at\nIST\nMy Profile\nChange Password\nRegister / Update DSC\nLogout\nLogout\nToggle navigation\nHome\nDownloads\nIMS\nIMS Offline Utility (v2.0)\nThe excel based IMS offline utility is designed to help the taxpayer to take action on IMS dashboard offline. The utility can be downloaded from this link Download\nImportant!\nBefore you extract the downloaded file, ensure that the file is not corrupted. How do I know that my file is not corrupt? Click here to know more.\nSystem Requirement\nTo use the tool efficiently, ensure that you have the following installed on your system:\nOperating system Windows 7 or above.\nMicrosoft Excel 2007 & above\nHow do I know if downloaded IMS_Offline_Utility.zip file is not corrupt?\nMatch one of the\nvalues provided in your downloaded file with the ones mentioned below. If there is an exact match, then your file is not corrupted. Else, download again.\nWhere do I find the\nvalues?\nWindows : (Run from windows power shell)\nGet-FileHash <<FileUrl>> -Algorithm <<SHA256>>\nEg: Get-FileHash C:\\IMS_Offline_Utility.zip -Algorithm SHA256\nYour unique\nvalues:\nSHA256: 1B61D8ACDC69D7D1FFE5B38B0E7F418EA30FFAC0805A8C828C291041554F0FD5\nLoading...\nTop",
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  },
+  "offline-tool-gstr9": {
+   "seen": {
+    "7414a44dad6af4c7e218f516d055ef6749ca529abe4b554c6d38e83ff8b36f43": "2026-12-05"
+   },
+   "lastText": "Goods & Services Tax (GST) | Returns\n{{trans.HDR_SKIP_MAIN}}\nA +\nA -\n{{trans.HDR_SITE_TITLE}}\n{{trans.HDR_REGISTER}}\n{{trans.HDR_MULTI_STATE_REGISTRATION}}\n{{trans.HDR_LOGIN}}\n20)? udata.bname.substr(0,19) : udata.bname\">\nLast Logged In at\nIST\nMy Profile\nChange Password\nRegister / Update DSC\nLogout\nLogout\nToggle navigation\nHome\nDownloads\nReturns\nGSTR-9 Offline Tool (v2.2)\nThe excel based GSTR-9 offline utility is designed to help the taxpayer to prepare the GSTR-9 return offline. The utility can be downloaded from this link. Download\nImportant!\nBefore you extract the downloaded file, ensure that the file is not corrupted. How do I know that my file is not corrupt? Click here to know more.\nSystem Requirement\nTo use the tool efficiently, ensure that you have the following installed on your system:\nOperating system Windows 7 or above.\nMicrosoft Excel 2007 & above\nHow do I know if downloaded GSTR_9_Offline_Utility.zip file is not corrupt?\nMatch one of the\nvalues provided in your downloaded file with the ones mentioned below. If there is an exact match, then your file is not corrupted. Else, download again.\nWhere do I find the\nvalues?\nWindows : (Run from windows power shell)\nGet-FileHash <<FileUrl>> -Algorithm <<SHA256>>\nEg: Get-FileHash C:\\Users\\Test\\Downloads\\GSTR_9_Offline_Utility.zip -Algorithm SHA256\nYour unique\nvalues:\nSHA256: 3959BAB63211AB9F93D3BB2FEC1E0EFAABFB6C96901C19573E371C727E6A5810\nLoading...\nTop",
+   "lastOk": "2026-12-11",
+   "failures": 0,
+   "lastError": "",
+   "failureAlerted": false
+  }
+ }
+}
