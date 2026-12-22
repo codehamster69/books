@@ -27,7 +27,7 @@ test('Meta Properties', function (t) {
 
 test('Field Counts', function (t) {
   t.equal(appSchemaMap.Account.fields?.length, 5);
-  t.equal(appSchemaMap.JournalEntry.fields?.length, 11);
+  t.equal(appSchemaMap.JournalEntry.fields?.length, 12);
   t.equal(appSchemaMap.JournalEntryAccount.fields?.length, 4);
   t.equal(appSchemaMap.Party.fields?.length, 9);
   t.equal(appSchemaMap.Customer.fields?.length, undefined);

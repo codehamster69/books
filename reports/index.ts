@@ -6,6 +6,8 @@ import {
   CostCenterSummary,
 } from './CostCenter/CostCenterReports';
 import { DayBook } from './DayBook/DayBook';
+import { DepreciationSchedule } from './Depreciation/DepreciationSchedule';
+import { IncomeTaxDepreciation } from './Depreciation/IncomeTaxDepreciation';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
@@ -52,6 +54,8 @@ export const reports = {
   FundsFlow: FundsFlowReport,
   CostCenterSummary,
   BudgetVsActual,
+  DepreciationSchedule,
+  IncomeTaxDepreciation,
   OutstandingReceivables,
   OutstandingPayables,
   MsmeDues,

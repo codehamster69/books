@@ -1,0 +1,79 @@
+[
+  {
+    "id": "building-residential",
+    "label": "Buildings: residential",
+    "rate": 5,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "building-other",
+    "label": "Buildings: other",
+    "rate": 10,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "building-temporary",
+    "label": "Temporary structures",
+    "rate": 40,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "furniture",
+    "label": "Furniture and fittings",
+    "rate": 10,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "plant-general",
+    "label": "Plant and machinery: general",
+    "rate": 15,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "motor-car",
+    "label": "Motor cars not used for hire",
+    "rate": 15,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "vehicle-hire",
+    "label": "Vehicles used for hire",
+    "rate": 30,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "computer",
+    "label": "Computers and software",
+    "rate": 40,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "pollution-energy",
+    "label": "Pollution control and energy saving equipment",
+    "rate": 40,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "ship",
+    "label": "Ships",
+    "rate": 20,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  },
+  {
+    "id": "intangible",
+    "label": "Intangible assets (not goodwill)",
+    "rate": 25,
+    "effectiveFrom": "2017-04-01",
+    "effectiveTo": null
+  }
+]

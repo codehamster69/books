@@ -92,6 +92,14 @@
       "section": "Accounts"
     },
     {
+      "fieldname": "depreciationYear",
+      "label": "Depreciation Year",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "hidden": true,
+      "section": "References"
+    },
+    {
       "fieldname": "referenceNumber",
       "label": "Reference Number",
       "fieldtype": "Data",

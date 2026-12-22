@@ -311,6 +311,17 @@ function getReportSidebar() {
         hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
       },
       {
+        label: t`Depreciation Schedule`,
+        name: 'depreciation-schedule',
+        route: '/report/DepreciationSchedule',
+      },
+      {
+        label: t`Depreciation (Income Tax)`,
+        name: 'income-tax-depreciation',
+        route: '/report/IncomeTaxDepreciation',
+        hidden: () => !fyo.schemaMap.TaxBlockOpening,
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',
@@ -520,6 +531,19 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'journal-entry',
           route: '/list/JournalEntry',
           schemaName: 'JournalEntry',
+        },
+        {
+          label: t`Fixed Assets`,
+          name: 'fixed-assets',
+          route: '/list/FixedAsset',
+          schemaName: 'FixedAsset',
+        },
+        {
+          label: t`Tax Block Opening Values`,
+          name: 'tax-block-openings',
+          route: '/list/TaxBlockOpening',
+          schemaName: 'TaxBlockOpening',
+          hidden: () => !fyo.schemaMap.TaxBlockOpening,
         },
         {
           label: t`Forex Revaluation`,

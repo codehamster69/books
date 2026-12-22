@@ -29,6 +29,8 @@ export enum ModelNameEnum {
   CostCenter = 'CostCenter',
   RecurringVoucher = 'RecurringVoucher',
   SalesPerson = 'SalesPerson',
+  FixedAsset = 'FixedAsset',
+  TaxBlockOpening = 'TaxBlockOpening',
   Budget = 'Budget',
   BudgetAccount = 'BudgetAccount',
   JournalEntryAccount = 'JournalEntryAccount',

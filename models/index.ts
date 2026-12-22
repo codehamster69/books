@@ -7,6 +7,7 @@ import { Defaults } from './baseModels/Defaults/Defaults';
 import { Item } from './baseModels/Item/Item';
 import { Budget, BudgetAccount } from './baseModels/Budget/Budget';
 import { CostCenter } from './baseModels/CostCenter/CostCenter';
+import { FixedAsset } from './baseModels/FixedAsset/FixedAsset';
 import { JournalEntry } from './baseModels/JournalEntry/JournalEntry';
 import { JournalEntryAccount } from './baseModels/JournalEntryAccount/JournalEntryAccount';
 import { Misc } from './baseModels/Misc';
@@ -83,6 +84,7 @@ export const models = {
   CostCenter,
   RecurringVoucher,
   SalesPerson,
+  FixedAsset,
   Budget,
   BudgetAccount,
   Misc,
@@ -155,6 +157,9 @@ export async function getRegionalModels(
   const { TdsChallan } = await import('./regionalModels/in/TdsChallan');
   const { TcsChallan } = await import('./regionalModels/in/TcsChallan');
   const { Item } = await import('./regionalModels/in/Item');
+  const { TaxBlockOpening } = await import(
+    './regionalModels/in/TaxBlockOpening'
+  );
   const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
   return {
     Address,
@@ -164,5 +169,6 @@ export async function getRegionalModels(
     Item,
     TdsChallan,
     TcsChallan,
+    TaxBlockOpening,
   };
 }
