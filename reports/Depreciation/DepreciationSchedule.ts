@@ -41,6 +41,7 @@ export class DepreciationSchedule extends YearReport {
   getActions(): Action[] {
     return [
       {
+        group: t`Post`,
         label: t`Post Depreciation`,
         type: 'primary',
         action: async () => await this.post(),

@@ -298,7 +298,7 @@ export class MsmeDues extends Report {
       this.asOfDate! >= '2026-04-01' ? t`section 37(2)(g)` : t`section 43B(h)`;
     return this.getReportRow(
       {
-        party: t`Total late (not allowed under ${section} if unpaid on 31 March)`,
+        party: t`Total late, ${section}`,
         outstanding: total('outstanding'),
         amountLate: total('amountLate'),
         interest: total('interest'),
