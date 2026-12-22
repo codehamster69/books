@@ -288,7 +288,6 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.RESTORE_BACKUP,
     async ({ sender }, name: string) => {
-      databaseManager.assertMayManageBackups();
       await databaseManager.restoreBackup(name);
       setImmediate(() => {
         if (!sender.isDestroyed()) {
