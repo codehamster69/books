@@ -35,6 +35,9 @@ import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
 import { StockLedger } from './inventory/StockLedger';
 import { StockSummary } from './inventory/StockSummary';
+import { ItemProfit } from './ItemProfit/ItemProfit';
+import { ReorderStatus } from './ReorderStatus/ReorderStatus';
+import { StockAgeing } from './StockAgeing/StockAgeing';
 
 export const reports = {
   GeneralLedger,
@@ -68,6 +71,9 @@ export const reports = {
   StockBalance,
   StockSummary,
   BatchExpiry,
+  ReorderStatus,
+  StockAgeing,
+  ItemProfit,
   PendingSalesOrders,
   PendingPurchaseOrders,
 } as const;

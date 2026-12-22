@@ -154,7 +154,7 @@ export function getHsn(master: string | undefined, line: unknown): string {
   return digits.length % 2 ? `0${digits}` : digits;
 }
 
-function allocate(total: Money, weights: Money[]): Money[] {
+export function allocate(total: Money, weights: Money[]): Money[] {
   const zero = total.sub(total);
   const sum = weights.reduce((acc, weight) => acc.add(weight), zero);
   if (sum.eq(total)) {

@@ -59,6 +59,8 @@ export async function suggestTaxForHsn(
 export class Item extends Doc {
   itemCode?: string;
   trackItem?: boolean;
+  reorderLevel?: number;
+  reorderQuantity?: number;
   itemType?: 'Product' | 'Service';
   for?: 'Purchases' | 'Sales' | 'Both';
   hasBatch?: boolean;
@@ -245,6 +247,18 @@ export class Item extends Doc {
         throw new ValidationError(this.fyo.t`Rate can't be negative.`);
       }
     },
+    reorderLevel: (value: DocValue) => {
+      if ((value as number) < 0) {
+        throw new ValidationError(this.fyo.t`Reorder Level can't be negative.`);
+      }
+    },
+    reorderQuantity: (value: DocValue) => {
+      if ((value as number) < 0) {
+        throw new ValidationError(
+          this.fyo.t`Reorder Quantity can't be negative.`
+        );
+      }
+    },
     hsnCode: (value: DocValue) => {
       if (value && !(value as string).match(/^\d{4,8}$/)) {
         throw new ValidationError(this.fyo.t`Invalid HSN Code.`);
@@ -327,6 +341,8 @@ export class Item extends Doc {
       !this.fyo.singles.AccountingSettings?.enableInventory ||
       this.itemType !== 'Product' ||
       (this.inserted && !this.trackItem),
+    reorderLevel: () => !this.trackItem,
+    reorderQuantity: () => !this.trackItem,
     barcode: () => !this.fyo.singles.InventorySettings?.enableBarcodes,
     hasBatch: () => !this.fyo.singles.InventorySettings?.enableBatches,
     hasSerialNumber: () =>

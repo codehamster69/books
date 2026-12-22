@@ -200,6 +200,16 @@ function getInventorySidebar(): SidebarRoot[] {
           route: '/report/StockSummary',
         },
         {
+          label: t`Stock Ageing`,
+          name: 'stock-ageing',
+          route: '/report/StockAgeing',
+        },
+        {
+          label: t`Reorder Status`,
+          name: 'reorder-status',
+          route: '/report/ReorderStatus',
+        },
+        {
           label: t`Batch Expiry`,
           name: 'batch-expiry',
           route: '/report/BatchExpiry',
@@ -256,6 +266,12 @@ function getReportSidebar() {
         label: t`Profit And Loss`,
         name: 'profit-and-loss',
         route: '/report/ProfitAndLoss',
+      },
+      {
+        label: t`Item-wise Profit`,
+        name: 'item-profit',
+        route: '/report/ItemProfit',
+        hidden: () => !fyo.singles.AccountingSettings?.enableInventory,
       },
       {
         label: t`Balance Sheet`,
