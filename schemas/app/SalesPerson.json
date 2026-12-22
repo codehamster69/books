@@ -1,0 +1,43 @@
+{
+  "name": "SalesPerson",
+  "label": "Salesman",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Name",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "commissionPercent",
+      "label": "Commission %",
+      "fieldtype": "Float",
+      "default": 0
+    },
+    {
+      "fieldname": "commissionOn",
+      "label": "Commission On",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Sales",
+          "label": "Sales"
+        },
+        {
+          "value": "Amount Received",
+          "label": "Amount Received"
+        }
+      ],
+      "default": "Sales",
+      "required": true
+    }
+  ],
+  "quickEditFields": ["phone", "commissionPercent", "commissionOn"],
+  "keywordFields": ["name", "phone"]
+}

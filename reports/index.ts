@@ -26,6 +26,7 @@ import { OverdueBills } from './OverdueBills/OverdueBills';
 import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
+import { SalesmanCommission } from './SalesmanCommission/SalesmanCommission';
 import { CashFlow } from './CashFlow/CashFlow';
 import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { FundsFlowReport } from './FundsFlow/FundsFlow';
@@ -58,6 +59,7 @@ export const reports = {
   PartyStatement,
   SalesRegister,
   PurchaseRegister,
+  SalesmanCommission,
   BankReconciliation,
   PostDatedCheques,
   GSTR1,

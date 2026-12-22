@@ -25,6 +25,14 @@
       "section": "Default"
     },
     {
+      "fieldname": "salesPerson",
+      "label": "Salesman",
+      "fieldtype": "Link",
+      "target": "SalesPerson",
+      "create": true,
+      "section": "Default"
+    },
+    {
       "fieldname": "coupons",
       "label": "Coupons",
       "fieldtype": "Table",
@@ -133,6 +141,21 @@
       "edit": false,
       "readOnly": true,
       "section": "References"
+    },
+    {
+      "fieldname": "recurringVoucher",
+      "label": "Recurring Voucher",
+      "fieldtype": "Link",
+      "target": "RecurringVoucher",
+      "hidden": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "recurringDate",
+      "label": "Recurring Date",
+      "fieldtype": "Date",
+      "hidden": true,
+      "readOnly": true
     }
   ],
   "keywordFields": ["name", "party"]

@@ -37,6 +37,7 @@ import { ValidationError } from 'fyo/utils/errors';
 import { isPesa } from 'fyo/utils';
 import { numberSeriesDefaultsMap } from './baseModels/Defaults/Defaults';
 import { safeParseFloat } from 'utils/index';
+import { can } from 'src/utils/session';
 import { PriceList } from './baseModels/PriceList/PriceList';
 import { InvoiceItem } from './baseModels/InvoiceItem/InvoiceItem';
 import { SalesInvoiceItem } from './baseModels/SalesInvoiceItem/SalesInvoiceItem';
@@ -92,7 +93,30 @@ export function getInvoiceActions(
     getMakeStockTransferAction(fyo, schemaName),
     getLedgerLinkAction(fyo),
     getMakeReturnDocAction(fyo),
+    getMakeRecurringAction(fyo),
   ];
+}
+
+export function getMakeRecurringAction(fyo: Fyo): Action {
+  return {
+    label: fyo.t`Make recurring`,
+    group: fyo.t`Create`,
+    condition: (doc: Doc) =>
+      doc.isSubmitted &&
+      !doc.returnAgainst &&
+      can('create', ModelNameEnum.RecurringVoucher),
+    action: async (doc: Doc) => {
+      const recurring = fyo.doc.getNewDoc(ModelNameEnum.RecurringVoucher, {
+        name: fyo.t`Repeat ${doc.name!}`,
+        voucherType: doc.schemaName,
+        sourceName: doc.name!,
+        startDate: DateTime.fromJSDate(doc.date as Date).toISODate(),
+      });
+
+      const { routeTo } = await import('src/utils/ui');
+      await routeTo(`/edit/${recurring.schemaName}/${recurring.name!}`);
+    },
+  };
 }
 
 export async function getItemQtyMap(doc: SalesInvoice): Promise<ItemQtyMap> {

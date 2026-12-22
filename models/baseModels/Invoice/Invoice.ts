@@ -121,6 +121,10 @@ export abstract class Invoice extends Transactional {
   returnAgainst?: string;
   isFullyReturned?: boolean;
 
+  recurringVoucher?: string;
+  recurringDate?: Date;
+  salesPerson?: string;
+
   pricingRuleDetail?: PricingRuleDetail[];
 
   get isSales() {
@@ -220,6 +224,14 @@ export abstract class Invoice extends Transactional {
   constructor(schema: Schema, data: DocValueMap, fyo: Fyo) {
     super(schema, data, fyo);
     this._setGetCurrencies();
+  }
+
+  override duplicate(): Doc {
+    const doc = super.duplicate() as Invoice;
+    // A copy made by hand does not belong to a recurring schedule.
+    doc.recurringVoucher = undefined;
+    doc.recurringDate = undefined;
+    return doc;
   }
 
   async validate() {
@@ -884,6 +896,8 @@ export abstract class Invoice extends Transactional {
     // The supplier's credit note has its own number and date.
     delete docData.billNo;
     delete docData.billDate;
+    delete docData.recurringVoucher;
+    delete docData.recurringDate;
     const docItems = docData.items as DocValueMap[];
 
     if (!docItems) {

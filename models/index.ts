@@ -10,6 +10,8 @@ import { CostCenter } from './baseModels/CostCenter/CostCenter';
 import { JournalEntry } from './baseModels/JournalEntry/JournalEntry';
 import { JournalEntryAccount } from './baseModels/JournalEntryAccount/JournalEntryAccount';
 import { Misc } from './baseModels/Misc';
+import { RecurringVoucher } from './baseModels/RecurringVoucher/RecurringVoucher';
+import { SalesPerson } from './baseModels/SalesPerson/SalesPerson';
 import { Party } from './baseModels/Party/Party';
 import { LoyaltyProgram } from './baseModels/LoyaltyProgram/LoyaltyProgram';
 import { LoyaltyPointEntry } from './baseModels/LoyaltyPointEntry/LoyaltyPointEntry';
@@ -79,6 +81,8 @@ export const models = {
   JournalEntry,
   JournalEntryAccount,
   CostCenter,
+  RecurringVoucher,
+  SalesPerson,
   Budget,
   BudgetAccount,
   Misc,

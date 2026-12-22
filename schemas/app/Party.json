@@ -137,6 +137,14 @@
       "section": "Credit"
     },
     {
+      "fieldname": "salesPerson",
+      "label": "Salesman",
+      "fieldtype": "Link",
+      "target": "SalesPerson",
+      "create": true,
+      "section": "Billing"
+    },
+    {
       "fieldname": "outstandingAmount",
       "label": "Outstanding Amount",
       "fieldtype": "Currency",
@@ -153,7 +161,8 @@
     "role",
     "taxId",
     "creditDays",
-    "creditLimit"
+    "creditLimit",
+    "salesPerson"
   ],
   "keywordFields": ["name", "email", "role"]
 }

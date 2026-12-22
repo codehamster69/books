@@ -216,6 +216,7 @@ export class Party extends BaseParty {
   };
 
   hidden: HiddenMap = {
+    salesPerson: () => this.role === 'Supplier',
     gstin: () => !this.isGstRegistered,
     gstLegalName: () => !this.isGstRegistered || !this.gstLegalName,
     gstStatus: () => !this.isGstRegistered || !this.gstStatus,

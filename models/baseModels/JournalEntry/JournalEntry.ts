@@ -10,6 +10,7 @@ import {
 import {
   getDocStatus,
   getLedgerLinkAction,
+  getMakeRecurringAction,
   getNumberSeries,
   getStatusText,
   statusColor,
@@ -20,6 +21,16 @@ import { LedgerPosting } from '../../Transactional/LedgerPosting';
 
 export class JournalEntry extends Transactional {
   accounts?: Doc[];
+  recurringVoucher?: string;
+  recurringDate?: Date;
+
+  override duplicate(): Doc {
+    const doc = super.duplicate() as JournalEntry;
+    // A copy made by hand does not belong to a recurring schedule.
+    doc.recurringVoucher = undefined;
+    doc.recurringDate = undefined;
+    return doc;
+  }
 
   async getPosting() {
     const posting: LedgerPosting = new LedgerPosting(this, this.fyo);
@@ -61,7 +72,7 @@ export class JournalEntry extends Transactional {
   };
 
   static getActions(fyo: Fyo): Action[] {
-    return [getLedgerLinkAction(fyo)];
+    return [getLedgerLinkAction(fyo), getMakeRecurringAction(fyo)];
   }
 
   static getListViewSettings(): ListViewSettings {

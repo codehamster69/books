@@ -1,0 +1,120 @@
+{
+  "name": "RecurringVoucher",
+  "label": "Recurring Voucher",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Name",
+      "fieldtype": "Data",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "voucherType",
+      "label": "Voucher Type",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "SalesInvoice",
+          "label": "Sales Invoice"
+        },
+        {
+          "value": "PurchaseInvoice",
+          "label": "Purchase Invoice"
+        },
+        {
+          "value": "JournalEntry",
+          "label": "Journal Entry"
+        }
+      ],
+      "default": "SalesInvoice",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "sourceName",
+      "label": "Voucher to Copy",
+      "fieldtype": "DynamicLink",
+      "references": "voucherType",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "frequency",
+      "label": "Frequency",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Weekly",
+          "label": "Weekly"
+        },
+        {
+          "value": "Monthly",
+          "label": "Monthly"
+        },
+        {
+          "value": "Quarterly",
+          "label": "Quarterly"
+        },
+        {
+          "value": "Half-yearly",
+          "label": "Half-yearly"
+        },
+        {
+          "value": "Yearly",
+          "label": "Yearly"
+        }
+      ],
+      "default": "Monthly",
+      "required": true,
+      "section": "Schedule"
+    },
+    {
+      "fieldname": "startDate",
+      "label": "Start Date",
+      "fieldtype": "Date",
+      "required": true,
+      "description": "A voucher is made for every date from here up to today, when the company is opened.",
+      "section": "Schedule"
+    },
+    {
+      "fieldname": "endDate",
+      "label": "End Date",
+      "fieldtype": "Date",
+      "section": "Schedule"
+    },
+    {
+      "fieldname": "nextDate",
+      "label": "Next Date",
+      "fieldtype": "Date",
+      "readOnly": true,
+      "section": "Schedule"
+    },
+    {
+      "fieldname": "enabled",
+      "label": "Enabled",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Schedule"
+    },
+    {
+      "fieldname": "submitAutomatically",
+      "label": "Submit Automatically",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Leave off to make drafts that you check and submit yourself.",
+      "section": "Schedule"
+    }
+  ],
+  "quickEditFields": [
+    "voucherType",
+    "sourceName",
+    "frequency",
+    "startDate",
+    "endDate",
+    "enabled",
+    "submitAutomatically"
+  ],
+  "keywordFields": ["name", "voucherType"]
+}

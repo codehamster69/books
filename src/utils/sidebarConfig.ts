@@ -347,6 +347,11 @@ function getReportSidebar() {
         route: '/report/SalesRegister',
       },
       {
+        label: t`Salesman Commission`,
+        name: 'salesman-commission',
+        route: '/report/SalesmanCommission',
+      },
+      {
         label: t`Purchase Register`,
         name: 'purchase-register',
         route: '/report/PurchaseRegister',
@@ -419,6 +424,12 @@ function getCompleteSidebar(): SidebarConfig {
           route: `/list/Party/${t`Customers`}`,
           schemaName: 'Party',
           filters: routeFilters.Customers,
+        },
+        {
+          label: t`Salesmen`,
+          name: 'sales-persons',
+          route: '/list/SalesPerson',
+          schemaName: 'SalesPerson',
         },
         {
           label: t`Sales Items`,
@@ -514,6 +525,12 @@ function getCompleteSidebar(): SidebarConfig {
           label: t`Forex Revaluation`,
           name: 'forex-revaluation',
           route: '/forex-revaluation',
+        },
+        {
+          label: t`Recurring Vouchers`,
+          name: 'recurring-vouchers',
+          route: '/list/RecurringVoucher',
+          schemaName: 'RecurringVoucher',
         },
         {
           label: t`Party`,

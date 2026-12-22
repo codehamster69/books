@@ -27,6 +27,8 @@ export enum ModelNameEnum {
   UOMConversionItem = 'UOMConversionItem',
   JournalEntry = 'JournalEntry',
   CostCenter = 'CostCenter',
+  RecurringVoucher = 'RecurringVoucher',
+  SalesPerson = 'SalesPerson',
   Budget = 'Budget',
   BudgetAccount = 'BudgetAccount',
   JournalEntryAccount = 'JournalEntryAccount',
