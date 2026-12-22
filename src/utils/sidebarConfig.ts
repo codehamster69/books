@@ -122,6 +122,12 @@ function getRegionalSidebar(): SidebarRoot[] {
           hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
         },
         {
+          label: t`GSTR-4 Annual`,
+          name: 'gstr4',
+          route: '/report/GSTR4',
+          hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
           label: t`GST Check`,
           name: 'gst-check',
           route: '/report/GstCheck',
