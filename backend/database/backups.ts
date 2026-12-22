@@ -4,7 +4,8 @@ import path from 'path';
 
 const DAY = 24 * 60 * 60 * 1000;
 const SNAPSHOT_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
-const MIGRATION_SNAPSHOT = /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?_\d{4}-\d{2}-\d{2}$/;
+const MIGRATION_SNAPSHOT =
+  /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?_\d{4}-\d{2}-\d{2}(?:_[\da-f-]{36})?$/;
 const EXTENSION = '.books.db';
 
 type RetainedKind = 'daily' | 'close';
@@ -13,6 +14,44 @@ export interface BackupInfo {
   name: string;
   date: string;
   size: number;
+}
+
+/**
+ * Copies a company to `target` while it may be in use, and checks the copy.
+ * A copy that fails the check is an error: keeping it would slowly push the
+ * good copies out of the backup folder.
+ */
+export async function snapshotDatabase(dbPath: string, target: string) {
+  // A writable handle lets SQLite clean up WAL sidecars when it is the
+  // final connection, including after the safety snapshot during restore.
+  const source = BetterSQLite3(dbPath, { fileMustExist: true });
+  try {
+    await source.backup(target);
+  } finally {
+    source.close();
+  }
+  checkDatabaseFile(
+    target,
+    'This company file is damaged, so no new backup was made. Your earlier backups are kept. Restore the latest one from Settings, System, Backups.'
+  );
+}
+
+/** Throws `message` unless the file is a sound SQLite database. */
+export function checkDatabaseFile(file: string, message: string) {
+  let result: unknown;
+  try {
+    const db = BetterSQLite3(file, { readonly: true });
+    try {
+      result = db.pragma('quick_check', { simple: true });
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    result = error;
+  }
+  if (result !== 'ok') {
+    throw new Error(message, { cause: result });
+  }
 }
 
 export function selectExpiredBackups(
@@ -122,14 +161,7 @@ export class CompanyBackups {
     const pending = file + '.partial';
     const marker = file + '.kind';
     try {
-      // A writable handle lets SQLite clean up WAL sidecars when it is the
-      // final connection, including after the safety snapshot during restore.
-      const source = BetterSQLite3(this.dbPath, { fileMustExist: true });
-      try {
-        await source.backup(pending);
-      } finally {
-        source.close();
-      }
+      await snapshotDatabase(this.dbPath, pending);
 
       if (kind) {
         await fs.writeFile(marker, kind);
@@ -172,15 +204,9 @@ export class CompanyBackups {
       target,
       fs.constants.COPYFILE_EXCL
     );
-    const restored = BetterSQLite3(target, { readonly: true });
-    try {
-      if (restored.pragma('quick_check', { simple: true }) !== 'ok') {
-        throw new Error(
-          'The selected backup failed the SQLite integrity check.'
-        );
-      }
-    } finally {
-      restored.close();
-    }
+    checkDatabaseFile(
+      target,
+      'The selected backup failed the SQLite integrity check.'
+    );
   }
 }
