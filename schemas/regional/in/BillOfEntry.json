@@ -1,0 +1,116 @@
+{
+  "name": "BillOfEntry",
+  "label": "Bill of Entry",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "beNumber",
+      "label": "Bill of Entry No.",
+      "fieldtype": "Data",
+      "placeholder": "7 digits",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "date",
+      "label": "Bill of Entry Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "portCode",
+      "label": "Port Code",
+      "fieldtype": "Data",
+      "placeholder": "INNSA1",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "supplier",
+      "label": "Supplier",
+      "fieldtype": "Link",
+      "target": "Party",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "purchaseInvoice",
+      "label": "Supplier Bill",
+      "fieldtype": "Link",
+      "target": "PurchaseInvoice",
+      "section": "Default",
+      "description": "The foreign supplier's bill for these goods"
+    },
+    {
+      "fieldname": "paidFrom",
+      "label": "Duty Paid From",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "placeholder": "Bank, or your customs agent",
+      "section": "Default"
+    },
+    {
+      "fieldname": "items",
+      "label": "Goods",
+      "fieldtype": "Table",
+      "target": "BillOfEntryItem",
+      "required": true,
+      "edit": true,
+      "section": "Goods"
+    },
+    {
+      "fieldname": "assessableValue",
+      "label": "Assessable Value",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "duty",
+      "label": "Customs Duty and Surcharge",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "igst",
+      "label": "IGST",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "charges",
+      "label": "Interest, Penalty and Fine",
+      "fieldtype": "Currency",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Paid to Customs",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "dutyAccount",
+      "label": "Customs Duty Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Accounts",
+      "description": "Left empty, an account called Customs Duty is used"
+    },
+    {
+      "fieldname": "chargesAccount",
+      "label": "Interest and Penalty Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Accounts"
+    }
+  ],
+  "quickEditFields": ["beNumber", "date", "portCode", "supplier", "total"],
+  "keywordFields": ["beNumber", "supplier", "portCode"]
+}

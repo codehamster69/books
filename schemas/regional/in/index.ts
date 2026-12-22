@@ -1,11 +1,16 @@
 import { SchemaStub } from '../../types';
 import AccountingSettings from './AccountingSettings.json';
 import Address from './Address.json';
+import BillOfEntry from './BillOfEntry.json';
+import BillOfEntryItem from './BillOfEntryItem.json';
 import EInvoiceRecord from './EInvoiceRecord.json';
 import FixedAsset from './FixedAsset.json';
 import Item from './Item.json';
+import ItcReversal from './ItcReversal.json';
+import LandedCostCharge from './LandedCostCharge.json';
 import Party from './Party.json';
 import PurchaseInvoice from './PurchaseInvoice.json';
+import PurchaseInvoiceItem from './PurchaseInvoiceItem.json';
 import SalesInvoice from './SalesInvoice.json';
 import SelfInvoiceRecord from './SelfInvoiceRecord.json';
 import TaxBlockOpening from './TaxBlockOpening.json';
@@ -17,11 +22,16 @@ import TdsChallanItem from './TdsChallanItem.json';
 export default [
   AccountingSettings,
   Address,
+  BillOfEntry,
+  BillOfEntryItem,
   EInvoiceRecord,
   FixedAsset,
   Item,
+  ItcReversal,
+  LandedCostCharge,
   Party,
   PurchaseInvoice,
+  PurchaseInvoiceItem,
   SalesInvoice,
   SelfInvoiceRecord,
   TaxBlockOpening,

@@ -16,6 +16,7 @@ import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import { ITC04 } from './JobWork/ITC04';
 import { MsmeDues } from './MsmeDues/MsmeDues';
+import { UnpaidCredit } from './UnpaidCredit/UnpaidCredit';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -59,6 +60,7 @@ export const reports = {
   OutstandingReceivables,
   OutstandingPayables,
   MsmeDues,
+  UnpaidCredit,
   OverdueBills,
   PartyStatement,
   SalesRegister,

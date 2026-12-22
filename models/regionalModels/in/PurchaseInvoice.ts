@@ -10,14 +10,17 @@ import {
   setPlaceOfSupply,
 } from 'regional/in/gstPlace';
 import { getPartyGst } from 'regional/in/gstSupply';
+import type { ItcHeads } from 'regional/in/itc';
 import { getRcmAccount } from 'regional/in/rcm';
 import { DateTime } from 'luxon';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { PurchaseInvoice as BasePurchaseInvoice } from 'models/baseModels/PurchaseInvoice/PurchaseInvoice';
+import { PurchaseInvoiceItem } from './PurchaseInvoiceItem';
 import { Payment } from 'models/baseModels/Payment/Payment';
 import { ModelNameEnum } from 'models/types';
 import { codeStateMap } from 'regional/in';
 import { Money } from 'pesa';
+import { getReturnCostKey } from 'reports/inventory/helpers';
 import {
   computeTds,
   getFinancialYearStart,
@@ -218,6 +221,92 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
     await this.load();
   }
 
+  /** Lines whose GST can't be claimed, with that GST by account. */
+  async getBlockedTaxes(): Promise<
+    { item: PurchaseInvoiceItem; taxes: { account: string; amount: Money }[] }[]
+  > {
+    const blocked = [];
+    for (const item of (this.items ?? []) as PurchaseInvoiceItem[]) {
+      if (!item.blockedCredit || !item.tax) {
+        continue;
+      }
+      const value = this.getItemTaxableAmount(item);
+      const { details } = await this.getTax(item.tax);
+      const taxes = ((details ?? []) as { account: string; rate: number }[])
+        .map(({ account, rate }) => ({
+          account,
+          amount: value.mul(rate / 100),
+        }))
+        .filter(({ amount }) => !amount.isZero());
+      blocked.push({ item, taxes });
+    }
+    return blocked;
+  }
+
+  /**
+   * GST that can't be claimed is part of what the goods or service cost. On
+   * goods received before the bill their value is already fixed, so it goes
+   * to the cost of goods sold.
+   */
+  async getTaxPostings() {
+    const postings = await super.getTaxPostings();
+    const settings = this.fyo.singles.InventorySettings;
+    for (const { item, taxes } of await this.getBlockedTaxes()) {
+      const isReceivedStock =
+        !!this.backReference &&
+        item.account === settings?.stockReceivedButNotBilled;
+      const cost = isReceivedStock
+        ? (settings?.costOfGoodsSold as string)
+        : item.account!;
+      for (const { account, amount } of taxes) {
+        const head = postings.find((posting) => posting.account === account);
+        if (!head) {
+          continue;
+        }
+        head.amount = head.amount.sub(amount);
+        postings.push({ account: cost, amount });
+      }
+    }
+    return postings.filter(({ amount }) => !amount.isZero());
+  }
+
+  async getTaxInStockCost() {
+    const costs = new Map<string, Money>();
+    const notBilled =
+      this.fyo.singles.InventorySettings?.stockReceivedButNotBilled;
+    if (this.backReference) {
+      return costs;
+    }
+    for (const { item, taxes } of await this.getBlockedTaxes()) {
+      if (item.account !== notBilled || !item.quantity) {
+        continue;
+      }
+      const key = getReturnCostKey(item.item, item.batch);
+      const tax = taxes.reduce(
+        (sum, { amount }) => sum.add(amount),
+        this.fyo.pesa(0)
+      );
+      // Lines of one item share a stock value, so spread the tax over all.
+      const quantity = (this.items ?? [])
+        .filter((line) => getReturnCostKey(line.item, line.batch) === key)
+        .reduce((sum, line) => sum + (line.quantity ?? 0), 0);
+      const rate = tax.mul(this.exchangeRate ?? 1).div(quantity);
+      costs.set(key, (costs.get(key) ?? this.fyo.pesa(0)).add(rate));
+    }
+    return costs;
+  }
+
+  /** GST on this bill that was taken as credit, in company currency. */
+  async getClaimedCredit(): Promise<ItcHeads> {
+    const total = (head: string) =>
+      postings
+        .filter(({ account }) => account === head)
+        .reduce((sum, { amount }) => sum.add(amount), this.fyo.pesa(0))
+        .mul(this.exchangeRate ?? 1);
+    const postings = await this.getTaxPostings();
+    return { igst: total('IGST'), cgst: total('CGST'), sgst: total('SGST') };
+  }
+
   /** GST owed to the government by us on this bill, in company currency. */
   getReverseChargeTax(): Money {
     const total = (this.taxes ?? []).reduce(
@@ -280,6 +369,11 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
     await super.change(ch);
     if (ch.changed === 'party' || ch.changed === 'placeOfSupply') {
       await applyGstType(this);
+    }
+    if (ch.changed === 'party' && !this.submitted) {
+      for (const item of (this.items ?? []) as PurchaseInvoiceItem[]) {
+        await item.refreshTax();
+      }
     }
   }
 

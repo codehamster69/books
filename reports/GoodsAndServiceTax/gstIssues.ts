@@ -125,6 +125,14 @@ export async function getGstIssues(
     }
   }
 
+  const withBillOfEntry = new Set(
+    (
+      await fyo.db.getAllRaw(ModelNameEnum.BillOfEntry, {
+        fields: ['purchaseInvoice'],
+        filters: { submitted: true, cancelled: false },
+      })
+    ).map(({ purchaseInvoice }) => String(purchaseInvoice ?? ''))
+  );
   const checkedParties = new Set<string>();
   for (const report of [new GSTR1(fyo), new GSTR2(fyo)]) {
     const isSales = report.gstrType === 'GSTR-1';
@@ -201,6 +209,9 @@ export async function getGstIssues(
       }
 
       const lines = await getGstr1Lines(fyo, doc, items);
+      const isGoodsLine = (index: number) =>
+        !lines[index].hsn.startsWith('99') &&
+        !items.get(doc.items?.[index].item ?? '')?.isService;
       const charged = (head: 'igst' | 'cgst' | 'sgst') =>
         lines.some((line) => !line[head].isZero());
       const isAbroad =
@@ -224,7 +235,7 @@ export async function getGstIssues(
 
       (doc.items ?? []).forEach((item, index) => {
         const label = String(item.item ?? '');
-        if (!item.tax && !zeroRated) {
+        if (!item.tax && !zeroRated && !(isAbroad && isGoodsLine(index))) {
           add(
             'Warning',
             t`Item "${label}" has no GST tax template, so it is reported as nil rated`
@@ -236,7 +247,7 @@ export async function getGstIssues(
         }
       });
 
-      const isGoods = lines.some((line) => !line.hsn.startsWith('99'));
+      const isGoods = lines.some((_, index) => isGoodsLine(index));
       if (
         isExport &&
         !doc.isReturn &&
@@ -261,11 +272,7 @@ export async function getGstIssues(
           t`Buying ${category.name} from a supplier with no GSTIN may fall under reverse charge. If it does, tick Reverse Charge on the bill`
         );
       }
-      if (
-        isAbroad &&
-        !isRcm &&
-        lines.some((line) => line.hsn.startsWith('99'))
-      ) {
+      if (isAbroad && !isRcm && lines.some((_, index) => !isGoodsLine(index))) {
         add(
           'Warning',
           t`Services from abroad are under reverse charge. Tick Reverse Charge on the bill`
@@ -297,7 +304,23 @@ export async function getGstIssues(
         );
       }
 
-      if (isRcm && posted.isZero()) {
+      if (
+        isAbroad &&
+        isGoods &&
+        !doc.isReturn &&
+        !withBillOfEntry.has(doc.name!)
+      ) {
+        add(
+          'Warning',
+          t`Goods from abroad without a bill of entry. Add it to claim the IGST paid to customs`
+        );
+      }
+
+      if (
+        isRcm &&
+        posted.isZero() &&
+        !(isAbroad && lines.every((_, index) => isGoodsLine(index)))
+      ) {
         add(
           'Error',
           t`Reverse charge is ticked but no GST is worked out. Choose a GST rate on the items`

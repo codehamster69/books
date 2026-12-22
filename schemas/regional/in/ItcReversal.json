@@ -1,0 +1,119 @@
+{
+  "name": "ItcReversal",
+  "label": "GST Credit Reversal",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "type",
+      "label": "Type",
+      "fieldtype": "Select",
+      "required": true,
+      "default": "Reverse",
+      "section": "Default",
+      "options": [
+        {
+          "value": "Reverse",
+          "label": "Give credit back"
+        },
+        {
+          "value": "Reclaim",
+          "label": "Take back credit given up earlier"
+        }
+      ]
+    },
+    {
+      "fieldname": "reason",
+      "label": "Reason",
+      "fieldtype": "Select",
+      "required": true,
+      "default": "Rule 37",
+      "section": "Default",
+      "options": [
+        {
+          "value": "Rule 37",
+          "label": "Supplier not paid within 180 days (Rule 37)"
+        },
+        {
+          "value": "Rule 37A",
+          "label": "Supplier has not filed GSTR-3B (Rule 37A)"
+        },
+        {
+          "value": "Rule 38",
+          "label": "Bank or finance company, 50% credit (Rule 38)"
+        },
+        {
+          "value": "Rule 42",
+          "label": "Inputs also used for exempt or personal purposes (Rule 42)"
+        },
+        {
+          "value": "Rule 43",
+          "label": "Capital goods also used for exempt or personal purposes (Rule 43)"
+        },
+        {
+          "value": "Section 17(5)",
+          "label": "Credit not allowed (section 17(5))"
+        },
+        {
+          "value": "Other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "fieldname": "purchaseInvoice",
+      "label": "Supplier Bill",
+      "fieldtype": "Link",
+      "target": "PurchaseInvoice",
+      "section": "Default"
+    },
+    {
+      "fieldname": "igst",
+      "label": "Integrated Tax",
+      "fieldtype": "Currency",
+      "section": "Tax"
+    },
+    {
+      "fieldname": "cgst",
+      "label": "Central Tax",
+      "fieldtype": "Currency",
+      "section": "Tax"
+    },
+    {
+      "fieldname": "sgst",
+      "label": "State Tax",
+      "fieldtype": "Currency",
+      "section": "Tax"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Tax"
+    },
+    {
+      "fieldname": "account",
+      "label": "Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Accounts",
+      "description": "Left empty, Ledra uses an expense account for credit lost for good, and an asset account for credit you can take back later"
+    },
+    {
+      "fieldname": "remark",
+      "label": "Remark",
+      "fieldtype": "Text",
+      "section": "Accounts"
+    }
+  ],
+  "quickEditFields": ["date", "type", "reason", "total"],
+  "keywordFields": ["reason"]
+}

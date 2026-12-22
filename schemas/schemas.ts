@@ -58,6 +58,10 @@ import TaxDetail from './app/TaxDetail.json';
 import TaxSummary from './app/TaxSummary.json';
 import UOM from './app/UOM.json';
 import InventorySettings from './app/inventory/InventorySettings.json';
+import LandedCost from './app/inventory/LandedCost.json';
+import LandedCostCharge from './app/inventory/LandedCostCharge.json';
+import LandedCostItem from './app/inventory/LandedCostItem.json';
+import LandedCostReceipt from './app/inventory/LandedCostReceipt.json';
 import Location from './app/inventory/Location.json';
 import PurchaseReceipt from './app/inventory/PurchaseReceipt.json';
 import PurchaseReceiptItem from './app/inventory/PurchaseReceiptItem.json';
@@ -187,6 +191,10 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   TaxSummary as Schema,
 
   InventorySettings as Schema,
+  LandedCost as Schema,
+  LandedCostCharge as Schema,
+  LandedCostItem as Schema,
+  LandedCostReceipt as Schema,
   Location as Schema,
   StockLedgerEntry as Schema,
   StockMovement as Schema,

@@ -141,6 +141,17 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr2b-reconciliation',
           route: '/gstr-2b-reconciliation',
         },
+        {
+          label: t`Bills Unpaid for 180 Days`,
+          name: 'unpaid-credit',
+          route: '/report/UnpaidCredit',
+        },
+        {
+          label: t`GST Credit Given Back`,
+          name: 'itc-reversal',
+          route: '/list/ItcReversal',
+          schemaName: 'ItcReversal',
+        },
       ],
     },
   ];
@@ -183,6 +194,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'purchase-receipt',
           route: '/list/PurchaseReceipt',
           schemaName: 'PurchaseReceipt',
+        },
+        {
+          label: t`Landed Cost`,
+          name: 'landed-cost',
+          route: '/list/LandedCost',
+          schemaName: 'LandedCost',
         },
         {
           label: t`Stock Ledger`,
@@ -501,6 +518,13 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'purchase-invoices',
           route: '/list/PurchaseInvoice',
           schemaName: 'PurchaseInvoice',
+        },
+        {
+          label: t`Bills of Entry (Imports)`,
+          name: 'bills-of-entry',
+          route: '/list/BillOfEntry',
+          schemaName: 'BillOfEntry',
+          hidden: () => !fyo.schemaMap.BillOfEntry,
         },
         {
           label: t`Purchase Payments`,

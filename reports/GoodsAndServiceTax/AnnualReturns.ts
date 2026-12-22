@@ -2,6 +2,7 @@ import { Fyo, t } from 'fyo';
 import { Action } from 'fyo/model/types';
 import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
+import type { ReversalReason } from 'regional/in/itc';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
@@ -26,6 +27,16 @@ function currentFinancialYear() {
   const today = DateTime.local();
   return today.month >= 4 ? today.year : today.year - 1;
 }
+
+const table7Rows: [string, ReversalReason][] = [
+  ['7A', 'Rule 37'],
+  ['7A1', 'Rule 37A'],
+  ['7A2', 'Rule 38'],
+  ['7C', 'Rule 42'],
+  ['7D', 'Rule 43'],
+  ['7E', 'Section 17(5)'],
+  ['7H', 'Other'],
+];
 
 const yearOptions = () => {
   const current = currentFinancialYear();
@@ -211,10 +222,27 @@ export class GSTR9 extends GstSummaryReport {
         ...sumItc(data.itcRcmRegistered),
         txval: undefined,
       }),
+      this.amountRow('6E', t`ITC on import of goods, inputs`, {
+        iamt: data.itcImportGoods.ip.iamt,
+      }),
+      this.amountRow('6E', t`ITC on import of goods, capital goods`, {
+        iamt: data.itcImportGoods.cg.iamt,
+      }),
       this.amountRow('6F', t`ITC on import of services`, {
         ...data.itcImportServices,
         txval: undefined,
       }),
+      this.amountRow('6H', t`ITC claimed again`, {
+        ...data.itcReclaimed,
+        txval: undefined,
+      }),
+      blank,
+      ...table7Rows.map(([section, reason]) =>
+        this.amountRow(section, t`ITC given back: ${reason}`, {
+          ...data.itcReversed[reason],
+          txval: undefined,
+        })
+      ),
       blank,
       this.amountRow(
         '9',

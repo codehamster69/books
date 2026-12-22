@@ -1,0 +1,86 @@
+{
+  "name": "BillOfEntryItem",
+  "label": "Goods on Bill of Entry",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "description",
+      "label": "Goods",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "assessableValue",
+      "label": "Assessable Value",
+      "fieldtype": "Currency",
+      "required": true
+    },
+    {
+      "fieldname": "dutyRate",
+      "label": "Basic Duty (%)",
+      "fieldtype": "Float",
+      "default": 0
+    },
+    {
+      "fieldname": "basicDuty",
+      "label": "Basic Customs Duty",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "surcharge",
+      "label": "Social Welfare Surcharge",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "otherDuty",
+      "label": "Other Duties",
+      "fieldtype": "Currency",
+      "description": "Anti-dumping, safeguard, AIDC and other duties"
+    },
+    {
+      "fieldname": "igstRate",
+      "label": "IGST (%)",
+      "fieldtype": "Float",
+      "required": true,
+      "default": 18
+    },
+    {
+      "fieldname": "igst",
+      "label": "IGST",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "capitalGoods",
+      "label": "Capital Goods",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Machines and other things the business keeps and uses"
+    },
+    {
+      "fieldname": "blockedCredit",
+      "label": "GST credit not allowed",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Tick if you can't claim this IGST back (section 17(5)). It is added to the cost."
+    }
+  ],
+  "tableFields": [
+    "description",
+    "assessableValue",
+    "basicDuty",
+    "igstRate",
+    "igst"
+  ],
+  "quickEditFields": [
+    "description",
+    "assessableValue",
+    "dutyRate",
+    "basicDuty",
+    "surcharge",
+    "otherDuty",
+    "igstRate",
+    "igst",
+    "capitalGoods",
+    "blockedCredit"
+  ]
+}

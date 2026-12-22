@@ -1,0 +1,28 @@
+{
+  "name": "LandedCostCharge",
+  "label": "Landed Cost Charge",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "description",
+      "label": "Description",
+      "fieldtype": "Data",
+      "placeholder": "Freight, customs duty, insurance"
+    },
+    {
+      "fieldname": "account",
+      "label": "Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "description": "Where this cost was booked"
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true
+    }
+  ],
+  "tableFields": ["description", "account", "amount"]
+}

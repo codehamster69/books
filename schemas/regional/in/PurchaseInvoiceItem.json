@@ -1,0 +1,33 @@
+{
+  "name": "PurchaseInvoiceItem",
+  "fields": [
+    {
+      "fieldname": "blockedCredit",
+      "label": "GST credit not allowed",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "Tick for purchases whose GST you can't claim back, such as food, club fees, most cars and personal use (section 17(5)). The GST is added to the cost."
+    }
+  ],
+  "quickEditFields": [
+    "item",
+    "account",
+    "description",
+    "hsnCode",
+    "tax",
+    "blockedCredit",
+    "rate",
+    "transferQuantity",
+    "transferUnit",
+    "batch",
+    "quantity",
+    "unit",
+    "unitConversionFactor",
+    "amount",
+    "setItemDiscountAmount",
+    "itemDiscountAmount",
+    "itemDiscountPercent",
+    "itemDiscountedTotal",
+    "itemTaxedTotal"
+  ]
+}

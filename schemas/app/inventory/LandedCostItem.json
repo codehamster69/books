@@ -1,0 +1,47 @@
+{
+  "name": "LandedCostItem",
+  "label": "Landed Cost Item",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "purchaseReceipt",
+      "label": "Purchase Receipt",
+      "fieldtype": "Link",
+      "target": "PurchaseReceipt",
+      "readOnly": true
+    },
+    {
+      "fieldname": "item",
+      "label": "Item",
+      "fieldtype": "Link",
+      "target": "Item",
+      "readOnly": true
+    },
+    {
+      "fieldname": "quantity",
+      "label": "Quantity",
+      "fieldtype": "Float",
+      "readOnly": true
+    },
+    {
+      "fieldname": "rate",
+      "label": "Cost Before",
+      "fieldtype": "Currency",
+      "readOnly": true
+    },
+    {
+      "fieldname": "addedRate",
+      "label": "Added per Unit",
+      "fieldtype": "Currency",
+      "readOnly": true
+    },
+    {
+      "fieldname": "stockEntry",
+      "label": "Stock Entry",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "hidden": true
+    }
+  ],
+  "tableFields": ["purchaseReceipt", "item", "quantity", "rate", "addedRate"]
+}

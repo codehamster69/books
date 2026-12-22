@@ -1,0 +1,15 @@
+{
+  "name": "LandedCostReceipt",
+  "label": "Landed Cost Receipt",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "purchaseReceipt",
+      "label": "Purchase Receipt",
+      "fieldtype": "Link",
+      "target": "PurchaseReceipt",
+      "required": true
+    }
+  ],
+  "tableFields": ["purchaseReceipt"]
+}
