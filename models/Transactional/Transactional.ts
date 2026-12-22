@@ -1,6 +1,7 @@
 import { Doc } from 'fyo/model/doc';
 import { ModelNameEnum } from 'models/types';
 import { LedgerPosting } from './LedgerPosting';
+import { checkPeriodLock } from './periodLock';
 
 /**
  * # Transactional
@@ -17,6 +18,9 @@ import { LedgerPosting } from './LedgerPosting';
  * - `afterSubmit`: create the ledger entries.
  * - `afterCancel`: create reverse ledger entries.
  * - `afterDelete`: delete the normal and reversed ledger entries.
+ *
+ * `submit` and `cancel` are refused for dates in a locked period, before
+ * anything is written. Submitted documents can never be deleted.
  */
 
 export abstract class Transactional extends Doc {
@@ -27,6 +31,29 @@ export abstract class Transactional extends Doc {
   }
 
   abstract getPosting(): Promise<LedgerPosting | null>;
+
+  async validatePeriodLock(action: 'submit' | 'cancel'): Promise<void> {
+    await checkPeriodLock(
+      this.fyo,
+      this.date,
+      `${this.schema.label} ${this.name!}`,
+      action
+    );
+  }
+
+  async submit(): Promise<void> {
+    if (!this.submitted && !this.cancelled) {
+      await this.validatePeriodLock('submit');
+    }
+    await super.submit();
+  }
+
+  async cancel(): Promise<void> {
+    if (this.submitted && !this.cancelled) {
+      await this.validatePeriodLock('cancel');
+    }
+    await super.cancel();
+  }
 
   async validate() {
     await super.validate();

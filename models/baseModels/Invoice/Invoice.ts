@@ -10,6 +10,7 @@ import {
 } from 'fyo/model/types';
 import { DEFAULT_CURRENCY } from 'fyo/utils/consts';
 import { ValidationError } from 'fyo/utils/errors';
+import { checkPeriodLock } from 'models/Transactional/periodLock';
 import { Transactional } from 'models/Transactional/Transactional';
 import {
   addItem,
@@ -120,6 +121,10 @@ export abstract class Invoice extends Transactional {
   returnAgainst?: string;
   isFullyReturned?: boolean;
 
+  recurringVoucher?: string;
+  recurringDate?: Date;
+  salesPerson?: string;
+
   pricingRuleDetail?: PricingRuleDetail[];
 
   get isSales() {
@@ -221,6 +226,14 @@ export abstract class Invoice extends Transactional {
     this._setGetCurrencies();
   }
 
+  override duplicate(): Doc {
+    const doc = super.duplicate() as Invoice;
+    // A copy made by hand does not belong to a recurring schedule.
+    doc.recurringVoucher = undefined;
+    doc.recurringDate = undefined;
+    return doc;
+  }
+
   async validate() {
     await super.validate();
     if (this.isQuote) {
@@ -267,6 +280,44 @@ export abstract class Invoice extends Transactional {
     await validateBatch(this);
     await validateAgainstOrder(this);
     await this._validatePricingRule();
+  }
+
+  /**
+   * Submitting and cancelling an invoice also writes other documents, which
+   * must be allowed too before anything is written.
+   */
+  async validatePeriodLock(action: 'submit' | 'cancel'): Promise<void> {
+    await super.validatePeriodLock(action);
+
+    // The automatic payment and stock transfer are dated now.
+    if (
+      action === 'submit' &&
+      (this.makeAutoPayment || this.makeAutoStockTransfer)
+    ) {
+      await checkPeriodLock(
+        this.fyo,
+        new Date(),
+        t`The automatic payment or stock entry`,
+        action
+      );
+    }
+
+    if (action !== 'cancel') {
+      return;
+    }
+
+    const names = await this.getPaymentIds();
+    if (!names.length) {
+      return;
+    }
+
+    const payments = (await this.fyo.db.getAll(ModelNameEnum.Payment, {
+      fields: ['name', 'date'],
+      filters: { name: ['in', names], submitted: true, cancelled: false },
+    })) as { name: string; date: Date }[];
+    for (const { name, date } of payments) {
+      await checkPeriodLock(this.fyo, date, t`Payment ${name}`, action);
+    }
   }
 
   async beforeSubmit() {
@@ -633,7 +684,7 @@ export abstract class Invoice extends Transactional {
 
   /**
    * Charges outside the lines, posted before the round-off entry. Regional
-   * models add theirs (India: TCS on sales).
+   * models add theirs (India: TCS on sales, reverse charge on purchases).
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await
   async postOtherCharges(posting: LedgerPosting): Promise<void> {
@@ -845,6 +896,8 @@ export abstract class Invoice extends Transactional {
     // The supplier's credit note has its own number and date.
     delete docData.billNo;
     delete docData.billDate;
+    delete docData.recurringVoucher;
+    delete docData.recurringDate;
     const docItems = docData.items as DocValueMap[];
 
     if (!docItems) {

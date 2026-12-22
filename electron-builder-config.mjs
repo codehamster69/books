@@ -12,6 +12,24 @@ const packageDirPath = path.join(root, 'dist_electron', 'bundled');
 // the slow compression. Releases (release.yml) never set this.
 const fastBuild = process.env.LEDRA_FAST_BUILD === '1';
 
+/**
+ * Packages used only by the window (or by nothing: the Node halves of
+ * transformers.js and pdf.js). Vite has already put what the window needs in
+ * src/, so a second copy would only add about 500 MB to the app.
+ */
+const bundledPackages = [
+  '@huggingface',
+  '@img',
+  '@napi-rs',
+  '@tesseract.js-data',
+  'onnxruntime-node',
+  'onnxruntime-web',
+  'pdfjs-dist',
+  'sharp',
+  'tesseract.js',
+  'tesseract.js-core',
+];
+
 const appBuilderConfig = {
   ...(fastBuild
     ? {
@@ -37,7 +55,10 @@ const appBuilderConfig = {
     // LICENSE, NOTICE and third-party notices as plain files beside the app.
     { from: 'dist_electron/build/src/legal', to: '../legal' },
   ],
-  files: '**',
+  files: [
+    '**',
+    ...bundledPackages.map((name) => `!**/node_modules/${name}/**`),
+  ],
   extends: null,
   directories: {
     output: packageDirPath,

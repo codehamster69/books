@@ -142,6 +142,14 @@ export class GSTR9 extends GstSummaryReport {
     const rows: ReportRow[] = [
       this.amountRow('4A', t`B2C supplies`, data.table4.b2c),
       this.amountRow('4B', t`B2B supplies`, data.table4.b2b),
+      this.amountRow('4C', t`Exports with IGST`, data.table4.exports),
+      this.amountRow('4D', t`Supplies to SEZ with IGST`, data.table4.sez),
+      this.amountRow('4E', t`Deemed exports`, data.table4.deemed),
+      this.amountRow(
+        '4G',
+        t`Purchases under reverse charge`,
+        data.table4.reverseCharge
+      ),
       this.amountRow('4I', t`Credit notes (less)`, data.table4.crNotes),
       this.amountRow(
         '4N',
@@ -150,6 +158,12 @@ export class GSTR9 extends GstSummaryReport {
         true
       ),
       blank,
+      this.amountRow('5A', t`Exports without tax`, {
+        txval: data.table5.exports.txval,
+      }),
+      this.amountRow('5B', t`Supplies to SEZ without tax`, {
+        txval: data.table5.sez.txval,
+      }),
       this.amountRow('5D', t`Exempted`, { txval: data.table5.exempt.txval }),
       this.amountRow('5E', t`Nil rated`, { txval: data.table5.nil.txval }),
       this.amountRow('5F', t`Non-GST supplies`, {
@@ -186,9 +200,21 @@ export class GSTR9 extends GstSummaryReport {
       this.amountRow(
         '6B',
         t`Total ITC on domestic purchases`,
-        { ...sumItc(data), txval: undefined },
+        { ...sumItc(data.itc), txval: undefined },
         true
       ),
+      this.amountRow('6C', t`ITC on reverse charge, unregistered suppliers`, {
+        ...sumItc(data.itcRcmUnregistered),
+        txval: undefined,
+      }),
+      this.amountRow('6D', t`ITC on reverse charge, registered suppliers`, {
+        ...sumItc(data.itcRcmRegistered),
+        txval: undefined,
+      }),
+      this.amountRow('6F', t`ITC on import of services`, {
+        ...data.itcImportServices,
+        txval: undefined,
+      }),
       blank,
       this.amountRow(
         '9',
@@ -332,12 +358,11 @@ export class CMP08 extends GstSummaryReport {
           camt: data.cgst,
           samt: data.sgst,
         }),
-        this.amountRow('3(2)', t`Inward supplies on reverse charge`, {
-          txval: 0,
-          iamt: 0,
-          camt: 0,
-          samt: 0,
-        }),
+        this.amountRow(
+          '3(2)',
+          t`Inward supplies on reverse charge`,
+          data.reverseCharge
+        ),
         this.amountRow(
           '',
           t`Tax payable at ${data.rate}% on ${this.fyo.format(

@@ -9,6 +9,8 @@ export interface OutstandingOptions {
   asOfDate: string;
   party?: string;
   moneyScale?: number;
+  /** One row per bill (its name in `party`), without on-account amounts. */
+  byBill?: boolean;
 }
 
 export interface OutstandingAmounts {

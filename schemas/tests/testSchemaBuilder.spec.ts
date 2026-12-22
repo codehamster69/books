@@ -27,11 +27,11 @@ test('Meta Properties', function (t) {
 
 test('Field Counts', function (t) {
   t.equal(appSchemaMap.Account.fields?.length, 5);
-  t.equal(appSchemaMap.JournalEntry.fields?.length, 9);
+  t.equal(appSchemaMap.JournalEntry.fields?.length, 12);
   t.equal(appSchemaMap.JournalEntryAccount.fields?.length, 4);
   t.equal(appSchemaMap.Party.fields?.length, 9);
   t.equal(appSchemaMap.Customer.fields?.length, undefined);
-  t.equal(regionalSchemaMap.Party.fields?.length, 6);
+  t.equal(regionalSchemaMap.Party.fields?.length, 11);
   t.end();
 });
 
@@ -47,7 +47,7 @@ const regionalCombined = getRegionalCombinedSchemas(
 );
 
 test('Field Counts', function (t) {
-  t.equal(regionalCombined.Party.fields?.length, 15);
+  t.equal(regionalCombined.Party.fields?.length, 20);
   t.end();
 });
 
@@ -89,7 +89,7 @@ test('Abstract Schema Existance', function (t) {
 });
 
 test('Field Counts', function (t) {
-  t.equal(abstractCombined.Customer!.fields?.length, 15);
+  t.equal(abstractCombined.Customer!.fields?.length, 20);
   t.end();
 });
 

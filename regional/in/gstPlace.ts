@@ -154,6 +154,8 @@ interface GstInvoice {
   placeOfSupply?: string;
   submitted?: boolean;
   cancelled?: boolean;
+  /** Whether IGST applies; undefined when it can't be told */
+  getInterState(): Promise<boolean | undefined>;
   items?: {
     tax?: string;
     set(fieldname: string, value: string): Promise<boolean>;
@@ -175,7 +177,7 @@ export async function applyGstType(doc: GstInvoice) {
   if (doc.submitted || doc.cancelled) {
     return;
   }
-  const interState = await isInterState(doc.fyo, doc.placeOfSupply);
+  const interState = await doc.getInterState();
   if (interState === undefined) {
     return;
   }

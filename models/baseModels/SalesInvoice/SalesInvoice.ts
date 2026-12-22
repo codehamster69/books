@@ -1,5 +1,10 @@
 import { Fyo, t } from 'fyo';
-import { Action, ListViewSettings, ValidationMap } from 'fyo/model/types';
+import {
+  Action,
+  FormulaMap,
+  ListViewSettings,
+  ValidationMap,
+} from 'fyo/model/types';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { ModelNameEnum } from 'models/types';
 import {
@@ -94,6 +99,32 @@ export class SalesInvoice extends Invoice {
     await posting.makeRoundOffEntry();
     return posting;
   }
+
+  formulas: FormulaMap = {
+    ...this.formulas,
+    // The party's salesman, unless one was picked (or cleared) by hand. A
+    // return takes it from its invoice, so the right person is charged.
+    salesPerson: {
+      formula: async (fieldname) => {
+        const keep =
+          fieldname !== 'party' &&
+          (!this.notInserted || typeof this.salesPerson === 'string');
+        if (keep || !this.party) {
+          return this.salesPerson ?? undefined;
+        }
+
+        const [schemaName, name] = this.returnAgainst
+          ? [this.schemaName, this.returnAgainst]
+          : [ModelNameEnum.Party, this.party];
+        return (
+          ((await this.fyo.getValue(schemaName, name, 'salesPerson')) as
+            | string
+            | undefined) ?? ''
+        );
+      },
+      dependsOn: ['party', 'salesPerson'],
+    },
+  };
 
   async beforeSubmit() {
     await validateCreditLimit(this);

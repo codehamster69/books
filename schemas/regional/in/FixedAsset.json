@@ -1,0 +1,11 @@
+{
+  "name": "FixedAsset",
+  "fields": [
+    {
+      "fieldname": "taxBlock",
+      "label": "Income Tax Block",
+      "fieldtype": "AutoComplete",
+      "section": "Income Tax"
+    }
+  ]
+}

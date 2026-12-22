@@ -10,11 +10,13 @@
  *
  * Half of it is CGST and half SGST/UTGST. CMP-08 is filed online on the GST
  * portal (there is no offline tool), so this gives the figures to type in.
- * Inward supplies under reverse charge are not tracked and show as zero.
+ * Tax on purchases under reverse charge is owed at the normal rates on top,
+ * and a composition taxpayer gets no credit for it.
  */
 import type { Fyo } from 'fyo';
 import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { GSTR1 } from './GSTR1';
+import { getInwardTotals, Gstr9Amounts } from './gstr9';
 
 export type CompositionCategory =
   | 'Manufacturer'
@@ -42,6 +44,8 @@ export interface Cmp08Data {
   exempt: number;
   cgst: number;
   sgst: number;
+  /** Table 3, row 2: purchases under reverse charge */
+  reverseCharge: Gstr9Amounts;
   total: number;
 }
 
@@ -99,6 +103,11 @@ export async function getCmp08Data(
     options.category === 'Trader' ? outward - exempt : outward
   );
   const half = round((taxedTurnover * rate) / 200);
+  const { reverseCharge } = await getInwardTotals(
+    fyo,
+    options.fromDate,
+    options.toDate
+  );
   return {
     ...options,
     rate,
@@ -107,6 +116,9 @@ export async function getCmp08Data(
     exempt: round(exempt),
     cgst: half,
     sgst: half,
-    total: round(half * 2),
+    reverseCharge,
+    total: round(
+      half * 2 + reverseCharge.iamt + reverseCharge.camt + reverseCharge.samt
+    ),
   };
 }

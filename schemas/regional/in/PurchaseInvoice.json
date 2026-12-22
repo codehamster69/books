@@ -9,6 +9,14 @@
       "section": "Default"
     },
     {
+      "fieldname": "reverseCharge",
+      "label": "Reverse Charge",
+      "fieldtype": "Check",
+      "default": false,
+      "description": "You owe the GST on this bill, not the supplier",
+      "section": "Default"
+    },
+    {
       "fieldname": "tdsSection",
       "label": "TDS Section",
       "placeholder": "TDS Section",

@@ -193,6 +193,13 @@
       "section": "Fiscal Year"
     },
     {
+      "fieldname": "booksLockedUpto",
+      "label": "Lock Books Up To",
+      "fieldtype": "Date",
+      "description": "Nothing dated on or before this day can be submitted or cancelled. Leave empty for no lock.",
+      "section": "Fiscal Year"
+    },
+    {
       "fieldname": "setupComplete",
       "label": "Setup Complete",
       "fieldtype": "Check",

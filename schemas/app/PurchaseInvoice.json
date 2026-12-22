@@ -82,6 +82,21 @@
       "target": "PurchaseInvoice",
       "label": "Return Against",
       "section": "References"
+    },
+    {
+      "fieldname": "recurringVoucher",
+      "label": "Recurring Voucher",
+      "fieldtype": "Link",
+      "target": "RecurringVoucher",
+      "hidden": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "recurringDate",
+      "label": "Recurring Date",
+      "fieldtype": "Date",
+      "hidden": true,
+      "readOnly": true
     }
   ],
   "keywordFields": ["name", "party", "billNo"]
