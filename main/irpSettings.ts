@@ -77,11 +77,19 @@ function open(value: string | undefined, encrypted?: boolean) {
     : value;
 }
 
-/** Saves settings; empty secrets keep the ones already saved. */
+/**
+ * Saves settings; empty secrets keep the ones already saved, unless the
+ * server changed: saved secrets go only to the server they were typed for.
+ */
 export function saveIrpSettings(settings: IrpSettings, secrets: IrpSecrets) {
   const gstin = normalize(settings.gstin);
   const all = readAll();
-  const old = all[gstin];
+  const saved = all[gstin];
+  const provider = settings.provider === 'nic' ? 'nic' : 'adaequare';
+  const old =
+    saved?.provider === provider && saved.baseUrl === settings.baseUrl.trim()
+      ? saved
+      : undefined;
   const encrypt = safeStorage.isEncryptionAvailable();
   // Re-seal old secrets if encryption availability changed.
   const password =
@@ -92,7 +100,7 @@ export function saveIrpSettings(settings: IrpSettings, secrets: IrpSecrets) {
     undefined;
 
   all[gstin] = {
-    provider: settings.provider === 'nic' ? 'nic' : 'adaequare',
+    provider,
     sandbox: !!settings.sandbox,
     gstin,
     username: settings.username.trim(),

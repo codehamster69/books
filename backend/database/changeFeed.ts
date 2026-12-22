@@ -13,7 +13,8 @@ export interface DbChange {
 
 export interface ChangeBatch {
   seq: number;
-  changes: DbChange[];
+  /** Without who made them: a client id is what signs a computer in. */
+  changes: Omit<DbChange, 'client'>[];
   /** True when changes were dropped before the reader caught up */
   reload: boolean;
 }
@@ -54,9 +55,11 @@ export class ChangeFeed {
       reload,
       changes: reload
         ? []
-        : this.#changes.filter(
-            (change) => change.seq > seq && change.client !== exceptClient
-          ),
+        : this.#changes
+            .filter(
+              (change) => change.seq > seq && change.client !== exceptClient
+            )
+            .map(({ seq, schemaName, name }) => ({ seq, schemaName, name })),
     };
   }
 

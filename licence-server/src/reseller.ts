@@ -16,12 +16,7 @@ import {
   readJson,
   text,
 } from './http.js';
-import {
-  DEFAULT_MAX_DEVICES,
-  insertLicenceIf,
-  makeLicence,
-  publicLicence,
-} from './licences.js';
+import { insertLicenceIf, makeLicence, publicLicence } from './licences.js';
 import { indiaDate, term } from './pricing.js';
 
 export async function apply(request: Request, env: Env, session: Session) {
@@ -255,13 +250,19 @@ export async function allocate(request: Request, env: Env, session: Session) {
     statements.push(
       env.DB.prepare(
         `UPDATE licences SET renewed_by = ? WHERE id = ? AND renewed_by IS NULL AND ${guard}`
-      ).bind(licence.id, renewId, credit.id, licence.id)
+      ).bind(licence.id, renewId, credit.id, licence.id),
+      // A renewal keeps any computer limit the admin set on the old key.
+      env.DB.prepare(
+        'UPDATE licences SET max_devices = (SELECT max_devices FROM licences WHERE id = ?) WHERE id = ?'
+      ).bind(renewId, licence.id)
     );
   }
   await env.DB.batch(statements);
-  const stored = await env.DB.prepare('SELECT id FROM licences WHERE id = ?')
+  const stored = await env.DB.prepare(
+    'SELECT max_devices FROM licences WHERE id = ?'
+  )
     .bind(licence.id)
-    .first();
+    .first<{ max_devices: number }>();
   if (!stored) {
     throw new HttpError(
       409,
@@ -279,7 +280,7 @@ export async function allocate(request: Request, env: Env, session: Session) {
       renewed_by: null,
       revoked_at: null,
       revoke_reason: '',
-      max_devices: DEFAULT_MAX_DEVICES,
+      max_devices: stored.max_devices,
       created_at: now,
     }),
   });

@@ -1,20 +1,22 @@
 ---
 import PolicyPage from '../components/PolicyPage.astro';
 import { BUSINESS, priceText } from '../data/business';
+
+const REPO_URL = 'https://github.com/codehamster69/books';
 ---
 <PolicyPage title="Terms and conditions" description="Terms for using the Ledra app, buying a licence and using this website.">
   <p>These terms are an agreement between you and <strong>{BUSINESS.legalName}</strong> ("we", "us"), {BUSINESS.address}, India, who sells Ledra. By using this website, starting a trial or buying a licence you accept them.</p>
   <h2>1. What you buy</h2>
-  <p>A Ledra licence is a right to use the official Ledra desktop app for one business for one year from the date shown on your licence key, including updates released in that year. The current price is {priceText} per year, shown on the <a href="/pricing">pricing page</a> before you pay.</p>
+  <p>The price buys a licence key, activation on up to 3 computers, and updates and support for one business for one year for the official Ledra app, counted from the date shown on your licence key. The current price is {priceText} per year, shown on the <a href="/pricing">pricing page</a> before you pay.</p>
   <h2>2. Trial</h2>
   <p>Each computer can use Ledra free for 30 days without paying. After that a valid licence key is needed to add or change entries.</p>
-  <p>One licence key may be used on up to 3 computers of the licensed business at the same time. Computers that connect over your office network (LAN) to a computer running Ledra with the key do not count towards this. The app confirms the key with our server when you activate it and at least once every 30 days, so it needs an internet connection at those times. You may remove computers from your key in your account, up to 3 times a month. Sharing a key with another business is not allowed, and we may withdraw a key that is shared.</p>
+  <p>Under the rules of the key and our activation service, one licence key may be activated on up to 3 computers of the licensed business at the same time. Computers that connect over your office network (LAN) to a computer running Ledra with the key do not count towards this. The app confirms the key with our server when you activate it and at least once every 30 days, so it needs an internet connection at those times. You may remove computers from your key in your account, up to 3 times a month. Sharing a key with another business is not allowed, and we may withdraw a key that is shared.</p>
   <h2>3. Payment and delivery</h2>
   <p>Payments are processed by our payment gateway, Razorpay, in Indian rupees. We never see or store your card, UPI or bank details. The licence key is delivered by email and in your account, usually within minutes; see the <a href="/shipping">delivery policy</a>. A receipt is issued for each payment.</p>
   <h2>4. Renewal, lapse and cancellation</h2>
   <p>Licences do not renew automatically. After a licence ends there are 15 days of grace; then Ledra becomes read-only until you renew: you can still open, view, print and export your books. Refunds and cancellations are covered by the <a href="/refunds">cancellation and refund policy</a>.</p>
   <h2>5. Fair use of keys</h2>
-  <p>A key is for the business named on it. Do not share, sell or publish it. We may withdraw a key that is refunded, charged back, or published for others to use.</p>
+  <p>These are rules of the licence key and the activation service. A key is for the business named on it. Do not share, sell or publish it. We may withdraw a key that is refunded, charged back, or published for others to use.</p>
   <h2>6. Your data and your responsibility</h2>
   <p>Your accounting data stays on your own computer; we do not receive it. You are responsible for keeping backups, for the accuracy of your entries and for your tax filings. Ledra prepares files for upload to government portals; it does not file on your behalf and is not professional tax or legal advice.</p>
   <h2>7. Warranty and liability</h2>
@@ -22,7 +24,7 @@ import { BUSINESS, priceText } from '../data/business';
   <h2>8. Partners</h2>
   <p>Resellers and referral partners also agree to the partner terms shown when they apply.</p>
   <h2>9. Software licence notice</h2>
-  <p>Ledra includes software licensed under the GNU Affero General Public License v3. Your rights under that licence are not limited by these terms. To receive the corresponding source code, write to us at the email below.</p>
+  <p>Ledra includes software licensed under the GNU Affero General Public License v3. Your rights under that licence are not limited by these terms. The source code of every release is at its version tag in <a href={REPO_URL}>the source repository</a> (for example <code>/tree/v1.0.0</code> for version 1.0.0). Anyone who got the app can also ask us by email for the source of a version, for at least three years after that version.</p>
   <h2>10. Law and disputes</h2>
   <p>These terms are governed by the laws of India. Courts at Jhunjhunun, Rajasthan have jurisdiction. Please contact us first; most problems are solved by email.</p>
   <h2>11. Changes and contact</h2>

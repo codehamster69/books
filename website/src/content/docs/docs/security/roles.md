@@ -17,7 +17,7 @@ Each user has a **role**:
 
 | Role | Typical use |
 |---|---|
-| **Admin** | The owner. Manages users and settings. |
+| **Admin** | The owner. Manages users, settings and print templates, and restores backups. |
 | **Accountant** | Full accounting work. |
 | **Data Entry** | Enters vouchers, with limited access to the rest. |
 | **Viewer** | Can look at books and reports but not change them. |
@@ -33,6 +33,8 @@ In **Settings > Users**, choose **Add role**. Give it a **Role name**, then choo
 - **May see reports.**
 
 A role with nothing ticked is view-only. Custom roles never change settings or users. Then pick the role when you add or edit a user.
+
+Changes to a role or a user apply at once, also on [office computers](/docs/security/lan-multi-user/) that are signed in. Resetting a password signs that person out everywhere.
 
 ## Good habits
 

@@ -8,6 +8,7 @@
  *   /api/reseller/*      partner dashboard, allocate licences
  *   /api/admin/*         admin console
  *   /api/webhooks/<p>    payment provider webhooks
+ *   /api/cron/daily      upkeep: missed payments, refunds, old rows
  *   /api/app/checkin     desktop app: device + revocation check
  *   /api/app/gstin       desktop app: GSTIN name/address lookup (cached)
  *   /trial               desktop app: one trial per computer
@@ -40,6 +41,7 @@ import {
   maskEmail,
   rateKey,
 } from './http.js';
+import { daily, settleOpenOrders } from './maintenance.js';
 import { createOrder, fulfil, publicOrder } from './orders.js';
 import { getProvider, providers } from './providers/index.js';
 import * as reseller from './reseller.js';
@@ -85,6 +87,9 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
   if (method === 'GET' && pathname === '/api/plans') {
     return account.listPlans(env);
   }
+  if (method === 'GET' && pathname === '/api/cron/daily') {
+    return daily(env, getProvider(env, dev));
+  }
   if (method === 'GET' && pathname === '/api/revoked') {
     return app.revokedList(env);
   }
@@ -120,8 +125,13 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
       return account.me(env, session);
     if (method === 'POST' && pathname === '/api/me')
       return account.updateMe(request, env, session);
-    if (method === 'GET' && pathname === '/api/me/licences')
+    if (method === 'GET' && pathname === '/api/me/licences') {
+      // Paid but never came back from the payment page: finish it now.
+      await settleOpenOrders(env, getProvider(env, dev), session.user.id).catch(
+        (error) => console.error(error)
+      );
       return account.myLicences(env, session);
+    }
     if (
       method === 'POST' &&
       (pathname === '/api/me/devices/remove' ||

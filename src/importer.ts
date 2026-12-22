@@ -13,7 +13,7 @@ import {
   Schema,
   TargetField,
 } from 'schemas/types';
-import { generateCSV, parseCSV } from 'utils/csvParser';
+import { generateCSV, parseCSV, unguardFormulas } from 'utils/csvParser';
 import { parseXLSX } from 'utils/xlsx';
 import { getValueMapFromList } from 'utils/index';
 
@@ -126,7 +126,7 @@ export class Importer {
 
   selectFile(data: string): boolean {
     try {
-      const parsed = parseCSV(data);
+      const parsed = unguardFormulas(parseCSV(data));
       this.selectParsed(parsed);
     } catch {
       return false;

@@ -13,7 +13,7 @@
 import { isValidGstin } from './gstin-format.js';
 import { rateLimit } from './db.js';
 import type { Env } from './env.js';
-import { HttpError, json } from './http.js';
+import { clientIp, HttpError, json, rateKey } from './http.js';
 
 const MACHINE = /^[\w-]{16,64}$/;
 const DAY = 24 * 60 * 60 * 1000;
@@ -63,7 +63,7 @@ export async function lookup(request: Request, env: Env): Promise<Response> {
     throw new HttpError(400, 'bad machine id');
   }
 
-  await allow(env, b.key_hash, machine);
+  await allow(env, b.key_hash, machine, rateKey(clientIp(request)));
 
   const now = Date.now();
   const cached = await env.DB.prepare(
@@ -89,7 +89,7 @@ export async function lookup(request: Request, env: Env): Promise<Response> {
   return json(answer);
 }
 
-async function allow(env: Env, keyHash: unknown, machine: string) {
+async function allow(env: Env, keyHash: unknown, machine: string, net: string) {
   if (typeof keyHash === 'string' && /^[0-9a-f]{64}$/.test(keyHash)) {
     const licence = await env.DB.prepare(
       'SELECT id, revoked_at FROM licences WHERE key_hash = ?'
@@ -110,6 +110,8 @@ async function allow(env: Env, keyHash: unknown, machine: string) {
     throw new HttpError(403, 'GSTIN lookup needs a Ledra licence or trial.');
   }
   await rateLimit(env.DB, `gstin:trial:${machine}`, 20, 86400);
+  // Machine ids are free to invent and each lookup costs money.
+  await rateLimit(env.DB, `gstin:trial-ip:${net}`, 60, 86400);
 }
 
 function base(env: Env) {
