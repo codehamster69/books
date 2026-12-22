@@ -48,6 +48,8 @@ export interface PaymentProvider {
     order: { id: string; session: string },
     env: Env
   ): Promise<PaidOrder | null>;
+  /** Whether a payment (PaidOrder.ref) was given back in full. */
+  isRefunded?(ref: string, env: Env): Promise<boolean>;
   /**
    * Checks a webhook's signature and returns the payment it confirms, null
    * for events that need nothing, or 'bad-signature'.

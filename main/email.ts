@@ -66,13 +66,16 @@ export function getSmtpSettings(): SmtpSettingsView | null {
   return { ...settings, hasPassword: !!password };
 }
 
-/** Saves settings; an empty password keeps the one already saved. */
+/**
+ * Saves settings; an empty password keeps the one already saved, unless the
+ * server changed: a saved password goes only to the server it was typed for.
+ */
 export function saveSmtpSettings(settings: SmtpSettings, password?: string) {
   const stored = readStored();
-  let saved: Pick<StoredSmtp, 'password' | 'encrypted'> = {
-    password: stored?.password,
-    encrypted: stored?.encrypted,
-  };
+  const sameServer = stored?.host === settings.host.trim();
+  let saved: Pick<StoredSmtp, 'password' | 'encrypted'> = sameServer
+    ? { password: stored?.password, encrypted: stored?.encrypted }
+    : {};
 
   if (password) {
     const canEncrypt = safeStorage.isEncryptionAvailable();

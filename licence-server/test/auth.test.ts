@@ -180,6 +180,34 @@ describe('sign-in', () => {
     expect(right.status).toBe(429);
   });
 
+  it("a stranger's wrong guesses don't lock the owner out", async () => {
+    const email = uniqueEmail();
+    const stranger = { 'x-real-ip': '203.0.113.9' };
+    await env.DB.prepare('DELETE FROM rate_limits').run();
+    for (let i = 0; i < 12; i++) {
+      await call('/api/auth/verify', {
+        body: { email, code: '000000' },
+        headers: stranger,
+      });
+      await call('/api/auth/start', { body: { email }, headers: stranger });
+    }
+    const blocked = await call('/api/auth/verify', {
+      body: { email, code: '000000' },
+      headers: stranger,
+    });
+    expect(blocked.status).toBe(429);
+    const owner = { 'x-real-ip': '198.51.100.7' };
+    const start = await call('/api/auth/start', {
+      body: { email },
+      headers: owner,
+    });
+    const right = await call('/api/auth/verify', {
+      body: { email, code: start.data.devCode },
+      headers: owner,
+    });
+    expect(right.status).toBe(200);
+  });
+
   it('refuses admin sign-in without an authenticator outside development', async () => {
     const email = 'admin@example.com';
     await env.DB.prepare('DELETE FROM rate_limits').run();

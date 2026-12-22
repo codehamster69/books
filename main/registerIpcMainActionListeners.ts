@@ -26,6 +26,7 @@ import { runTallyImport } from '../importers/tally/runTallyImport';
 import { Main } from '../main';
 import { DatabaseMethod } from '../utils/db/types';
 import { IPC_ACTIONS } from '../utils/messages';
+import config from '../utils/config';
 import { LEGACY_PRODUCT_NAME, PRODUCT_NAME } from '../utils/brand';
 import { getUrlAndTokenString, sendError } from './contactMothership';
 import { getLanguageMap } from './getLanguageMap';
@@ -148,7 +149,15 @@ export default function registerIpcMainActionListeners(main: Main) {
   });
   let licence: LicenceManager | undefined;
   void licenceReady.then((manager) => (licence = manager));
-  databaseManager.licenceWriteDenial = () => licence?.writeDenial() ?? null;
+  // No manager means it is still loading or failed: refuse rather than let
+  // everything through.
+  const licenceFailed = 'Licensing could not start; restart Ledra.';
+  databaseManager.licenceWriteDenial = () =>
+    licence
+      ? licence.writeDenial()
+      : enforceLicence && LICENCE_PUBLIC_KEY
+      ? licenceFailed
+      : null;
 
   ipcMain.handle(IPC_ACTIONS.GET_SMTP_SETTINGS, () => getSmtpSettings());
   ipcMain.handle(
@@ -218,17 +227,27 @@ export default function registerIpcMainActionListeners(main: Main) {
     lanAction((dbPath: string) => Promise.resolve(lan.removeConnection(dbPath)))
   );
 
-  const unenforced = { state: 'unenforced', writable: true } as const;
+  const getLicence = async () => {
+    const manager = await licenceReady;
+    if (!manager) {
+      throw new Error(licenceFailed);
+    }
+    return manager;
+  };
   ipcMain.handle(IPC_ACTIONS.GET_LICENCE_STATUS, async () => {
-    return (await licenceReady)?.status() ?? unenforced;
+    // Not thrown: the books still open, read-only.
+    return (
+      (await licenceReady)?.status() ?? {
+        state: 'trialEnded',
+        writable: false,
+        keyError: licenceFailed,
+      }
+    );
   });
   ipcMain.handle(IPC_ACTIONS.ACTIVATE_LICENCE, async (_, key: string) => {
-    const manager = await licenceReady;
     // Returned, not thrown: Electron prefixes thrown messages with IPC noise.
     try {
-      if (!manager) {
-        throw new Error('Licensing could not start; restart Ledra.');
-      }
+      const manager = await getLicence();
       const status = await manager.activate(key);
       void manager.checkInOnline().catch(() => undefined);
       return { status };
@@ -244,7 +263,7 @@ export default function registerIpcMainActionListeners(main: Main) {
     });
   });
   ipcMain.handle(IPC_ACTIONS.REMOVE_LICENCE, async () => {
-    return (await (await licenceReady)?.remove()) ?? unenforced;
+    return await (await getLicence()).remove();
   });
 
   databaseManager.canBackUpAutomatically = async (dbPath) => {
@@ -323,42 +342,38 @@ export default function registerIpcMainActionListeners(main: Main) {
     return true;
   });
 
-  ipcMain.handle(
-    IPC_ACTIONS.GET_DB_DEFAULT_PATH,
-    async (_, companyName: string) => {
-      const dbsPath = await getDefaultDatabaseFolder(main);
+  ipcMain.handle(IPC_ACTIONS.GET_DB_DEFAULT_PATH, async (_, name: string) => {
+    // "A/B Traders" must not become a folder, nor "../x" leave this one.
+    const companyName = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_');
+    const dbsPath = await getDefaultDatabaseFolder(main);
 
-      const backupPath = path.join(dbsPath, 'backups');
-      await fs.ensureDir(backupPath);
+    const backupPath = path.join(dbsPath, 'backups');
+    await fs.ensureDir(backupPath);
 
-      let dbFilePath = path.join(dbsPath, `${companyName}.books.db`);
+    let dbFilePath = path.join(dbsPath, `${companyName}.books.db`);
 
-      if (await fs.pathExists(dbFilePath)) {
-        const option = await dialog.showMessageBox({
-          type: 'question',
-          title: 'File Exists',
-          message: `Filename already exists. Do you want to overwrite the existing file or create a new one?`,
-          buttons: ['Overwrite', 'New'],
+    if (await fs.pathExists(dbFilePath)) {
+      const option = await dialog.showMessageBox({
+        type: 'question',
+        title: 'File Exists',
+        message: `Filename already exists. Do you want to overwrite the existing file or create a new one?`,
+        buttons: ['Overwrite', 'New'],
+      });
+
+      if (option.response === 1) {
+        const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '');
+
+        dbFilePath = path.join(dbsPath, `${companyName}_${timestamp}.books.db`);
+
+        await dialog.showMessageBox({
+          type: 'info',
+          message: `New file: ${path.basename(dbFilePath)}`,
         });
-
-        if (option.response === 1) {
-          const timestamp = new Date().toISOString().replace(/[-T:.Z]/g, '');
-
-          dbFilePath = path.join(
-            dbsPath,
-            `${companyName}_${timestamp}.books.db`
-          );
-
-          await dialog.showMessageBox({
-            type: 'info',
-            message: `New file: ${path.basename(dbFilePath)}`,
-          });
-        }
       }
-
-      return dbFilePath;
     }
-  );
+
+    return dbFilePath;
+  });
 
   ipcMain.handle(
     IPC_ACTIONS.GET_OPEN_FILEPATH,
@@ -367,10 +382,30 @@ export default function registerIpcMainActionListeners(main: Main) {
     }
   );
 
+  // Files are written only where the person chose to save something.
+  const chosenPaths = new Set<string>();
+  const assertChosen = (savePath: string) => {
+    const resolved = path.resolve(savePath);
+    // getSavePath in src/utils/ui.ts adds a missing extension.
+    const chosen = [...chosenPaths].some(
+      (filePath) =>
+        resolved === filePath ||
+        (resolved.startsWith(filePath + '.') &&
+          /^(\.\w+)+$/.test(resolved.slice(filePath.length)))
+    );
+    if (!chosen) {
+      throw new Error('Choose where to save this file first.');
+    }
+  };
+
   ipcMain.handle(
     IPC_ACTIONS.GET_SAVE_FILEPATH,
     async (_, options: SaveDialogOptions) => {
-      return await dialog.showSaveDialog(main.mainWindow!, options);
+      const result = await dialog.showSaveDialog(main.mainWindow!, options);
+      if (!result.canceled && result.filePath) {
+        chosenPaths.add(path.resolve(result.filePath));
+      }
+      return result;
     }
   );
 
@@ -401,6 +436,7 @@ export default function registerIpcMainActionListeners(main: Main) {
       width: number,
       height: number
     ) => {
+      assertChosen(savePath);
       return await saveHtmlAsPdf(html, savePath, app, width, height);
     }
   );
@@ -415,6 +451,7 @@ export default function registerIpcMainActionListeners(main: Main) {
   ipcMain.handle(
     IPC_ACTIONS.SAVE_DATA,
     async (_, data: string | Uint8Array, savePath: string) => {
+      assertChosen(savePath);
       if (typeof data === 'string') {
         return await fs.writeFile(savePath, data, { encoding: 'utf-8' });
       }
@@ -580,7 +617,13 @@ export default function registerIpcMainActionListeners(main: Main) {
   });
 
   ipcMain.handle(IPC_ACTIONS.DELETE_FILE, async (_, filePath: string) => {
-    return getErrorHandledReponse(async () => await fs.unlink(filePath));
+    return getErrorHandledReponse(async () => {
+      const files = config.get('files', []);
+      if (!files.some(({ dbPath }) => dbPath === filePath)) {
+        throw new Error('Only companies in the list can be deleted.');
+      }
+      await fs.unlink(filePath);
+    });
   });
 
   ipcMain.handle(IPC_ACTIONS.GET_DB_LIST, async () => {
@@ -621,6 +664,11 @@ export default function registerIpcMainActionListeners(main: Main) {
     IPC_ACTIONS.DB_CREATE,
     async (_, dbPath: string, countryCode: string) => {
       return await getErrorHandledReponse(async () => {
+        // An existing file here is replaced, so take only company files.
+        if (dbPath !== ':memory:' && !dbPath.endsWith('.db')) {
+          throw new Error('A company file name must end in .db');
+        }
+        await licenceReady;
         await lan.leaveRemote();
         await lan.onLocalCompanyClosing();
         const code = await databaseManager.createNewDatabase(
@@ -640,6 +688,7 @@ export default function registerIpcMainActionListeners(main: Main) {
         if (isLanPath(dbPath)) {
           return await lan.connectRemote(dbPath);
         }
+        await licenceReady;
         await lan.leaveRemote();
         const code = await databaseManager.connectToDatabase(
           dbPath,
@@ -685,6 +734,9 @@ export default function registerIpcMainActionListeners(main: Main) {
             Parameters<typeof runTallyImport>[2],
             Parameters<typeof runTallyImport>[3]
           ];
+          if (!options.preview) {
+            databaseManager.assertCanPost();
+          }
           const db = databaseManager.db;
           if (!db || db.dbPath !== dbPath) {
             throw new Error('The selected company database has changed');

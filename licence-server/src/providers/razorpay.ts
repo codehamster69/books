@@ -128,6 +128,15 @@ export const razorpay: PaymentProvider = {
     return null;
   },
 
+  async isRefunded(ref, env) {
+    if (!/^pay_\w+$/.test(ref)) {
+      return false;
+    }
+    // Razorpay sets this status only once the whole amount is refunded.
+    const p = (await call(env, `/payments/${ref}`)) as RzpPayment;
+    return p.id === ref && p.status === 'refunded';
+  },
+
   async parseWebhook(rawBody, h, env) {
     const signature = h.get('x-razorpay-signature') ?? '';
     if (!signature || !env.RAZORPAY_WEBHOOK_SECRET) {

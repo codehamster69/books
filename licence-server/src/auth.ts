@@ -39,7 +39,9 @@ const CODE_ATTEMPTS = 5;
 const SESSION_TTL = 30 * 86_400_000;
 const ADMIN_SESSION_TTL = 12 * 3_600_000;
 const REF_COOKIE = 'ledra_ref';
+/** Wrong codes an hour from one network, and from everyone, per email. */
 const MAX_FAILS_PER_HOUR = 10;
+const MAX_FAILS_TOTAL = 60;
 
 export interface Session {
   user: User;
@@ -80,15 +82,15 @@ export async function startSignIn(request: Request, env: Env, url: URL) {
   const body = await readJson(request);
   const email = readEmail(body);
   const now = Date.now();
-  // Five codes per email every 15 minutes; an office behind one IP gets more.
-  await rateLimit(
-    env.DB,
-    `code-ip:${rateKey(clientIp(request))}`,
-    30,
-    3600,
-    now
-  );
-  await rateLimit(env.DB, `code-email:${email}`, 5, 900, now);
+  // An office behind one IP gets more.
+  const net = rateKey(clientIp(request));
+  await rateLimit(env.DB, `code-ip:${net}`, 30, 3600, now);
+  // A whole day's cap too, so one network can't use up the mail quota.
+  await rateLimit(env.DB, `code-ip-day:${net}`, 100, 86_400, now);
+  // Counted per network, so a stranger can't lock the owner of an email
+  // out by asking for codes; the total still protects their inbox.
+  await rateLimit(env.DB, `code-email:${email}:${net}`, 5, 900, now);
+  await rateLimit(env.DB, `code-email:${email}`, 20, 900, now);
 
   const code = randomCode();
   await env.DB.batch([
@@ -124,8 +126,19 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
   );
   // Wrong guesses count per email across codes, so asking for new codes
   // doesn't give an attacker more tries.
-  const failKey = `verify-fail:${email}`;
-  await checkLimit(env.DB, failKey, MAX_FAILS_PER_HOUR, 3600, now);
+  // Per network first: a stranger's wrong guesses don't lock the owner out.
+  const failKeys: [string, number][] = [
+    [`verify-fail:${email}:${rateKey(clientIp(request))}`, MAX_FAILS_PER_HOUR],
+    [`verify-fail:${email}`, MAX_FAILS_TOTAL],
+  ];
+  for (const [key, max] of failKeys) {
+    await checkLimit(env.DB, key, max, 3600, now);
+  }
+  const countFail = async () => {
+    for (const [key] of failKeys) {
+      await rateLimit(env.DB, key, 1e9, 3600, now);
+    }
+  };
 
   // Use up one attempt atomically before checking, so parallel guesses
   // cannot get more than CODE_ATTEMPTS tries at a code.
@@ -142,7 +155,7 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
     'That code is wrong or has expired. Ask for a new one.'
   );
   if (!row || !sameText(row.code_hash, await codeHash(env, email, code))) {
-    await rateLimit(env.DB, failKey, 1e9, 3600, now);
+    await countFail();
     throw wrong;
   }
 
@@ -182,7 +195,7 @@ export async function verifySignIn(request: Request, env: Env, url: URL) {
             .first<{ value: number }>();
     if (!used) {
       await audit(env.DB, email, 'admin.totp_failed');
-      await rateLimit(env.DB, failKey, 1e9, 3600, now);
+      await countFail();
       throw new HttpError(401, 'The authenticator code is wrong.', {
         needTotp: true,
       });

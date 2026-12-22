@@ -14,6 +14,13 @@ const appBuilderConfig = {
   artifactName: '${productName}-v${version}-${os}-${arch}.${ext}',
   npmRebuild: false, // better-sqlite3 ships Node-API binaries for each target.
   asarUnpack: '**/*.node',
+  // The installed app can't be started as plain Node or with a debugger
+  // attached, either of which would run any code under Ledra's name.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+  },
   extraResources: [
     { from: 'translations', to: '../translations' },
     { from: 'templates', to: '../templates' },

@@ -99,6 +99,9 @@ export function can(action: SessionAction, schemaName?: string): boolean {
 
   const writes =
     action === 'create' || action === 'edit' || action === 'delete';
+  if (role !== 'Admin' && writes && schemaName === 'PrintTemplate') {
+    return false;
+  }
   if (role === 'Data Entry' && writes && schemaName) {
     return dataEntryVouchers.has(schemaName);
   }

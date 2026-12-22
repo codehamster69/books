@@ -196,6 +196,23 @@ test('LicenceManager stores keys and starts the trial once', async (t) => {
   await fs.remove(folder);
 });
 
+test('a licence.json that cannot be written does not turn licensing off', async (t) => {
+  const { publicKey } = await keyPair();
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ledra-licence-'));
+  // A folder in the file's place fails every write, on any OS and as root.
+  await fs.ensureDir(path.join(root, 'licence.json'));
+  const manager = new LicenceManager({
+    folder: root,
+    publicKey,
+    now: () => new Date('2027-02-01T00:00:00Z'),
+    trialStores: [memoryStore('other', '2026-12-01T00:00:00.000Z')],
+  });
+  await manager.load();
+  t.equal(manager.status().state, 'trialEnded', 'loads and still checks');
+  t.match(manager.writeDenial() ?? '', /read-only/);
+  await fs.remove(root);
+});
+
 test('without a licence, writes are refused but reads still work', async (t) => {
   const manager = new DatabaseManager();
   await manager.createNewDatabase(':memory:', 'in');
@@ -244,6 +261,18 @@ test('without a licence, writes are refused but reads still work', async (t) => 
     ['Buyer'],
     'reads still work'
   );
+
+  for (const [method, ...args] of [
+    ['postLedgerEntries', 'JournalEntry', 'JV-1', []],
+    ['updateVoucherState', 'SalesInvoice', 'SINV-1', {}],
+  ] as const) {
+    try {
+      await manager.callBespoke(method, ...args);
+      t.fail(`${method} should be refused`);
+    } catch (error) {
+      t.match((error as Error).message, /trial has ended/, method);
+    }
+  }
 
   await manager.call('insert', 'Misc', { openCount: 3 });
   t.pass("the app's own bookkeeping writes still work");

@@ -135,10 +135,9 @@ export default defineComponent({
         { ...this.form, port: Number(this.form.port) || 465 },
         this.password || undefined
       );
-      if (this.password) {
-        this.hasPassword = true;
-        this.password = '';
-      }
+      // Changing the server drops the saved password.
+      this.hasPassword = !!(await ipc.getSmtpSettings())?.hasPassword;
+      this.password = '';
     },
     async save() {
       this.error = '';

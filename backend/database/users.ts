@@ -465,6 +465,8 @@ export async function authenticate(
   now = Date.now()
 ): Promise<UserSession> {
   const invalid = () => new ForbiddenError('Wrong username or password.');
+  const locked = () =>
+    new ForbiddenError('Too many wrong passwords. Try again in a minute.');
   if (typeof username !== 'string' || typeof password !== 'string') {
     throw invalid();
   }
@@ -475,21 +477,30 @@ export async function authenticate(
     throw invalid();
   }
   if (row.lockedUntil && Date.parse(row.lockedUntil) > now) {
-    throw new ForbiddenError(
-      'Too many wrong passwords. Try again in a minute.'
-    );
+    throw locked();
+  }
+  // Count the attempt before the slow check, in one statement that also
+  // refuses a locked account: guesses sent all at once (over the LAN) would
+  // otherwise all pass the test above before the first one is counted.
+  const lockedUntil = new Date(now + LOCKOUT_MS).toISOString();
+  const counted = await knex(USER_TABLE)
+    .where({ username: row.username })
+    .where((query) => {
+      void query
+        .whereNull('lockedUntil')
+        .orWhere('lockedUntil', '<=', new Date(now).toISOString());
+    })
+    .update({
+      failedAttempts: knex.raw('failedAttempts + 1'),
+      lockedUntil: knex.raw(
+        'case when failedAttempts + 1 >= ? then ? else null end',
+        [MAX_FAILED_ATTEMPTS, lockedUntil]
+      ),
+    });
+  if (!counted) {
+    throw locked();
   }
   if (!(await verifyPassword(password, row.passwordHash))) {
-    const failedAttempts = row.failedAttempts + 1;
-    await knex(USER_TABLE)
-      .where({ username: row.username })
-      .update({
-        failedAttempts,
-        lockedUntil:
-          failedAttempts >= MAX_FAILED_ATTEMPTS
-            ? new Date(now + LOCKOUT_MS).toISOString()
-            : null,
-      });
     throw invalid();
   }
   await knex(USER_TABLE)
@@ -570,6 +581,12 @@ export function checkWrite(
     return;
   }
 
+  // A print template is code: it runs in the window of whoever prints with
+  // it, so only an Admin may change one.
+  if (owner.name === 'PrintTemplate') {
+    deny('change print templates');
+  }
+
   if (role === 'Accountant') {
     return;
   }
@@ -589,6 +606,25 @@ export function checkWrite(
     (truthy(values.submitted) || truthy(values.cancelled))
   ) {
     deny('submit or cancel vouchers');
+  }
+}
+
+/**
+ * Throws when the role may not post to the ledger or update a posted
+ * voucher's running state (what is outstanding, returned or delivered).
+ * These writes follow a submit or cancel and don't pass through checkWrite.
+ */
+export function checkPosting(
+  { role, permissions }: UserSession,
+  /** Voucher type whose ledger entries are written, if any */
+  ledgerFor?: string
+): void {
+  const allowed = isBuiltInRole(role)
+    ? role === 'Admin' || role === 'Accountant'
+    : !!permissions?.canSubmit &&
+      (!ledgerFor || permissions.doctypes.includes(ledgerFor));
+  if (!allowed) {
+    throw new ForbiddenError(`${role} users cannot post to the books.`);
   }
 }
 

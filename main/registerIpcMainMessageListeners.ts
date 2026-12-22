@@ -1,7 +1,7 @@
 import { ipcMain, Menu, shell } from 'electron';
 import { Main } from '../main';
 import { IPC_MESSAGES } from '../utils/messages';
-import { emitMainProcessError } from 'backend/helpers';
+import { openExternal } from './openExternal';
 
 export default function registerIpcMainMessageListeners(main: Main) {
   ipcMain.on(IPC_MESSAGES.OPEN_MENU, (event) => {
@@ -48,7 +48,7 @@ export default function registerIpcMainMessageListeners(main: Main) {
   });
 
   ipcMain.on(IPC_MESSAGES.OPEN_EXTERNAL, (_, link: string) => {
-    shell.openExternal(link).catch((err) => emitMainProcessError(err));
+    openExternal(link);
   });
 
   ipcMain.on(IPC_MESSAGES.SHOW_ITEM_IN_FOLDER, (_, filePath: string) => {

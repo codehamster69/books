@@ -9,16 +9,6 @@ export async function saveHtmlAsPdf(
   width: number, // centimeters
   height: number // centimeters
 ): Promise<boolean> {
-  /**
-   * Store received html as a file in a tempdir,
-   * this will be loaded into the print view
-   */
-  const tempRoot = app.getPath('temp');
-  const filename = path.parse(savePath).name;
-  const htmlPath = path.join(tempRoot, `${filename}.html`);
-  await fs.writeFile(htmlPath, html, { encoding: 'utf-8' });
-
-  const printWindow = await getInitializedPrintWindow(htmlPath, width, height);
   const printOptions = {
     margins: { top: 0, bottom: 0, left: 0, right: 0 }, // equivalent to previous 'marginType: 1'
     pageSize: {
@@ -28,24 +18,42 @@ export async function saveHtmlAsPdf(
     printBackground: true,
   };
 
-  const data = await printWindow.webContents.printToPDF(printOptions);
+  const data = await withPrintWindow(html, app, width, height, (window) =>
+    window.webContents.printToPDF(printOptions)
+  );
   await fs.writeFile(savePath, data);
-  printWindow.close();
-  await fs.unlink(htmlPath);
   return true;
 }
 
-export async function getInitializedPrintWindow(
-  printFilePath: string,
-  width: number,
-  height: number
-) {
-  const printWindow = new BrowserWindow({
-    width: Math.floor(width * 28.333333), // pixels
-    height: Math.floor(height * 28.333333), // pixels
-    show: false,
-  });
-
-  await printWindow.loadFile(printFilePath);
-  return printWindow;
+/**
+ * Loads the html in a hidden window for `print`. It goes through a file in a
+ * private temporary folder, removed with the window even when printing fails.
+ * The html is a finished document, so scripts in it never run.
+ */
+export async function withPrintWindow<T>(
+  html: string,
+  app: App,
+  width: number, // centimeters
+  height: number, // centimeters
+  print: (window: BrowserWindow) => Promise<T>
+): Promise<T> {
+  const tempDir = await fs.mkdtemp(
+    path.join(app.getPath('temp'), 'ledra-print-')
+  );
+  let printWindow: BrowserWindow | undefined;
+  try {
+    const htmlPath = path.join(tempDir, 'print.html');
+    await fs.writeFile(htmlPath, html, { encoding: 'utf-8' });
+    printWindow = new BrowserWindow({
+      width: Math.floor(width * 28.333333), // pixels
+      height: Math.floor(height * 28.333333), // pixels
+      show: false,
+      webPreferences: { javascript: false, sandbox: true },
+    });
+    await printWindow.loadFile(htmlPath);
+    return await print(printWindow);
+  } finally {
+    printWindow?.destroy();
+    await fs.rm(tempDir, { recursive: true, force: true });
+  }
 }

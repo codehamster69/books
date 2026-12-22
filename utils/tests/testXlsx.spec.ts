@@ -1,6 +1,11 @@
 import JSZip from 'jszip';
 import test from 'tape';
-import { generateCSV, parseCSV } from '../csvParser';
+import {
+  generateCSV,
+  guardFormulas,
+  parseCSV,
+  unguardFormulas,
+} from '../csvParser';
 import { generateXLSX, parseXLSX } from '../xlsx';
 
 const matrix = [
@@ -69,5 +74,32 @@ test('xlsx rejects non xlsx data', async (t) => {
   } catch {
     t.pass('throws');
   }
+  t.end();
+});
+
+test('csv: text that Excel would run as a formula is guarded', (t) => {
+  const row = [
+    '=HYPERLINK("http://x","a")',
+    ' @SUM(A1)',
+    '+cmd|calc',
+    '-120.50',
+    '+91 98000 00000',
+    'Pen - blue',
+    -5,
+    null,
+  ];
+  const [guarded] = guardFormulas([row]);
+  t.deepEqual(guarded, [
+    `'=HYPERLINK("http://x","a")`,
+    "' @SUM(A1)",
+    "'+cmd|calc",
+    ...row.slice(3),
+  ]);
+  const text = row.slice(0, 6) as string[];
+  t.deepEqual(
+    unguardFormulas(parseCSV(generateCSV(guardFormulas([text])))),
+    [text],
+    'imports back unchanged'
+  );
   t.end();
 });
