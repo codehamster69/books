@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { StockQueue } from 'models/inventory/stockQueue';
 import { ValuationMethod } from 'models/inventory/types';
 import { ModelNameEnum } from 'models/types';
+import type { Money } from 'pesa';
 import { safeParseFloat, safeParseInt } from 'utils/index';
 import type {
   ComputedStockLedgerEntry,
@@ -113,6 +114,47 @@ export async function getShipmentCOGSAmountFromSLEs(
   }
 
   return total;
+}
+
+/**
+ * What `quantity` of an item now lying at a location cost, per unit (first
+ * in, first out). Undefined when there is no stock to take it from.
+ */
+export async function getStockCost(
+  fyo: Fyo,
+  {
+    item,
+    location,
+    batch,
+    quantity,
+    date,
+  }: {
+    item: string;
+    location: string;
+    batch?: string | null;
+    quantity: number;
+    date?: Date;
+  }
+): Promise<Money | undefined> {
+  const queue = new StockQueue();
+  const sles = await getRawStockLedgerEntries(fyo, {
+    item,
+    location,
+    date: ['<=', (date ?? new Date()).toISOString()],
+  });
+  for (const sle of sles) {
+    if ((sle.batch ?? '') !== (batch ?? '')) {
+      continue;
+    }
+    if (sle.quantity > 0) {
+      queue.inward(fyo.pesa(sle.rate).float, sle.quantity);
+    } else {
+      queue.outward(-sle.quantity);
+    }
+  }
+  const rate =
+    quantity > 0 && queue.quantity >= quantity ? queue.outward(quantity) : null;
+  return rate === null ? undefined : fyo.pesa(rate);
 }
 
 export const getReturnCostKey = (item?: string, batch?: string | null) =>

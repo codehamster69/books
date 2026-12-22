@@ -129,7 +129,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { routeTo } from 'src/utils/ui';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import { localDay } from 'utils/localDay';
 
 const inputClass =
@@ -206,5 +206,5 @@ async function open(schemaName: ModelNameEnum | string, name: string) {
   await routeTo(`/edit/${schemaName}/${name}`);
 }
 
-onMounted(loadCurrencies);
+onActivated(loadCurrencies);
 </script>

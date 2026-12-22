@@ -36,7 +36,7 @@ export class ITC04 extends Report {
         ? DateTime.local(today.year, 3, 31)
         : DateTime.local(today.year - 1, 9, 30);
     this.toDate ??= end.toISODate();
-    this.fromDate ??= end.minus({ months: 6 }).plus({ days: 1 }).toISODate();
+    this.fromDate ??= end.plus({ days: 1 }).minus({ months: 6 }).toISODate();
   }
 
   getFilters(): Field[] {

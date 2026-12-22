@@ -309,7 +309,7 @@ import Button from 'src/components/Button.vue';
 import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { getSavePath, routeTo } from 'src/utils/ui';
-import { computed, onMounted, watch } from 'vue';
+import { computed, onActivated, watch } from 'vue';
 import { getBookPurchaseDocuments } from '../../regional/in/gstr2b/bookDocuments';
 import {
   buildIms,
@@ -381,7 +381,7 @@ watch([statusFilter, sectionFilter, actionFilter, search], () => {
   limit.value = 100;
 });
 
-onMounted(async () => {
+onActivated(async () => {
   if (company.value !== (fyo.db.dbPath ?? '')) {
     clear();
   }

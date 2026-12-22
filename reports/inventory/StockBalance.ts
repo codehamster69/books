@@ -163,7 +163,7 @@ export class StockBalance extends StockLedger {
       {
         fieldname: 'balanceValue',
         label: 'Balance Value',
-        fieldtype: 'Float',
+        fieldtype: 'Currency',
       },
       {
         fieldname: 'openingQuantity',

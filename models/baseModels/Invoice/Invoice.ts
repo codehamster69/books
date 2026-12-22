@@ -35,7 +35,10 @@ import {
 } from 'models/helpers';
 import { StockTransfer } from 'models/inventory/StockTransfer';
 import { validateBatch } from 'models/inventory/helpers';
-import { validateAgainstOrder } from '../Order/fulfilment';
+import {
+  updateUndeliveredOnBills,
+  validateAgainstOrder,
+} from '../Order/fulfilment';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { getDueDate } from 'utils/credit';
@@ -157,6 +160,11 @@ export abstract class Invoice extends Transactional {
     }
 
     return this.fyo.singles.SystemSettings!.currency !== this.currency;
+  }
+
+  /** Rounding is to the rupee. A bill in dollars keeps its cents. */
+  get isRounded() {
+    return !!this.roundTotal && !this.isMultiCurrency;
   }
 
   get companyCurrency() {
@@ -443,6 +451,10 @@ export abstract class Invoice extends Transactional {
       if (!this.outstandingAmount?.eq(outstandingAmount)) {
         await this.updateVoucherState({ outstandingAmount });
       }
+      if (this.order) {
+        // The goods may have gone out against the order already
+        await updateUndeliveredOnBills(this.fyo, this.schemaName, this.order);
+      }
     }
 
     await this.postWithholding();
@@ -483,7 +495,14 @@ export abstract class Invoice extends Transactional {
 
   async afterCancel() {
     await super.afterCancel();
+    if (this.isQuote) {
+      return;
+    }
+
     await this._cancelPayments();
+    if (this.order && !this.isReturn) {
+      await updateUndeliveredOnBills(this.fyo, this.schemaName, this.order);
+    }
     await this._applyReturnSettlement(-1);
     await this._updatePartyOutStanding();
     await this._updateIsItemsReturned();
@@ -693,7 +712,7 @@ export abstract class Invoice extends Transactional {
 
   async getGrandTotal() {
     const total = await this.getUnroundedGrandTotal();
-    if (!this.roundTotal) {
+    if (!this.isRounded) {
       return total;
     }
 
@@ -1411,7 +1430,7 @@ export abstract class Invoice extends Transactional {
     },
     roundOff: {
       formula: async () =>
-        this.roundTotal
+        this.isRounded
           ? (this.grandTotal as Money).sub(
               // As printed: the total before rounding, to the paisa.
               this.fyo.pesa((await this.getUnroundedGrandTotal()).round(2))
@@ -1565,8 +1584,9 @@ export abstract class Invoice extends Transactional {
     baseGrandTotal: () =>
       this.exchangeRate === 1 || this.baseGrandTotal!.isZero(),
     roundTotal: () =>
-      !this.roundTotal &&
-      !this.fyo.singles.AccountingSettings?.roundInvoiceTotal,
+      this.isMultiCurrency ||
+      (!this.roundTotal &&
+        !this.fyo.singles.AccountingSettings?.roundInvoiceTotal),
     roundOff: () => !this.roundOff || this.roundOff.isZero(),
     terms: () => !(this.terms || !(this.isSubmitted || this.isCancelled)),
     attachment: () =>

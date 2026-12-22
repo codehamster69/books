@@ -232,7 +232,28 @@ export class FixedAsset extends Doc {
       formula: () => this.putToUseDate || this.purchaseDate,
       dependsOn: ['purchaseDate'],
     },
+    depreciationAccount: {
+      formula: () =>
+        this.depreciationAccount || this.getOnlyAccount('Depreciation'),
+      dependsOn: ['assetAccount'],
+    },
+    accumulatedDepreciationAccount: {
+      formula: () =>
+        this.accumulatedDepreciationAccount ||
+        this.getOnlyAccount('Accumulated Depreciation'),
+      dependsOn: ['assetAccount'],
+    },
   };
+
+  /** The account of a type, when the books have just one of them. */
+  async getOnlyAccount(accountType: string) {
+    const accounts = await this.fyo.db.getAllRaw(ModelNameEnum.Account, {
+      fields: ['name'],
+      filters: { accountType, isGroup: false },
+      limit: 2,
+    });
+    return accounts.length === 1 ? (accounts[0].name as string) : undefined;
+  }
 
   required: RequiredMap = {
     usefulLifeYears: () => this.method === 'Straight Line',

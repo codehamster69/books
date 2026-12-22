@@ -35,7 +35,10 @@ import {
   getStockRows,
 } from 'reports/inventory/helpers';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
-import { validateAgainstOrder } from 'models/baseModels/Order/fulfilment';
+import {
+  updateUndeliveredOnBills,
+  validateAgainstOrder,
+} from 'models/baseModels/Order/fulfilment';
 import type { VoucherItemState } from 'utils/db/types';
 
 export abstract class StockTransfer extends Transfer {
@@ -351,13 +354,16 @@ export abstract class StockTransfer extends Transfer {
       return;
     }
 
-    if (!this.backReference) {
-      return;
-    }
-
     const schemaName = this.isSales
       ? ModelNameEnum.SalesInvoice
       : ModelNameEnum.PurchaseInvoice;
+
+    if (!this.backReference) {
+      if (this.order && !this.returnAgainst) {
+        await updateUndeliveredOnBills(this.fyo, schemaName, this.order);
+      }
+      return;
+    }
 
     const invoice = (await this.fyo.doc.getDoc(
       schemaName,

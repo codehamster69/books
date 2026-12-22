@@ -12,6 +12,7 @@ import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { getDocStatusListColumn, getLedgerLinkAction } from 'models/helpers';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { getStockCost } from 'reports/inventory/helpers';
 import { Doc } from 'fyo/model/doc';
 import { DocValueMap } from 'fyo/core/types';
 import { SerialNumber } from './SerialNumber';
@@ -50,6 +51,12 @@ export class StockMovement extends Transfer {
   fromLocation?: string;
   toLocation?: string;
 
+  getManufactureLocation() {
+    return this.movementType === MovementTypeEnum.Manufacture
+      ? this.fyo.singles.InventorySettings?.defaultLocation
+      : undefined;
+  }
+
   /**
    * Rows for a Manufacture from its bill of materials: raw materials scaled
    * to the quantity made, taken from `fromLocation`, and the finished item
@@ -66,12 +73,20 @@ export class StockMovement extends Transfer {
     let cost = this.fyo.pesa(0);
     for (const material of (bom.items ?? []) as Doc[]) {
       const item = String(material.item);
-      const value = await this.fyo.getValue(ModelNameEnum.Item, item, 'rate');
+      const needed = Math.round(Number(material.quantity) * factor * 1e6) / 1e6;
+      const value =
+        (this.fromLocation &&
+          (await getStockCost(this.fyo, {
+            item,
+            location: this.fromLocation,
+            quantity: needed,
+            date: this.date,
+          }))) ||
+        (await this.fyo.getValue(ModelNameEnum.Item, item, 'rate'));
       const rate =
         value instanceof Object
           ? (value as Money)
           : this.fyo.pesa((value as number | undefined) ?? 0);
-      const needed = Math.round(Number(material.quantity) * factor * 1e6) / 1e6;
       cost = cost.add(rate.mul(needed));
       rows.push({
         item,
@@ -90,6 +105,14 @@ export class StockMovement extends Transfer {
   }
 
   formulas: FormulaMap = {
+    fromLocation: {
+      formula: () => this.fromLocation || this.getManufactureLocation(),
+      dependsOn: ['movementType'],
+    },
+    toLocation: {
+      formula: () => this.toLocation || this.getManufactureLocation(),
+      dependsOn: ['movementType'],
+    },
     items: {
       formula: async () => {
         if (
@@ -184,11 +207,17 @@ export class StockMovement extends Transfer {
     const hasTo = this.items?.findIndex((f) => f.toLocation) !== -1;
 
     if (!hasFrom) {
-      throw new ValidationError(this.fyo.t`Item with From location not found`);
+      throw new ValidationError(
+        this.fyo
+          .t`Choose where the raw materials are taken from (From) on at least one item.`
+      );
     }
 
     if (!hasTo) {
-      throw new ValidationError(this.fyo.t`Item with To location not found`);
+      throw new ValidationError(
+        this.fyo
+          .t`Choose where the finished goods are kept (To) on at least one item.`
+      );
     }
   }
 

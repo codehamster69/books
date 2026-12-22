@@ -408,7 +408,7 @@ export abstract class AccountReport extends LedgerReport {
     if (this.basedOn === 'Until Date') {
       toDate = DateTime.fromISO(this.toDate!).plus({ days: 1 }).toISODate();
       const months = monthsMap[this.periodicity] * Math.max(this.count ?? 1, 1);
-      fromDate = DateTime.fromISO(this.toDate!).minus({ months }).toISODate();
+      fromDate = DateTime.fromISO(toDate).minus({ months }).toISODate();
     } else {
       const fy = await getFiscalEndpoints(
         this.toYear!,
@@ -568,7 +568,7 @@ export async function getCurrentFiscalYears(fyo: Fyo, today = DateTime.now()) {
     fyo
   );
   const fromYear = today.toISODate() >= fromDate ? today.year : today.year - 1;
-  return { fromYear, toYear: toDate < fromDate ? fromYear + 1 : fromYear };
+  return { fromYear, toYear: toDate <= fromDate ? fromYear + 1 : fromYear };
 }
 
 export async function getFiscalEndpoints(

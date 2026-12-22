@@ -329,7 +329,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { getSavePath } from 'src/utils/ui';
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onActivated, ref, shallowRef } from 'vue';
 import type { EDocument } from '../../regional/in/edocs/eDocuments';
 import {
   getEDocuments,
@@ -487,7 +487,7 @@ const cancelTarget = ref('');
 const cancelReason = ref('2');
 const cancelRemark = ref('');
 
-onMounted(async () => {
+onActivated(async () => {
   if (!fyo.isElectron || !companyGstin) return;
   const settings = await ipc.getIrpSettings(companyGstin);
   apiReady.value = !!settings?.username && settings.hasPassword;

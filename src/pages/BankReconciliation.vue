@@ -93,13 +93,13 @@
                 <dt class="text-gray-600 dark:text-gray-400">
                   {{ t`Opening balance` }}
                 </dt>
-                <dd>{{ parsed.openingBalance }}</dd>
+                <dd>{{ fyo.format(parsed.openingBalance, 'Currency') }}</dd>
               </div>
               <div v-if="parsed.closingBalance !== undefined">
                 <dt class="text-gray-600 dark:text-gray-400">
                   {{ t`Closing balance` }}
                 </dt>
-                <dd>{{ parsed.closingBalance }}</dd>
+                <dd>{{ fyo.format(parsed.closingBalance, 'Currency') }}</dd>
               </div>
             </dl>
             <div v-if="parsed.warnings.length">
@@ -228,7 +228,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { openQuickEdit, routeTo, selectBinaryFile } from 'src/utils/ui';
-import { onMounted, ref, shallowRef } from 'vue';
+import { onActivated, ref, shallowRef } from 'vue';
 import type { BankBookEntry } from '../../reports/BankReconciliation/types';
 import { parseStatement } from '../../importers/bank/parseStatement';
 import type { SavedLine } from '../../importers/bank/downloads';
@@ -273,12 +273,16 @@ type DownloadView = {
 };
 const downloads = ref<DownloadView[]>([]);
 
-onMounted(async () => {
+onActivated(async () => {
   const raw = await fyo.db.getAllRaw('Account', {
     fields: ['name'],
     filters: { accountType: 'Bank', isGroup: false },
   });
   accounts.value = raw.map((r) => String(r.name));
+  if (doc.value) {
+    // Payments may have been entered since the page was last open.
+    await show(doc.value);
+  }
 });
 
 function key(e: { referenceType: string; referenceName: string }) {

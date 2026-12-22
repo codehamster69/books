@@ -12,6 +12,7 @@ import {
 import { ValidationError } from 'fyo/utils/errors';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { getStockCost } from 'reports/inventory/helpers';
 import { safeParseFloat } from 'utils/index';
 import { generateSerialNumbersForItem, getSuggestedBatchName } from './helpers';
 import { StockMovement } from './StockMovement';
@@ -150,9 +151,23 @@ export class StockMovementItem extends TransferItem {
           return this.rate;
         }
 
-        return await this.fyo.getValue(ModelNameEnum.Item, this.item, 'rate');
+        // Goods leave at what they cost. At the selling price, moving them
+        // to another location would show a profit nobody made.
+        const cost =
+          this.fromLocation &&
+          (await getStockCost(this.fyo, {
+            item: this.item,
+            location: this.fromLocation,
+            batch: this.batch,
+            quantity: this.quantity ?? 0,
+            date: this.parentdoc?.date,
+          }));
+        return (
+          cost ||
+          (await this.fyo.getValue(ModelNameEnum.Item, this.item, 'rate'))
+        );
       },
-      dependsOn: ['item'],
+      dependsOn: ['item', 'fromLocation', 'quantity', 'batch'],
     },
     amount: {
       formula: () => this.rate!.mul(this.quantity!),

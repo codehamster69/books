@@ -895,7 +895,8 @@ function showSubmitToast(doc: Doc) {
 
 function getSubmitSuccessToastAction(doc: Doc) {
   const isStockTransfer = doc instanceof Transfer;
-  const isTransactional = doc instanceof Transactional;
+  // Quotes and orders post nothing
+  const isTransactional = doc instanceof Transactional && !doc.isQuote;
 
   if (isStockTransfer) {
     return {

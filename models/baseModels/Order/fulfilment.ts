@@ -1,6 +1,7 @@
 import type { Fyo } from 'fyo';
 import { ValidationError } from 'fyo/utils/errors';
 import { DateTime } from 'luxon';
+import type { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 
 /** How far one order line has got. Quantities are in the item's base unit. */
@@ -214,6 +215,67 @@ export async function validateAgainstOrder(doc: LinkedDoc) {
               .t`${line.item}: only ${left} of ${line.ordered} on order ${doc.order} is left to bill`
           : doc.fyo
               .t`${line.item}: only ${left} of ${line.ordered} on order ${doc.order} is left to deliver`
+      );
+    }
+  }
+}
+
+/**
+ * Goods can be sent against the order itself, before or after it is billed,
+ * so the order's bills have to show what is still to be sent. Brings "stock
+ * not transferred" on the bills in line with what was billed but not yet
+ * delivered on each order line: goods go to the oldest bill first, and come
+ * back from the newest.
+ */
+export async function updateUndeliveredOnBills(
+  fyo: Fyo,
+  billSchema: string,
+  orderName: string
+) {
+  const orderSchema = orderSchemaFor[billSchema];
+  const order = await fyo.doc.getDoc(orderSchema, orderName);
+  const lines = await getOrderFulfilment(fyo, order as unknown as OrderLike);
+  const names = (await fyo.db.getAllRaw(billSchema, {
+    fields: ['name', 'returnAgainst'],
+    filters: { order: orderName, submitted: true, cancelled: false },
+    orderBy: ['date', 'created'],
+    order: 'asc',
+  })) as { name: string; returnAgainst: string | null }[];
+  const bills: Invoice[] = [];
+  for (const { name, returnAgainst } of names) {
+    if (!returnAgainst) {
+      bills.push((await fyo.doc.getDoc(billSchema, name)) as Invoice);
+    }
+  }
+
+  const rows = bills.flatMap((bill) =>
+    (bill.items ?? []).map((row) => ({
+      bill,
+      row,
+      was: row.stockNotTransferred ?? 0,
+      left: row.stockNotTransferred ?? 0,
+    }))
+  );
+  for (const line of lines.filter((l) => l.trackItem)) {
+    const own = rows.filter(({ row }) => row.orderItem === line.orderItem);
+    const left = own.reduce((sum, r) => sum + r.left, 0);
+    let change = round(Math.max(line.billed - line.delivered, 0) - left);
+    for (const entry of change < 0 ? own : [...own].reverse()) {
+      const next = Math.min(
+        Math.max(entry.left + change, 0),
+        entry.row.quantity ?? 0
+      );
+      change = round(change - (next - entry.left));
+      entry.left = round(next);
+    }
+  }
+
+  for (const bill of bills) {
+    const own = rows.filter((r) => r.bill === bill);
+    if (own.some((r) => r.left !== r.was)) {
+      await bill.updateVoucherState(
+        { stockNotTransferred: own.reduce((sum, r) => sum + r.left, 0) },
+        own.map((r) => ({ name: r.row.name!, stockNotTransferred: r.left }))
       );
     }
   }
