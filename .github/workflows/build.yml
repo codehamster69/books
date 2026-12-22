@@ -1,14 +1,28 @@
 name: Build
 
+# Checks that the installers build. They are thrown away, so LEDRA_FAST_BUILD
+# skips compressing them; release.yml builds the real ones.
+
 on:
-  pull_request:
-    paths-ignore:
+  push:
+    branches: [master]
+    paths-ignore: &ignored
       - '**.md'
+      - 'docs/**'
+      - 'website/**'
+      - 'licence-server/**'
+  pull_request:
+    paths-ignore: *ignored
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  LEDRA_FAST_BUILD: 1
+  CSC_IDENTITY_AUTO_DISCOVERY: false
+  APPLE_NOTARIZE: 0
 
 jobs:
   setup_and_build:
@@ -17,37 +31,31 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            platform: linux
-            arch: x64
             # Config also lists arm64 and rpm for releases; CI checks one arch.
-            targets: deb AppImage
-          # Intel: GitHub often has no Apple-silicon runner free and cancels
-          # the job. The release workflow builds both.
-          - os: macos-15-intel
-            platform: mac
-            arch: x64
+            args: --linux deb AppImage --x64
           - os: windows-latest
-            platform: win
-            arch: x64
+            args: --win --x64
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout Books
         uses: actions/checkout@v4
 
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: yarn
-
-      - name: Set Yarn Classic
-        run: corepack enable
-
-      - name: Install Dependencies
-        run: yarn --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Run build
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-          APPLE_NOTARIZE: 0
-        run: yarn build --${{ matrix.platform }} ${{ matrix.targets }} --${{ matrix.arch }} --publish never
+        run: yarn build ${{ matrix.args }} --publish never
+
+  # Pull requests skip this: GitHub can take over 40 minutes to find a free Mac.
+  # It runs once they are merged, and in every release.
+  build_mac:
+    if: github.event_name != 'pull_request'
+    # Intel: Apple-silicon runners are the hardest to get.
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout Books
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup
+
+      - name: Run build
+        run: yarn build --mac --x64 --publish never

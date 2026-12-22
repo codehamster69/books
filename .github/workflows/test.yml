@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
-    branches: [$default-branch]
+    branches: [master]
     paths-ignore:
       - '**.md'
   pull_request:
@@ -21,17 +21,7 @@ jobs:
       - name: Checkout Books
         uses: actions/checkout@v4
 
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: yarn
-
-      - name: Set Yarn Classic
-        run: corepack enable
-
-      - name: Install Dependencies
-        run: yarn --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Run Tests
         run: yarn test
@@ -42,17 +32,7 @@ jobs:
       - name: Checkout Books
         uses: actions/checkout@v4
 
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: yarn
-
-      - name: Set Yarn Classic
-        run: corepack enable
-
-      - name: Install Dependencies
-        run: yarn --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       - name: Build Source Files
         run: yarn build --nosign --nopackage

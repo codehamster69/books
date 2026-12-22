@@ -1,0 +1,30 @@
+name: Set up Node and dependencies
+description: Installs Node and node_modules, from cache when yarn.lock is unchanged
+
+runs:
+  using: composite
+  steps:
+    - name: Setup node
+      uses: actions/setup-node@v4
+      with:
+        node-version-file: '.nvmrc'
+
+    - name: Set Yarn Classic
+      shell: bash
+      run: corepack enable
+
+    # Pull requests can read caches saved on master, so master runs keep this warm.
+    - name: Restore node_modules
+      id: modules
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}
+
+    - name: Install Dependencies
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        yarn --frozen-lockfile
+        # Electron otherwise downloads itself on first launch, outside the cache.
+        node node_modules/electron/install.js
