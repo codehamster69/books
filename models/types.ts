@@ -31,6 +31,7 @@ export enum ModelNameEnum {
   SalesPerson = 'SalesPerson',
   FixedAsset = 'FixedAsset',
   TaxBlockOpening = 'TaxBlockOpening',
+  Gstr9cStatement = 'Gstr9cStatement',
   Budget = 'Budget',
   BudgetAccount = 'BudgetAccount',
   JournalEntryAccount = 'JournalEntryAccount',

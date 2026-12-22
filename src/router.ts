@@ -120,6 +120,11 @@ const routes: RouteRecordRaw[] = [
     component: Gstr2bReconciliation,
   },
   {
+    path: '/gstr-9c',
+    name: 'GSTR-9C',
+    component: () => import('src/pages/Gstr9c.vue'),
+  },
+  {
     path: '/import-from-tally',
     name: 'Import from Tally',
     component: ImportFromTally,

@@ -116,6 +116,12 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GSTR9',
         },
         {
+          label: t`GSTR-9C Reconciliation`,
+          name: 'gstr9c',
+          route: '/gstr-9c',
+          hidden: () => !!fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
           label: t`CMP-08`,
           name: 'cmp08',
           route: '/report/CMP08',

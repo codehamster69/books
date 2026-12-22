@@ -3,6 +3,7 @@ import AccountingSettings from './AccountingSettings.json';
 import Address from './Address.json';
 import EInvoiceRecord from './EInvoiceRecord.json';
 import FixedAsset from './FixedAsset.json';
+import Gstr9cStatement from './Gstr9cStatement.json';
 import Item from './Item.json';
 import Party from './Party.json';
 import PurchaseInvoice from './PurchaseInvoice.json';
@@ -19,6 +20,7 @@ export default [
   Address,
   EInvoiceRecord,
   FixedAsset,
+  Gstr9cStatement,
   Item,
   Party,
   PurchaseInvoice,
