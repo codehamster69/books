@@ -31,7 +31,7 @@ test('Field Counts', function (t) {
   t.equal(appSchemaMap.JournalEntryAccount.fields?.length, 4);
   t.equal(appSchemaMap.Party.fields?.length, 9);
   t.equal(appSchemaMap.Customer.fields?.length, undefined);
-  t.equal(regionalSchemaMap.Party.fields?.length, 6);
+  t.equal(regionalSchemaMap.Party.fields?.length, 7);
   t.end();
 });
 

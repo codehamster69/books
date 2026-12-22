@@ -210,6 +210,11 @@ function getInventorySidebar(): SidebarRoot[] {
           route: '/report/ReorderStatus',
         },
         {
+          label: t`Barcode Labels`,
+          name: 'barcode-labels',
+          route: '/barcode-labels',
+        },
+        {
           label: t`Batch Expiry`,
           name: 'batch-expiry',
           route: '/report/BatchExpiry',
