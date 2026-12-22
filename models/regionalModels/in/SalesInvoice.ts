@@ -1,4 +1,5 @@
 import { t } from 'fyo';
+import { Doc } from 'fyo/model/doc';
 import { FormulaMap, HiddenMap, ListsMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { ChangeArg } from 'fyo/model/types';
@@ -245,9 +246,17 @@ export class SalesInvoice extends BaseSalesInvoice {
   placeOfSupply?: string;
   supplyType?: SupplyType;
   underLut?: boolean;
-  shippingBillNo?: string;
-  shippingBillDate?: Date;
+  shippingBillNo?: string | null;
+  shippingBillDate?: Date | null;
   portCode?: string;
+
+  override duplicate(): Doc {
+    const doc = super.duplicate() as SalesInvoice;
+    // Every consignment has its own shipping bill.
+    doc.shippingBillNo = null;
+    doc.shippingBillDate = null;
+    return doc;
+  }
 
   /** An export or SEZ supply made without charging IGST. */
   get isWithoutTax(): boolean {

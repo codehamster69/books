@@ -150,7 +150,7 @@ function takeCost(line: Line, item: string, deliveries: Delivery[]) {
  *
  * A credit note counts in its own period and gives back the cost at the rate
  * of the original sale. The stock ledger value of a return shipment is not
- * used, as it is entered at the selling rate.
+ * used: older ones were entered at the selling rate.
  */
 export async function getItemProfit(
   fyo: Fyo,
