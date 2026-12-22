@@ -38,7 +38,7 @@ Renew from your account at [/account](/account). A renewal extends from the **en
 
 One key works on **up to 3 computers at a time**. Office users who connect to your main computer over the network (see [LAN multi-user](/docs/security/lan-multi-user/)) don't count and don't need a key.
 
-To move: install Ledra on the new computer, copy your company file across (or restore a backup), and paste the same key in **Settings > Licence**. If the key is already on 3 computers, first remove one you no longer use in your account (up to 3 removals a month). Each computer also has its own 30-day trial.
+To move: install Ledra on the new computer, copy your company file across (or use [Restore from Backup](/docs/security/backups/)), and paste the same key in **Settings > Licence**. If the key is already on 3 computers, first remove one you no longer use in your account (up to 3 removals a month). Each computer also has its own 30-day trial.
 
 ## Staying online, now and then
 

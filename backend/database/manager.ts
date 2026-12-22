@@ -15,7 +15,7 @@ import {
 import patches from '../patches';
 import { canAppendAuditLog, clearAuditUsers, setAuditUser } from './auditLog';
 import { ChangeFeed } from './changeFeed';
-import { CompanyBackups } from './backups';
+import { CompanyBackups, snapshotDatabase } from './backups';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
 import { currentClient } from './requestContext';
@@ -56,7 +56,10 @@ export class DatabaseManager extends DatabaseDemuxBase {
    */
   licenceWriteDenial?: () => string | null;
   canBackUpAutomatically?: (dbPath: string) => Promise<boolean>;
+  /** Told when a company file is closed, to copy it off this computer. */
+  onCompanyClosed?: (dbPath: string) => void;
   #backupTimer?: NodeJS.Timeout;
+  #backupRetryAt = 0;
   #companyOperation: Promise<unknown> = Promise.resolve();
   #pendingCompanyOperations = 0;
 
@@ -118,6 +121,11 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   backUpNow() {
     return this.#withCompany(() => this.#backups.create());
+  }
+
+  /** Makes a checked copy of a company, whether or not it is open. */
+  snapshot(dbPath: string, target: string) {
+    return this.#withCompany(() => snapshotDatabase(dbPath, target));
   }
 
   openBackupFolder() {
@@ -182,8 +190,16 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   async #backUpDaily() {
     const dbPath = this.db?.dbPath;
-    if (dbPath && (await this.#allowsAutomaticBackup(dbPath))) {
-      await this.#backups.dailyIfDue().catch(emitMainProcessError);
+    if (
+      dbPath &&
+      Date.now() >= this.#backupRetryAt &&
+      (await this.#allowsAutomaticBackup(dbPath))
+    ) {
+      await this.#backups.dailyIfDue().catch((error) => {
+        // The timer runs every minute; don't repeat the message that often.
+        this.#backupRetryAt = Date.now() + 60 * 60_000;
+        emitMainProcessError(error);
+      });
     }
   }
 
@@ -204,6 +220,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
     clearAuditUsers();
     this.changes.reset();
     this.#hasUsers = false;
+    this.#backupRetryAt = 0;
     if (this.#backupTimer) {
       clearInterval(this.#backupTimer);
       this.#backupTimer = undefined;
@@ -219,6 +236,9 @@ export class DatabaseManager extends DatabaseDemuxBase {
       await new CompanyBackups(db.dbPath)
         .create('close')
         .catch(emitMainProcessError);
+    }
+    if (backUp && db.dbPath !== ':memory:') {
+      this.onCompanyClosed?.(db.dbPath);
     }
   }
 
@@ -437,6 +457,13 @@ export class DatabaseManager extends DatabaseDemuxBase {
   #assertSignedIn(method: string) {
     if (this.#hasUsers && !this.#session && method !== 'close') {
       throw new ForbiddenError('Sign in to open this company.');
+    }
+  }
+
+  /** Backup settings and restoring are for Admins once there are users. */
+  assertMayManageBackups() {
+    if (this.#hasUsers && this.#session?.role !== 'Admin') {
+      throw new ForbiddenError('Only an Admin can manage backups.');
     }
   }
 
