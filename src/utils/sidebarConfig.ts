@@ -337,6 +337,11 @@ function getReportSidebar() {
         hidden: () => !hasScheduleThree(),
       },
       {
+        label: t`Group Accounts`,
+        name: 'group-accounts',
+        route: '/group-accounts',
+      },
+      {
         label: t`Trial Balance`,
         name: 'trial-balance',
         route: '/report/TrialBalance',

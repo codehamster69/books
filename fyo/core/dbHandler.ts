@@ -24,6 +24,7 @@ import {
   DatabaseDemuxBase,
   GetAllOptions,
   IncomeExpense,
+  GroupFigureRow,
   LedgerRangeTotal,
   LedgerTotalsRange,
   QueryFilter,
@@ -518,6 +519,13 @@ export class DatabaseHandler extends DatabaseBase {
       ranges,
       scale
     )) as LedgerRangeTotal[];
+  }
+
+  async getGroupFigures(scale?: number): Promise<GroupFigureRow[]> {
+    return (await this.#demux.callBespoke(
+      'getGroupFigures',
+      scale
+    )) as GroupFigureRow[];
   }
 
   async getStockQuantity(

@@ -131,6 +131,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('src/pages/Gstr9c.vue'),
   },
   {
+    path: '/group-accounts',
+    name: 'Group Accounts',
+    component: () => import('src/pages/GroupAccounts.vue'),
+  },
+  {
     path: '/import-from-tally',
     name: 'Import from Tally',
     component: ImportFromTally,
@@ -237,7 +242,8 @@ router.beforeEach((to) => {
   if (
     (path.startsWith('/settings') && !can('settings')) ||
     (path.startsWith('/import-wizard') && !can('import')) ||
-    (path.startsWith('/report/') && !can('reports'))
+    ((path.startsWith('/report/') || path === '/group-accounts') &&
+      !can('reports'))
   ) {
     return '/';
   }

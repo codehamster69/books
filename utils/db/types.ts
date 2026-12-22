@@ -122,4 +122,14 @@ export type LedgerRangeTotal = {
   creditWhole: number;
   creditFrac: number;
 };
+/** One account's totals for a month; `dealingWith` is '' or a party name. */
+export type GroupFigureRow = {
+  account: string;
+  month: string;
+  dealingWith: string;
+  debitWhole: number;
+  debitFrac: number;
+  creditWhole: number;
+  creditFrac: number;
+};
 export type LedgerTotalsRange = { fromDate: string; toDate: string };
