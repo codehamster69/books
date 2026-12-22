@@ -25,7 +25,7 @@
     },
     {
       "fieldname": "paidLeave",
-      "label": "Paid Leave Days",
+      "label": "Paid Leave",
       "fieldtype": "Float",
       "section": "Default"
     },
@@ -51,7 +51,7 @@
     },
     {
       "fieldname": "deductions",
-      "label": "Total Deductions",
+      "label": "Taken from Pay",
       "fieldtype": "Currency",
       "readOnly": true,
       "section": "Pay"
@@ -194,8 +194,6 @@
     "employee",
     "absentDays",
     "daysWorked",
-    "paidLeave",
-    "overtimeHours",
     "gross",
     "deductions",
     "net"

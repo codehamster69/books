@@ -180,7 +180,7 @@
     },
     {
       "fieldname": "totalSalary",
-      "label": "Total",
+      "label": "Salary",
       "fieldtype": "Currency",
       "readOnly": true,
       "section": "Salary",

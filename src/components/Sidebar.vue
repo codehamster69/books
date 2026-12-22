@@ -262,6 +262,7 @@ const groupIcons: Record<string, string> = {
   pos: 'shopping-cart',
   gst: 'send',
   tds: 'percent',
+  payroll: 'credit-card',
   setup: 'settings',
 };
 const RETAIL_SETTINGS_EVENTS = [

@@ -221,6 +221,19 @@ test('advances come back from salary, and TDS spreads over the year', async (t) 
   await advance.submit();
   t.equal(await balance('Employee Advances'), 5000);
 
+  const ravi = await fyo.doc.getDoc(ModelNameEnum.Employee, 'Ravi');
+  const joined = ravi.dateOfJoining as Date;
+  await ravi.set('dateOfJoining', new Date('2020-01-01T00:00:00'));
+  await ravi.sync();
+  t.ok(
+    (await newRun('2026-11')).notes.some((note) =>
+      /all the salary Ravi got since April/.test(note)
+    ),
+    'April to September are missing'
+  );
+  await ravi.set('dateOfJoining', joined);
+  await ravi.sync();
+
   const details = fyo.doc.getNewDoc(ModelNameEnum.TaxDeclaration, {
     employee: 'Ravi',
     taxYear: '2026-27',
@@ -233,6 +246,8 @@ test('advances come back from salary, and TDS spreads over the year', async (t) 
   // 18,00,000 - 75,000 = 17,25,000: 1,20,000 + 25,000 = 1,45,000 and cess
   // = 1,50,800, less 60,000, over the five months from November
   t.equal(num(row(run, 'Ravi').tds), 18160);
+  t.ok(run.notes.some((note) => /^Mohan is paid by the day/.test(note)));
+  t.notOk(run.notes.some((note) => /^Ledra does not have/.test(note)));
   t.equal(num(row(run, 'Asha').advance), 3000);
   await row(run, 'Mohan').set('daysWorked', 20);
   await run.append('adjustments', {

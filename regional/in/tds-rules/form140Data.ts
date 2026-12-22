@@ -10,6 +10,7 @@ import type { Money } from 'pesa';
 import type {
   Form140Address,
   Form140Challan,
+  Form140Deductor,
   Form140Problem,
   Form140Statement,
 } from './form140';
@@ -50,6 +51,38 @@ async function getAddress(fyo: Fyo, name: string): Promise<Form140Address> {
   };
 }
 
+/** The company and the person responsible, as set up in the books. */
+export async function getDeductor(fyo: Fyo): Promise<Form140Deductor> {
+  const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
+  const print = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
+  const gstin = text(settings.gstin).toUpperCase();
+  const address = await getAddress(fyo, text(print.address));
+  const email = text(print.email) || text(settings.email);
+  const phone = text(print.phone);
+  const companyPan =
+    text(settings.companyPan).toUpperCase() || getPanFromGstin(gstin);
+
+  const company = {
+    name: text(print.companyName) || text(settings.companyName),
+    pan: companyPan,
+    address,
+    email,
+    phone,
+  };
+  return {
+    ...company,
+    tan: text(settings.tan).toUpperCase(),
+    gstin,
+    deductorType: text(settings.deductorType),
+    responsible: {
+      ...company,
+      name: text(settings.responsiblePerson),
+      designation: text(settings.responsibleDesignation),
+      pan: text(settings.responsiblePan).toUpperCase(),
+    },
+  };
+}
+
 export async function loadForm140(
   fyo: Fyo,
   options: {
@@ -61,15 +94,6 @@ export async function loadForm140(
   }
 ): Promise<{ statement: Form140Statement; problems: Form140Problem[] }> {
   const problems: Form140Problem[] = [];
-  const settings = await fyo.doc.getDoc(ModelNameEnum.AccountingSettings);
-  const print = await fyo.doc.getDoc(ModelNameEnum.PrintSettings);
-  const gstin = text(settings.gstin).toUpperCase();
-  const address = await getAddress(fyo, text(print.address));
-  const email = text(print.email) || text(settings.email);
-  const phone = text(print.phone);
-  const companyPan =
-    text(settings.companyPan).toUpperCase() || getPanFromGstin(gstin);
-
   const { from, to } = getQuarterDates(options.taxYear, options.quarter);
   const bills = await fyo.db.getAllRaw(ModelNameEnum.PurchaseInvoice, {
     fields: [
@@ -157,30 +181,12 @@ export async function loadForm140(
     });
   }
 
-  const company = {
-    name: text(print.companyName) || text(settings.companyName),
-    pan: companyPan,
-    address,
-    email,
-    phone,
-  };
   const statement: Form140Statement = {
     taxYear: options.taxYear,
     quarter: options.quarter,
     created: options.created ?? new Date().toISOString().slice(0, 10),
     previousToken: text(options.previousToken),
-    deductor: {
-      ...company,
-      tan: text(settings.tan).toUpperCase(),
-      gstin,
-      deductorType: text(settings.deductorType),
-      responsible: {
-        ...company,
-        name: text(settings.responsiblePerson),
-        designation: text(settings.responsibleDesignation),
-        pan: text(settings.responsiblePan).toUpperCase(),
-      },
-    },
+    deductor: await getDeductor(fyo),
     challans: [...challans.values()].sort((a, b) =>
       a.date === b.date
         ? a.name.localeCompare(b.name)

@@ -1,0 +1,9 @@
+{
+  "source": "Protean e-TDS file format for Form No. 138 (24Q), Q1 to Q3, Regular statement, version 1.1 for tax year 2026-27 onwards (tinpan.proteantech.in). Record sizes and state, deductor type and minor head codes are the same as Form 140's.",
+  "fileType": "SL1",
+  "formNumber": "138",
+  "firstTaxYear": 2026,
+  "sectionCode": "1002",
+  "noPanCode": "C",
+  "noPanRate": 20
+}

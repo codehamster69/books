@@ -181,25 +181,24 @@ const taxed = (lines: PayLine[], treatment?: 'Basic' | 'HRA') =>
     (line) => line.amount
   );
 
-/** Months after this one, to the end of the tax year or of the job. */
-function getMonthsAhead(input: PayInput): string[] {
+/** Months of the tax year that are not posted for the employee. */
+function getOpenMonths(input: PayInput): string[] {
   const { taxYear } = getMonthDates(input.month);
   const posted = new Set(input.past.map((pay) => pay.month));
-  const months: string[] = [];
-  for (let i = 0; i < 12; i++) {
+  return Array.from({ length: 12 }, (_, i) => {
     const number = ((i + 3) % 12) + 1;
     const year = number >= 4 ? taxYear : taxYear + 1;
-    const month = `${year}-${String(number).padStart(2, '0')}`;
-    const { dateOfLeaving } = input.employee;
-    if (
-      month > input.month &&
-      !posted.has(month) &&
-      (!dateOfLeaving || dateOfLeaving > `${month}-01`)
-    ) {
-      months.push(month);
-    }
-  }
-  return months;
+    return `${year}-${String(number).padStart(2, '0')}`;
+  }).filter((month) => !posted.has(month));
+}
+
+/** Months after this one, to the end of the tax year or of the job. */
+function getMonthsAhead(input: PayInput): string[] {
+  const { dateOfLeaving } = input.employee;
+  return getOpenMonths(input).filter(
+    (month) =>
+      month > input.month && (!dateOfLeaving || dateOfLeaving > `${month}-01`)
+  );
 }
 
 function getTds(
@@ -404,4 +403,34 @@ export function calculatePay(input: PayInput) {
     esiWages: esi.wages,
     taxable,
   };
+}
+
+/**
+ * Months of the tax year the employee worked before this one that were paid
+ * outside Ledra, if leaving them out makes the tax too low.
+ */
+export function getMonthsWithoutPay(input: PayInput, tds: number): string[] {
+  const { employee, month, declaration } = input;
+  if (declaration?.earlierSalary || (declaration?.fixedTds ?? null) !== null) {
+    return [];
+  }
+  const joined = employee.dateOfJoining.slice(0, 7);
+  const months = getOpenMonths(input).filter(
+    (open) => open >= joined && open < month
+  );
+  if (!months.length) {
+    return [];
+  }
+  const { taxable } = calculatePay(input);
+  const likely = calculatePay({
+    ...input,
+    declaration: {
+      regime: 'New',
+      earlierTax: 0,
+      fixedTds: null,
+      ...declaration,
+      earlierSalary: taxable * months.length,
+    },
+  });
+  return likely.tds > tds ? months : [];
 }

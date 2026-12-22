@@ -115,11 +115,23 @@ import {
   getForm143Problems,
 } from '../../regional/in/tcs-rules/form143';
 import { loadForm143 } from '../../regional/in/tcs-rules/form143Data';
+import {
+  buildForm138,
+  getForm138FileName,
+  getForm138Problems,
+} from '../../regional/in/payroll-files/form138';
+import { loadForm138 } from '../../regional/in/payroll-files/form138Data';
 
 const props = defineProps({
-  form: { type: String as PropType<'140' | '143'>, default: '140' },
+  form: { type: String as PropType<'138' | '140' | '143'>, default: '140' },
 });
 const forms = {
+  '138': {
+    load: loadForm138,
+    getProblems: getForm138Problems,
+    build: buildForm138,
+    getFileName: getForm138FileName,
+  },
   '140': {
     load: loadForm140,
     getProblems: getForm140Problems,
@@ -174,8 +186,16 @@ const taxTotal = computed(() =>
   )
 );
 
-const labels = computed(() =>
-  props.form === '143'
+const labels = computed(() => {
+  if (props.form === '138') {
+    return {
+      title: t`Salary TDS Return (Form 138)`,
+      token: t`Token of previous Form 138 (if filed)`,
+      summary: t`${challanCount.value} challans and ${deducteeCount.value} employee entries, TDS ${taxTotal.value}.`,
+      save: t`Save Form 138 file`,
+    };
+  }
+  return props.form === '143'
     ? {
         title: t`TCS Return (Form 143)`,
         token: t`Token of previous Form 143 (if filed)`,
@@ -187,8 +207,8 @@ const labels = computed(() =>
         token: t`Token of previous Form 140 (if filed)`,
         summary: t`${challanCount.value} challans and ${deducteeCount.value} deductee entries, TDS ${taxTotal.value}.`,
         save: t`Save Form 140 file`,
-      }
-);
+      };
+});
 
 // The same page serves both forms; start fresh when switching.
 watch(

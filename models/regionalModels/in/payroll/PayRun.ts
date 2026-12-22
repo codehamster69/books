@@ -14,8 +14,15 @@ import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { Transactional } from 'models/Transactional/Transactional';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import type { Router } from 'vue-router';
 import { getEmployedDays, getMonthDates } from 'regional/in/payroll-rules';
-import { calculatePay, EmployeeInfo, PayLine } from './calculate';
+import {
+  calculatePay,
+  EmployeeInfo,
+  getMonthsWithoutPay,
+  PayInput,
+  PayLine,
+} from './calculate';
 import {
   checkMonth,
   getAdvances,
@@ -63,6 +70,12 @@ const resultFields = [
   'taxable',
 ] as const;
 
+export async function makeSalaryPayment(payRun: Doc, router: Router) {
+  const payment = payRun.fyo.doc.getNewDoc(ModelNameEnum.SalaryPayment);
+  await payment.set('payRun', payRun.name!);
+  await router.push(`/edit/${payment.schemaName}/${payment.name!}`);
+}
+
 /** The salaries of a month: worked out here, booked when submitted. */
 export class PayRun extends Transactional {
   month?: string;
@@ -74,6 +87,8 @@ export class PayRun extends Transactional {
   net?: Money;
   employerCost?: Money;
   pfCharges?: Money;
+  /** What to check before submitting, not saved */
+  notes: string[] = [];
 
   #sum(field: string): number {
     return (this.employees ?? []).reduce(
@@ -116,12 +131,14 @@ export class PayRun extends Transactional {
     const byName = new Map(employees.map((info) => [info.name, info]));
 
     this.lines = [];
+    const withoutDays: string[] = [];
+    const taxTooLow: string[] = [];
     for (const row of this.employees ?? []) {
       const employee = byName.get(String(row.employee));
       if (!employee) {
         continue;
       }
-      const result = calculatePay({
+      const input: PayInput = {
         month,
         employee,
         settings,
@@ -139,7 +156,14 @@ export class PayRun extends Transactional {
         past: past.get(employee.name) ?? [],
         advances: advances.get(employee.name) ?? [],
         declaration: declarations.get(employee.name),
-      });
+      };
+      const result = calculatePay(input);
+      if (employee.isDaily && !input.daysWorked && !input.paidLeave) {
+        withoutDays.push(employee.name);
+      }
+      if (getMonthsWithoutPay(input, result.tds).length) {
+        taxTooLow.push(employee.name);
+      }
       for (const field of resultFields) {
         row[field] =
           field === 'paidDays' ? result.paidDays : fyo.pesa(result[field]);
@@ -147,6 +171,15 @@ export class PayRun extends Transactional {
       this.#addLines(employee.name, result.lines);
     }
 
+    this.notes = [
+      ...withoutDays.map(
+        (name) => t`${name} is paid by the day. Enter the days worked.`
+      ),
+      ...taxTooLow.map(
+        (name) =>
+          t`Ledra does not have all the salary ${name} got since April, so the income tax is too low. Add it in Income Tax Details.`
+      ),
+    ];
     this.gross = fyo.pesa(this.#sum('gross'));
     this.deductions = fyo.pesa(this.#sum('deductions'));
     this.net = fyo.pesa(this.#sum('net'));
@@ -179,6 +212,12 @@ export class PayRun extends Transactional {
         amount: this.fyo.pesa(line.amount),
       });
     }
+  }
+
+  async load() {
+    await super.load();
+    // Brings back the notes, and the amounts if an employee has changed
+    await this.calculate();
   }
 
   async change({ changed }: ChangeArg) {
@@ -454,11 +493,7 @@ export class PayRun extends Transactional {
         label: t`Pay salaries`,
         type: 'primary',
         condition: (doc) => doc.isSubmitted,
-        action: async (doc, router) => {
-          const payment = fyo.doc.getNewDoc(ModelNameEnum.SalaryPayment);
-          await payment.set('payRun', doc.name!);
-          await router.push(`/edit/${payment.schemaName}/${payment.name!}`);
-        },
+        action: makeSalaryPayment,
       },
       {
         label: t`Payslips`,
