@@ -24,7 +24,7 @@ import { getPostedDepreciation } from '../FixedAsset/data';
 export class JournalEntry extends Transactional {
   accounts?: Doc[];
   recurringVoucher?: string;
-  recurringDate?: Date;
+  recurringDate?: Date | null;
   /** Set on the entry that posts a year's depreciation: the year's start */
   depreciationYear?: string;
 
@@ -47,7 +47,7 @@ export class JournalEntry extends Transactional {
     // A copy made by hand does not belong to a recurring schedule, nor is it
     // the year's depreciation posting.
     doc.recurringVoucher = undefined;
-    doc.recurringDate = undefined;
+    doc.recurringDate = null;
     doc.depreciationYear = undefined;
     return doc;
   }

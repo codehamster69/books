@@ -7,6 +7,7 @@ import type {
 import { getVoucherSchemas } from 'reports/DayBook/types';
 import { sqlExactSum } from 'utils/exactMoney';
 import type DatabaseCore from './core';
+import { sqlLocalDay } from 'utils/localDay';
 
 export async function getDayBookPage(
   db: DatabaseCore,
@@ -47,8 +48,7 @@ export async function getDayBookPage(
     let date = 'date';
     let range = 'date >= ? and date < ?';
     if (isDatetime) {
-      date =
-        "case when length(date) = 10 then date else date(date, 'localtime') end";
+      date = sqlLocalDay('date');
       range = `((date >= ? and date < ? and length(date) = 10)
              or (date >= ? and date < ? and length(date) > 10))`;
       bindings.push(fromTime, until.toUTC().toISO());

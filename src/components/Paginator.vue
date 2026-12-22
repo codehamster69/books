@@ -13,7 +13,10 @@
     <!-- Length Display -->
     <div class="justify-self-start">
       {{
-        `${(pageNo - 1) * count + 1} - ${Math.min(pageNo * count, itemCount)}`
+        `${itemCount ? (pageNo - 1) * count + 1 : 0} - ${Math.min(
+          pageNo * count,
+          itemCount
+        )}`
       }}
     </div>
 
@@ -98,7 +101,7 @@ export default defineComponent({
   },
   computed: {
     maxPages() {
-      return Math.ceil(this.itemCount / this.count);
+      return Math.max(1, Math.ceil(this.itemCount / this.count) || 1);
     },
     filteredCounts() {
       return this.allowedCounts.filter(this.filterCount);

@@ -218,8 +218,8 @@ export default defineComponent({
 
       this.isShown = flag;
     },
-    async selectHighlightedItem(): Promise<void> {
-      let item = this.dropdownItems[this.highlightedIndex];
+    async selectHighlightedItem(fallback?: DropdownItem): Promise<void> {
+      let item = this.dropdownItems[this.highlightedIndex] ?? fallback;
       if (!item) {
         if (this.dropdownItems.length === 1) {
           item = this.dropdownItems[0];

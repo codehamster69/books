@@ -121,6 +121,7 @@ import {
   getForm138Problems,
 } from '../../regional/in/payroll-files/form138';
 import { loadForm138 } from '../../regional/in/payroll-files/form138Data';
+import { localDay } from 'utils/localDay';
 
 const props = defineProps({
   form: { type: String as PropType<'138' | '140' | '143'>, default: '140' },
@@ -150,7 +151,7 @@ const handler = computed(() => forms[props.form]);
 const inputClass =
   'h-8 field-box px-3 bg-transparent dark:text-gray-100 dark:bg-gray-900';
 
-const today = new Date().toISOString().slice(0, 10);
+const today = localDay(new Date());
 const currentYear = Number(getFinancialYearStart(today).slice(0, 4));
 const years = [currentYear, currentYear - 1].filter((year) => year >= 2026);
 if (!years.length) {

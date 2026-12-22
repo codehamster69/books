@@ -89,7 +89,7 @@ export default defineComponent({
   ],
   computed: {
     ratio() {
-      return [0.1, 0.8, 0.4, 0.8, 0.8, 0.3];
+      return [0.1, 1.1, 0.5, 0.8, 0.9, 0.2];
     },
     tableFields() {
       return [
@@ -102,14 +102,14 @@ export default defineComponent({
           fieldname: 'item',
           fieldtype: 'Link',
           label: t`Item`,
-          placeholder: 'Item',
+          placeholder: this.t`Item`,
           required: true,
           schemaName: 'Item',
         },
         {
           fieldname: 'quantity',
           label: t`Quantity`,
-          placeholder: 'Quantity',
+          placeholder: this.t`Quantity`,
           fieldtype: 'Int',
           required: true,
           schemaName: '',
@@ -117,7 +117,7 @@ export default defineComponent({
         {
           fieldname: 'rate',
           label: t`Rate`,
-          placeholder: 'Rate',
+          placeholder: this.t`Rate`,
           fieldtype: 'Currency',
           required: true,
           schemaName: '',
@@ -125,7 +125,7 @@ export default defineComponent({
         {
           fieldname: 'amount',
           label: t`Amount`,
-          placeholder: 'Amount',
+          placeholder: this.t`Amount`,
           fieldtype: 'Currency',
           required: true,
           schemaName: '',

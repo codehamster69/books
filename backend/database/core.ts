@@ -35,6 +35,9 @@ import {
   SingleValue,
   UpdateSinglesConfig,
 } from './types';
+import { dayAfter, dayStart, isDateOnly } from 'utils/localDay';
+
+type FilterTuple = [string, unknown, unknown];
 
 const unauditedTables = new Set([
   'PatchRun',
@@ -411,7 +414,7 @@ export default class DatabaseCore extends DatabaseBase {
     this.#writableSchema(schemaName);
     return this.#transaction(async (db, trx) => {
       const builder = db.readTable(schemaName);
-      db.applyFiltersToBuilder(builder, filters);
+      db.applyFiltersToBuilder(builder, filters, schemaName);
       const rows = (await builder.select('name')) as { name: string }[];
       for (const { name } of rows) {
         await db.#write(trx, schemaName, 'delete', { name });
@@ -870,7 +873,7 @@ export default class DatabaseCore extends DatabaseBase {
     /* eslint-disable @typescript-eslint/no-floating-promises */
     const builder = this.readTable(schemaName).select(fields);
 
-    this.applyFiltersToBuilder(builder, filters);
+    this.applyFiltersToBuilder(builder, filters, schemaName);
 
     const { orderBy, groupBy, order } = options;
     if (Array.isArray(orderBy)) {
@@ -900,7 +903,11 @@ export default class DatabaseCore extends DatabaseBase {
     return builder;
   }
 
-  applyFiltersToBuilder(builder: Knex.QueryBuilder, filters: QueryFilter) {
+  applyFiltersToBuilder(
+    builder: Knex.QueryBuilder,
+    filters: QueryFilter,
+    schemaName: string
+  ) {
     // {"status": "Open"} => `status = "Open"`
 
     // {"status": "Open", "name": ["like", "apple%"]}
@@ -909,7 +916,9 @@ export default class DatabaseCore extends DatabaseBase {
     // {"date": [">=", "2017-09-09", "<=", "2017-11-01"]}
     // => `date >= 2017-09-09 and date <= 2017-11-01`
 
-    const filtersArray = this.#getFiltersArray(filters);
+    const filtersArray = this.#getFiltersArray(filters).flatMap((filter) =>
+      this.#expandDayFilter(filter, schemaName)
+    );
     for (let i = 0; i < filtersArray.length; i++) {
       const filter = filtersArray[i];
       const field = filter[0] as string;
@@ -918,7 +927,7 @@ export default class DatabaseCore extends DatabaseBase {
       const type = i === 0 ? 'where' : 'andWhere';
 
       if (operator === '=') {
-        builder[type](field, comparisonValue);
+        builder[type](field, comparisonValue as string);
       } else if (
         operator === 'in' &&
         (comparisonValue as (string | null)[]).includes(null)
@@ -933,8 +942,45 @@ export default class DatabaseCore extends DatabaseBase {
     }
   }
 
-  #getFiltersArray(filters: QueryFilter) {
-    const filtersArray = [];
+  /**
+   * A day (`YYYY-MM-DD`) compared with a Datetime column means that whole
+   * day on this computer's clock: "<= 31 March" includes the evening of the
+   * 31st, and "< 1 April" leaves out midnight of the 1st, though both are
+   * stored in UTC.
+   */
+  #expandDayFilter(filter: FilterTuple, schemaName: string): FilterTuple[] {
+    const [fieldname, operator, value] = filter;
+    if (
+      !isDateOnly(value) ||
+      !['=', '<', '<=', '>', '>='].includes(String(operator)) ||
+      !this.schemaMap[schemaName]?.fields.some(
+        (f) => f.fieldname === fieldname && f.fieldtype === 'Datetime'
+      )
+    ) {
+      return [filter];
+    }
+
+    const start = dayStart(value);
+    const end = dayStart(dayAfter(value));
+    switch (operator) {
+      case '<':
+        return [[fieldname, '<', start]];
+      case '<=':
+        return [[fieldname, '<', end]];
+      case '>':
+        return [[fieldname, '>=', end]];
+      case '>=':
+        return [[fieldname, '>=', start]];
+      default:
+        return [
+          [fieldname, '>=', start],
+          [fieldname, '<', end],
+        ];
+    }
+  }
+
+  #getFiltersArray(filters: QueryFilter): FilterTuple[] {
+    const filtersArray: FilterTuple[] = [];
     for (const field in filters) {
       const value = filters[field];
 

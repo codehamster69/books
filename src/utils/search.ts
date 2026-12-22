@@ -200,7 +200,7 @@ function getReportList(fyo: Fyo): SearchItem[] {
         return false;
       }
 
-      if (report.title.startsWith('GST') && !hasGstin) {
+      if (report.reportName.startsWith('gst') && !hasGstin) {
         return false;
       }
 
@@ -720,7 +720,26 @@ export class Search {
     this._intermediate.showRetail = showRetailFeatures(this.fyo);
   }
 
+  /**
+   * Whoever types "mehta" wants the party Mehta Stores before the bills made
+   * to them, so what is itself called that comes first.
+   */
   search(input?: string): SearchItems {
+    const items = this._search(input);
+    const typed = input?.trim().toLowerCase();
+    if (!typed) {
+      return items;
+    }
+
+    const isNamedSo = ({ label }: SearchItems[number]) =>
+      label.toLowerCase().startsWith(typed);
+    return [
+      ...items.filter(isNamedSo),
+      ...items.filter((item) => !isNamedSo(item)),
+    ];
+  }
+
+  _search(input?: string): SearchItems {
     const useSuggestions = this._shouldUseSuggestions(input);
     /**
      * If the suggestion list is already populated

@@ -9,7 +9,10 @@ import { safeParseInt } from 'utils/index';
 import getCommonExportActions from './commonExporter';
 
 export abstract class LedgerReport extends Report {
-  static title = t`General Ledger`;
+  static get title(): string {
+    return t`General Ledger`;
+  }
+
   static reportName = 'general-ledger';
 
   _rawData: LedgerEntry[] = [];

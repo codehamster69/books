@@ -7,6 +7,7 @@ import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
 import { getDaysToChequeDate } from 'utils/cheque';
+import { localDay } from 'utils/localDay';
 
 export type PostDatedCheque = {
   chequeDate: string;
@@ -84,7 +85,7 @@ export async function getPostDatedCheques(
       continue;
     }
 
-    const chequeDate = String(row.referenceDate).slice(0, 10);
+    const chequeDate = localDay(row.referenceDate);
     const daysToGo = getDaysToChequeDate(chequeDate, options.today);
     if (
       options.withinDays !== undefined &&
@@ -123,7 +124,10 @@ export async function getPostDatedCheques(
 }
 
 export class PostDatedCheques extends Report {
-  static title = t`Post-dated Cheques`;
+  static get title(): string {
+    return t`Post-dated Cheques`;
+  }
+
   static reportName = 'post-dated-cheques';
 
   asOfDate?: string;

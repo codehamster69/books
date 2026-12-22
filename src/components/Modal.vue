@@ -3,7 +3,7 @@
   <Teleport to="body">
     <Transition>
       <div
-        v-if="openModal"
+        v-if="openModal && isPageShown"
         class="backdrop z-20 flex justify-center items-center"
         @click="$emit('closemodal')"
       >
@@ -51,14 +51,25 @@ export default defineComponent({
     const context = `Modal-` + Math.random().toString(36).slice(2, 6);
     return { shortcuts: inject(shortcutsKey), context };
   },
+  data() {
+    // Pages are kept alive when you leave them, but the box is on body:
+    // without this it would stay open over the next page.
+    return { isPageShown: true };
+  },
+  activated() {
+    this.isPageShown = true;
+    this.setEscape(this.openModal);
+  },
+  deactivated() {
+    this.isPageShown = false;
+    this.setEscape(false);
+  },
   watch: {
     openModal: {
       immediate: true,
       handler(value: boolean) {
+        this.setEscape(value);
         if (value) {
-          this.shortcuts?.set(this.context, [formShortcuts.escape.code], () => {
-            this.$emit('closemodal');
-          });
           // Move focus into the modal so Tab and screen readers stay in it
           void this.$nextTick(() => {
             const box = this.$refs.box as HTMLElement | undefined;
@@ -70,10 +81,19 @@ export default defineComponent({
             );
             (first ?? box).focus({ preventScroll: true });
           });
-        } else {
-          this.shortcuts?.delete(this.context);
         }
       },
+    },
+  },
+  methods: {
+    setEscape(isOpen: boolean) {
+      if (!isOpen) {
+        this.shortcuts?.delete(this.context);
+        return;
+      }
+      this.shortcuts?.set(this.context, [formShortcuts.escape.code], () => {
+        this.$emit('closemodal');
+      });
     },
   },
   unmounted() {

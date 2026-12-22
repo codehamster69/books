@@ -25,6 +25,7 @@ import {
 } from './ageing';
 import { classify, Target } from './classify';
 import { LineKey, LINES, LINE_MAP, Section } from './lines';
+import { localDay } from 'utils/localDay';
 
 /** Figures for the current year and the previous one */
 export type Pair = [current: bigint, previous: bigint];
@@ -345,7 +346,7 @@ async function addTradeBalances(
 
     for (const d of DATES) {
       const before = dayAfter(asOf[d]);
-      const upTo = list.filter((e) => String(e.date) < before);
+      const upTo = list.filter((e) => localDay(e.date) < before);
       const balance = upTo.reduce(
         (sum, e) =>
           sum +
@@ -464,7 +465,7 @@ function getAgeingItems(
       scale
     );
     if (amount > 0n) {
-      items.push({ due: String(entry.date).slice(0, 10), amount });
+      items.push({ due: localDay(entry.date), amount });
     }
   }
   return items;
@@ -597,7 +598,7 @@ async function getOpeningStock(fyo: Fyo, accounts: string[], scale: number) {
     },
   })) as { date: string; debit: string; credit: string }[];
   return entries.map((e) => ({
-    date: String(e.date),
+    date: localDay(e.date),
     amount:
       unitsFromDecimal(e.debit, scale) - unitsFromDecimal(e.credit, scale),
   }));

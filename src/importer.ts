@@ -14,6 +14,7 @@ import {
   TargetField,
 } from 'schemas/types';
 import { generateCSV, parseCSV, unguardFormulas } from 'utils/csvParser';
+import { normaliseImported } from 'utils/importedValues';
 import { parseXLSX } from 'utils/xlsx';
 import { getValueMapFromList } from 'utils/index';
 
@@ -353,6 +354,12 @@ export class Importer {
       return;
     }
 
+    const width = Math.max(...parsed.map((row) => row.length));
+    parsed = parsed.map((row) => [
+      ...row,
+      ...Array<string>(width - row.length).fill(''),
+    ]);
+
     let startIndex = -1;
     let templateFieldsAssigned;
 
@@ -370,24 +377,19 @@ export class Importer {
     }
 
     if (!templateFieldsAssigned) {
-      this.clearAndResizeAssignedTemplateFields(parsed[0].length);
+      startIndex = this.assignTemplateFieldsFromLabels(parsed) + 1;
+      templateFieldsAssigned = startIndex > 0;
     }
 
-    if (startIndex === -1) {
-      startIndex = 0;
+    if (!templateFieldsAssigned) {
+      this.clearAndResizeAssignedTemplateFields(parsed[0].length);
     }
 
     this.assignValueMatrixFromParsed(parsed.slice(startIndex));
   }
 
   clearAndResizeAssignedTemplateFields(size: number) {
-    for (let i = 0; i < size; i++) {
-      if (i >= this.assignedTemplateFields.length) {
-        this.assignedTemplateFields.push(null);
-      } else {
-        this.assignedTemplateFields[i] = null;
-      }
-    }
+    this.assignedTemplateFields = Array.from({ length: size }, () => null);
   }
 
   assignValueMatrixFromParsed(parsed: string[][]) {
@@ -428,7 +430,7 @@ export class Importer {
 
   updateValueMatrixColumn(index: number) {
     for (const row of this.valueMatrix) {
-      const vmi = this.getValueMatrixItem(index, row[index].rawValue ?? null);
+      const vmi = this.getValueMatrixItem(index, row[index]?.rawValue ?? null);
 
       if (index >= row.length) {
         row.push(vmi);
@@ -460,7 +462,12 @@ export class Importer {
     }
 
     try {
-      vmi.value = Converter.toDocValue(rawValue, tf, this.fyo);
+      const plain = normaliseImported(rawValue, tf.fieldtype);
+      if (plain === null && rawValue !== null) {
+        vmi.error = true;
+        return vmi;
+      }
+      vmi.value = Converter.toDocValue(plain, tf, this.fyo);
     } catch {
       vmi.error = true;
     }
@@ -498,6 +505,16 @@ export class Importer {
       return { value, rawValue };
     }
 
+    const loose = rawValue.trim().toLowerCase();
+    const option = tf.options.find(
+      ({ label, value }) =>
+        label.trim().toLowerCase() === loose ||
+        String(value).toLowerCase() === loose
+    );
+    if (option) {
+      return { value: option.value, rawValue };
+    }
+
     return { error: true, value: null, rawValue };
   }
 
@@ -528,6 +545,58 @@ export class Importer {
     }
 
     return true;
+  }
+
+  /**
+   * Sheets that were not made from the template have plain headings, such as
+   * "Name, Role, Phone". Match those with the field labels. Returns the index
+   * of the heading row, -1 if there is none.
+   */
+  assignTemplateFieldsFromLabels(parsed: string[][]): number {
+    const keysByLabel: Map<string, string> = new Map();
+    for (const isChild of [false, true]) {
+      for (const [key, tf] of this.templateFieldsMap) {
+        const isPicked = this.templateFieldsPicked.get(key);
+        if (!isPicked || !!tf.parentSchemaChildField !== isChild) {
+          continue;
+        }
+
+        for (const label of [getColumnLabel(tf), tf.label]) {
+          const heading = normaliseHeading(label);
+          if (heading && !keysByLabel.has(heading)) {
+            keysByLabel.set(heading, key);
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < Math.min(parsed.length, 10); i++) {
+      const used: Set<string> = new Set();
+      const keys = parsed[i].map((cell) => {
+        const key = keysByLabel.get(normaliseHeading(cell));
+        if (!key || used.has(key)) {
+          return null;
+        }
+
+        used.add(key);
+        return key;
+      });
+
+      const filled = parsed[i].filter((cell) => String(cell ?? '').trim());
+      if (used.size < Math.min(2, filled.length) || !used.size) {
+        continue;
+      }
+
+      if (used.size * 2 < filled.length) {
+        continue;
+      }
+
+      this.clearAndResizeAssignedTemplateFields(keys.length);
+      keys.forEach((key, index) => (this.assignedTemplateFields[index] = key));
+      return i;
+    }
+
+    return -1;
   }
 
   addRow() {
@@ -651,6 +720,12 @@ function getTemplateFields(
   }
 
   return fields;
+}
+
+function normaliseHeading(heading: unknown): string {
+  return String(heading ?? '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}%]/gu, '');
 }
 
 export function getColumnLabel(field: TemplateField): string {

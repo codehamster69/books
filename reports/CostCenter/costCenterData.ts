@@ -1,14 +1,9 @@
 import type { Fyo } from 'fyo';
 import { getCostCenterTree } from 'models/baseModels/CostCenter/CostCenter';
 import { ModelNameEnum } from 'models/types';
+import { dayAfter, localDay } from 'utils/localDay';
 
 const round = (value: number) => Math.round(value * 100) / 100 || 0;
-
-function dayAfter(date: string) {
-  const value = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + 1);
-  return value.toISOString().slice(0, 10);
-}
 
 export interface PeriodOptions {
   /** `YYYY-MM-DD`, both days included */
@@ -63,7 +58,7 @@ export async function getCostCenterActuals(
   const end = dayAfter(options.toDate);
   const totals = new Map<string, AccountActual>();
   for (const entry of entries) {
-    if (String(entry.date).slice(0, 10) >= end) {
+    if (localDay(entry.date) >= end) {
       continue;
     }
     const rootType = rootTypes.get(entry.account)!;
@@ -200,14 +195,10 @@ export async function getBudgetVsActual(
   budgetName: string
 ): Promise<BudgetLine[]> {
   const budget = await fyo.doc.getDoc(ModelNameEnum.Budget, budgetName);
-  const day = (value: unknown) =>
-    value instanceof Date
-      ? value.toISOString().slice(0, 10)
-      : String(value ?? '').slice(0, 10);
   const costCenter = budget.costCenter as string | undefined;
   const actuals = await getCostCenterActuals(fyo, {
-    fromDate: day(budget.fromDate),
-    toDate: day(budget.toDate),
+    fromDate: localDay(budget.fromDate),
+    toDate: localDay(budget.toDate),
     costCenters: costCenter
       ? await getCostCenterTree(fyo, costCenter)
       : undefined,

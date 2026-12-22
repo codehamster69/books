@@ -26,7 +26,10 @@ type ReferenceType =
   | 'All';
 
 export class GeneralLedger extends LedgerReport {
-  static title = t`General Ledger`;
+  static get title(): string {
+    return t`General Ledger`;
+  }
+
   static reportName = 'general-ledger';
   usePagination = true;
   loading = false;
@@ -52,7 +55,7 @@ export class GeneralLedger extends LedgerReport {
 
   setDefaultFilters() {
     if (!this.toDate) {
-      this.toDate = DateTime.now().plus({ days: 1 }).toISODate();
+      this.toDate = DateTime.now().toISODate();
       this.fromDate = DateTime.now().minus({ years: 1 }).toISODate();
     }
   }

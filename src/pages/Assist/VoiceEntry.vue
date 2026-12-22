@@ -246,7 +246,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { getFormRoute, routeTo } from 'src/utils/ui';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onActivated, ref, shallowRef, watch } from 'vue';
 import { GST_SLABS } from '../../../assist/billScan/scannedBill';
 import {
   createInvoiceDraft,
@@ -315,7 +315,7 @@ const canCreate = computed(() => {
   return d.lines.length > 0 && d.lines.every((l) => (l.item ?? '').trim() && l.qty && l.rate !== null && l.rate !== undefined);
 });
 
-onMounted(loadContext);
+onActivated(loadContext);
 onBeforeUnmount(() => recorder?.cancel());
 
 async function loadContext() {

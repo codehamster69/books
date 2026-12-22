@@ -19,7 +19,10 @@ import {
 import { ComputedStockLedgerEntry, ReferenceType } from './types';
 
 export class StockLedger extends Report {
-  static title = t`Stock Ledger`;
+  static get title(): string {
+    return t`Stock Ledger`;
+  }
+
   static reportName = 'stock-ledger';
   static isInventory = true;
 
@@ -263,7 +266,7 @@ export class StockLedger extends Report {
     if (this.hasBatches) {
       batch.push({
         fieldname: 'batch',
-        label: 'Batch',
+        label: t`Batch`,
         fieldtype: 'Link',
         target: 'Batch',
       });
@@ -272,7 +275,7 @@ export class StockLedger extends Report {
     if (this.hasSerialNumbers) {
       serialNumber.push({
         fieldname: 'serialNumber',
-        label: 'Serial Number',
+        label: t`Serial Number`,
         fieldtype: 'Data',
       });
     }
@@ -286,60 +289,60 @@ export class StockLedger extends Report {
       },
       {
         fieldname: 'date',
-        label: 'Date',
+        label: t`Date`,
         fieldtype: 'Datetime',
         width: 1.25,
       },
       {
         fieldname: 'item',
-        label: 'Item',
+        label: t`Item`,
         fieldtype: 'Link',
       },
       {
         fieldname: 'location',
-        label: 'Location',
+        label: t`Location`,
         fieldtype: 'Link',
       },
       ...batch,
       ...serialNumber,
       {
         fieldname: 'quantity',
-        label: 'Quantity',
+        label: t`Quantity`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'balanceQuantity',
-        label: 'Balance Qty.',
+        label: t`Balance Qty.`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'incomingRate',
-        label: 'Incoming rate',
+        label: t`Incoming Rate`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'valuationRate',
-        label: 'Valuation Rate',
+        label: t`Valuation Rate`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'balanceValue',
-        label: 'Balance Value',
+        label: t`Balance Value`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'valueChange',
-        label: 'Value Change',
+        label: t`Value Change`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'referenceName',
-        label: 'Ref. Name',
+        label: t`Ref. Name`,
         fieldtype: 'DynamicLink',
       },
       {
         fieldname: 'referenceType',
-        label: 'Ref. Type',
+        label: t`Ref. Type`,
         fieldtype: 'Data',
       },
     ];

@@ -11,6 +11,7 @@
 import type { Fyo } from 'fyo';
 import { ValidationError } from 'fyo/utils/errors';
 import { ModelNameEnum } from 'models/types';
+import { dayAfter, localDay } from 'utils/localDay';
 
 export const DEFAULT_EXCHANGE_ACCOUNT = 'Exchange Gain/Loss';
 
@@ -33,10 +34,6 @@ export interface RevaluationLine {
 }
 
 const round = (value: number) => Math.round(value * 100) / 100 || 0;
-const day = (value: unknown) =>
-  value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : String(value ?? '').slice(0, 10);
 
 /** Foreign currencies with bills open on or before the date. */
 export async function getOpenForeignBills(fyo: Fyo, date: string) {
@@ -75,7 +72,7 @@ export async function getOpenForeignBills(fyo: Fyo, date: string) {
         !currency ||
         currency === base ||
         outstanding.isZero() ||
-        day(row.date) > date
+        localDay(row.date) > date
       ) {
         continue;
       }
@@ -186,9 +183,7 @@ export async function postRevaluation(
     }));
   };
 
-  const next = new Date(`${date}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  const nextDay = next.toISOString().slice(0, 10);
+  const nextDay = dayAfter(date);
   const bills = lines.map((line) => line.name).join(', ');
   const names: string[] = [];
   for (const [entryDate, reverse, remark] of [

@@ -2,6 +2,7 @@ import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import test from 'tape';
 import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
+import { localDay } from 'utils/localDay';
 import { getRevaluation, postRevaluation } from '../forexRevaluation';
 
 /**
@@ -100,7 +101,7 @@ test('revaluation at a period-end rate', async (t) => {
     ModelNameEnum.JournalEntry,
     reversal
   );
-  t.equal((reversalDoc.date as Date).toISOString().slice(0, 10), '2026-04-01');
+  t.equal(localDay(reversalDoc.date), '2026-04-01');
   await sale.load();
   t.equal(sale.outstandingAmount?.float, 8000, 'the bill is untouched');
 

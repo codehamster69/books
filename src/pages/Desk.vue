@@ -70,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
             :is="Component"
             :key="$route.path"
             :dark-mode="darkMode"
-            class="flex-1 page-in"
+            class="flex-1 min-w-0 page-in"
           />
         </keep-alive>
       </router-view>

@@ -193,7 +193,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { getFormRoute, routeTo } from 'src/utils/ui';
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onActivated, ref, shallowRef } from 'vue';
 import { parseBillQr, type EInvoiceQrData } from '../../../assist/billScan/einvoiceQr';
 import { extractBillFields } from '../../../assist/billScan/extractFields';
 import { nameSimilarity } from '../../../assist/common/fuzzy';
@@ -252,7 +252,7 @@ const sourceLabel = computed(() => {
   }
 });
 
-onMounted(loadMasters);
+onActivated(loadMasters);
 
 async function loadMasters() {
   const context = await loadVoiceContext(fyo, DateTime.local().toISODate()!);

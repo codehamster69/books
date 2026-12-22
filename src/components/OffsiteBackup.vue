@@ -264,7 +264,7 @@ export default defineComponent({
         return this.t`Copying…`;
       }
       return safeAt
-        ? this.t`Safe as of ${new Date(safeAt).toLocaleString()}`
+        ? this.t`Safe as of ${this.fyo.format(new Date(safeAt), 'Datetime')}`
         : this.t`The first copy is made within a minute.`;
     },
     stateClass(key: 'drive' | 'folder'): string {

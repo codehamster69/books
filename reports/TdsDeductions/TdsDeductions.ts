@@ -19,6 +19,7 @@ import getCommonExportActions from 'reports/commonExporter';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
+import { localDay } from 'utils/localDay';
 
 export interface TdsDeduction {
   bill: string;
@@ -95,7 +96,7 @@ export async function getTdsDeductions(
   const challans = await getChallanByBill(fyo);
   const deductions: TdsDeduction[] = [];
   for (const row of deducted) {
-    const date = String(row.date).slice(0, 10);
+    const date = localDay(row.date);
     const id = row.tdsSection as string;
     const section = getTdsSection(id, date);
     const pan = pans.get(row.party as string) ?? '';
@@ -119,7 +120,10 @@ export async function getTdsDeductions(
 }
 
 export class TdsDeductions extends Report {
-  static title = t`TDS Deductions`;
+  static get title(): string {
+    return t`TDS Deductions`;
+  }
+
   static reportName = 'tds-deductions';
 
   fromDate?: string;

@@ -9,6 +9,7 @@ import getCommonExportActions from 'reports/commonExporter';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
+import { localDay } from 'utils/localDay';
 
 export interface TcsCollection {
   bill: string;
@@ -84,7 +85,7 @@ export async function getTcsCollections(
   }
 
   return collected.map((row) => {
-    const date = String(row.date).slice(0, 10);
+    const date = localDay(row.date);
     const id = row.tcsSection as string;
     const section = getTcsSection(id, date);
     return {
@@ -104,7 +105,10 @@ export async function getTcsCollections(
 }
 
 export class TcsCollections extends Report {
-  static title = t`TCS Collections`;
+  static get title(): string {
+    return t`TCS Collections`;
+  }
+
   static reportName = 'tcs-collections';
 
   fromDate?: string;

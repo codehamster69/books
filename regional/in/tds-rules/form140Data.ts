@@ -21,19 +21,10 @@ import {
   getTdsSection,
   isValidPan,
 } from './index';
+import { dayAfter, localDay } from 'utils/localDay';
 
 const text = (value: unknown) =>
   value === null || value === undefined ? '' : String(value).trim();
-const day = (value: unknown) =>
-  value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : text(value).slice(0, 10);
-
-function nextDay(date: string) {
-  const value = new Date(`${date}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + 1);
-  return value.toISOString().slice(0, 10);
-}
 
 async function getAddress(fyo: Fyo, name: string): Promise<Form140Address> {
   if (!name || !(await fyo.db.exists(ModelNameEnum.Address, name))) {
@@ -115,7 +106,8 @@ export async function loadForm140(
   });
   const quarterBills = bills.filter(
     (bill) =>
-      day(bill.date) < nextDay(to) && fyo.pesa(text(bill.tdsAmount) || 0).gt(0)
+      localDay(bill.date) < dayAfter(to) &&
+      fyo.pesa(text(bill.tdsAmount) || 0).gt(0)
   );
 
   const parties = await fyo.db.getAllRaw(ModelNameEnum.Party, {
@@ -165,7 +157,7 @@ export async function loadForm140(
       challans.set(details.challan, challan);
     }
 
-    const date = day(bill.date);
+    const date = localDay(bill.date);
     const pan = panByParty.get(text(bill.party)) ?? '';
     const section = getTdsSection(text(bill.tdsSection), date);
     const kind = isValidPan(pan) ? getPayeeKind(pan) : 'other';
@@ -184,7 +176,7 @@ export async function loadForm140(
   const statement: Form140Statement = {
     taxYear: options.taxYear,
     quarter: options.quarter,
-    created: options.created ?? new Date().toISOString().slice(0, 10),
+    created: options.created ?? localDay(new Date()),
     previousToken: text(options.previousToken),
     deductor: await getDeductor(fyo),
     challans: [...challans.values()].sort((a, b) =>

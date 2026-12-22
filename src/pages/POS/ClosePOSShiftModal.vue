@@ -1,5 +1,9 @@
 <template>
-  <Modal :open-modal="openModal" class="w-3/6 p-4">
+  <Modal
+    :open-modal="openModal"
+    class="w-3/6 p-4"
+    @closemodal="$emit('toggleModal', 'ShiftClose', false)"
+  >
     <h1 class="text-xl font-semibold text-center dark:text-gray-100 pb-4">
       {{ t`Close POS Shift` }}
     </h1>
@@ -19,7 +23,7 @@
     />
 
     <h2 class="mt-6 mb-2 text-lg dark:text-gray-100 font-medium">
-      Closing Amounts
+      {{ t`Closing Amounts` }}
     </h2>
     <Table
       v-if="isValuesSeeded"
@@ -72,7 +76,7 @@ import { POSOpeningShift } from 'models/inventory/Point of Sale/POSOpeningShift'
 import { computed } from 'vue';
 import { defineComponent } from 'vue';
 import { fyo } from 'src/initFyo';
-import { showToast } from 'src/utils/interactive';
+import { showDialog, showToast } from 'src/utils/interactive';
 import { t } from 'fyo';
 import {
   validateClosingAmounts,
@@ -80,7 +84,6 @@ import {
   getPOSOpeningShiftDoc,
 } from 'src/utils/pos';
 import { POSClosingShift } from 'models/inventory/Point of Sale/POSClosingShift';
-import { ForbiddenError } from 'fyo/utils/errors';
 
 export default defineComponent({
   name: 'ClosePOSShiftModal',
@@ -105,11 +108,6 @@ export default defineComponent({
       posClosingShiftDoc: undefined as POSClosingShift | undefined,
       transactedAmount: {} as Record<string, Money> | undefined,
     };
-  },
-  computed: {
-    isOnline() {
-      return !!navigator.onLine;
-    },
   },
   watch: {
     openModal: {
@@ -192,7 +190,7 @@ export default defineComponent({
 
         if (this.transactedAmount) {
           expectedAmount = expectedAmount.add(
-            this.transactedAmount[row.paymentMethod]
+            this.transactedAmount[row.paymentMethod] ?? fyo.pesa(0)
           );
         }
 
@@ -214,15 +212,36 @@ export default defineComponent({
     getField(fieldname: string) {
       return fyo.getField(ModelNameEnum.POSClosingShift, fieldname);
     },
+    async confirmDifference(): Promise<boolean> {
+      const cash = this.posClosingShiftDoc?.closingAmounts?.find(
+        (row) => row.paymentMethod === 'Cash'
+      );
+      const difference = cash?.differenceAmount as Money | undefined;
+      if (!difference || difference.isZero()) {
+        return true;
+      }
+
+      const amount = fyo.format(difference.abs(), 'Currency');
+      return !!(await showDialog({
+        title: difference.isNegative()
+          ? t`The counted cash is ${amount} short`
+          : t`The counted cash is ${amount} more than expected`,
+        detail: difference.isNegative()
+          ? t`Closing now records ${amount} as a loss. To correct the count, choose No and fill in Closing Cash.`
+          : t`Closing now records ${amount} as extra income. To correct the count, choose No and check Closing Cash.`,
+        type: 'warning',
+        buttons: [
+          { label: t`Yes`, action: () => true, isPrimary: true },
+          { label: t`No`, action: () => false, isEscape: true },
+        ],
+      }));
+    },
     async handleSubmit() {
       try {
-        if (!this.isOnline) {
-          throw new ForbiddenError(
-            t`Device is offline. Please connect to a network to continue.`
-          );
-        }
-
         validateClosingAmounts(this.posClosingShiftDoc as POSClosingShift);
+        if (!(await this.confirmDifference())) {
+          return;
+        }
         await this.posClosingShiftDoc?.set('closingDate', new Date());
         await this.posClosingShiftDoc?.set(
           'openingShift',

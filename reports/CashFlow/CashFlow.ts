@@ -16,6 +16,7 @@ import {
 import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
+import { localDay } from 'utils/localDay';
 
 export type CashFlowLine = { account: string; amount: number };
 
@@ -70,7 +71,7 @@ export async function getCashFlow(
 
   const vouchers = new Map<string, Map<string, number>>();
   for (const entry of entries) {
-    if (String(entry.date) >= end) {
+    if (localDay(entry.date) >= end) {
       continue;
     }
     const key = `${entry.referenceType}\u0000${entry.referenceName}`;
@@ -133,7 +134,10 @@ export async function getCashFlow(
 }
 
 export class CashFlow extends Report {
-  static title = t`Cash Flow`;
+  static get title(): string {
+    return t`Cash Flow`;
+  }
+
   static reportName = 'cash-flow';
 
   fromDate?: string;

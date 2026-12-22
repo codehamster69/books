@@ -4,7 +4,10 @@ import { Field } from 'schemas/types';
 import { column, PayrollReport, Table } from './PayrollReport';
 
 export class LeaveBalance extends PayrollReport {
-  static title = t`Leave Balance`;
+  static get title(): string {
+    return t`Leave Balance`;
+  }
+
   static reportName = 'leave-balance';
 
   getFilters(): Field[] {

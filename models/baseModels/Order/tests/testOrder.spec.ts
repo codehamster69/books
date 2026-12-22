@@ -198,6 +198,50 @@ test('sales order from a quote, billed then shipped from the invoice', async (t)
   );
 });
 
+test('bills show what is still to be sent when goods go against the order', async (t) => {
+  const order = await newOrder(ModelNameEnum.SalesOrder, 'Customer', [
+    { item: 'Pen', quantity: 10, rate: 12 },
+  ]);
+  const ship = async (quantity: number) => {
+    const shipment = (await order.getStockTransfer())!;
+    await shipment.items![0].set('quantity', quantity);
+    await shipment.sync();
+    await shipment.submit();
+    return shipment;
+  };
+  const left = async (name: string) => {
+    const doc = (await fyo.doc.getDoc(
+      ModelNameEnum.SalesInvoice,
+      name
+    )) as Invoice;
+    return [doc.stockNotTransferred, doc.items![0].stockNotTransferred];
+  };
+
+  await ship(3);
+  const bill = (await order.getInvoice())!;
+  await bill.items![0].set('quantity', 6);
+  await bill.sync();
+  await bill.submit();
+  t.deepEqual(await left(bill.name!), [3, 3], 'sent before the bill');
+
+  const rest = (await order.getInvoice())!;
+  await rest.sync();
+  await rest.submit();
+  t.deepEqual(await left(rest.name!), [4, 4], 'second bill');
+
+  const more = await ship(5);
+  t.deepEqual(await left(bill.name!), [0, 0], 'the oldest bill first');
+  t.deepEqual(await left(rest.name!), [2, 2], 'then the next');
+  const last = (await rest.getStockTransfer())!;
+  t.deepEqual(quantities(last), [['Pen', 2]], 'only the rest is sent');
+
+  await more.cancel();
+  t.deepEqual(await left(rest.name!), [4, 4], 'taken back from the newest');
+  t.deepEqual(await left(bill.name!), [3, 3]);
+  await ship(7);
+  t.deepEqual(await left(rest.name!), [0, 0], 'all sent');
+});
+
 test('a cancelled order cannot be billed', async (t) => {
   const order = await newOrder(ModelNameEnum.SalesOrder, 'Customer', [
     { item: 'Ink', quantity: 2, rate: 60 },

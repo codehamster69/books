@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { Fyo } from 'fyo';
 import { RawValueMap } from 'fyo/core/types';
 import {
@@ -22,6 +23,7 @@ interface CsvHeader {
   label: string;
   schemaName: string;
   fieldname: string;
+  fieldtype?: FieldType;
   parentFieldname?: string;
 }
 
@@ -169,8 +171,8 @@ async function getExportMatrix(
       continue;
     }
 
-    const baseRowData = headers.parent.map(
-      (f) => (parentRow[f.fieldname] as RawValue) ?? ''
+    const baseRowData = headers.parent.map((f) =>
+      toCellValue(parentRow[f.fieldname] as RawValue, f)
     );
 
     const tableFieldRowMap = parentNameMap[parentName];
@@ -188,7 +190,7 @@ async function getExportMatrix(
             return '';
           }
 
-          return (tableRow[f.fieldname] as RawValue) ?? '';
+          return toCellValue(tableRow[f.fieldname] as RawValue, f);
         });
 
         rows.push([baseRowData, tableRowData].flat());
@@ -206,6 +208,23 @@ async function getExportMatrix(
   return rows;
 }
 
+/**
+ * Date times are stored in UTC, so in India a bill of the 23rd can read as the
+ * 22nd. Sheets get the time on the user's own clock; the import reads it back.
+ */
+function toCellValue(value: RawValue | undefined, header: CsvHeader): RawValue {
+  if (value === null || value === undefined) {
+    return '';
+  }
+
+  if (header.fieldtype === FieldTypeEnum.Datetime) {
+    const date = DateTime.fromISO(String(value));
+    return date.isValid ? date.toFormat('yyyy-MM-dd HH:mm:ss') : value;
+  }
+
+  return value;
+}
+
 function getCsvHeaders(
   schemaName: string,
   fields: ExportField[],
@@ -220,7 +239,7 @@ function getCsvHeaders(
       continue;
     }
 
-    headers.parent.push({ schemaName, label, fieldname });
+    headers.parent.push({ schemaName, label, fieldname, fieldtype });
   }
 
   for (const tf of tableFields) {
@@ -237,6 +256,7 @@ function getCsvHeaders(
         schemaName: tf.target,
         label: field.label,
         fieldname: field.fieldname,
+        fieldtype: field.fieldtype,
         parentFieldname: tf.fieldname,
       });
     }

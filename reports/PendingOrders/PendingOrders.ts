@@ -120,13 +120,19 @@ abstract class PendingOrders extends Report {
 }
 
 export class PendingSalesOrders extends PendingOrders {
-  static title = t`Pending Sales Orders`;
+  static get title(): string {
+    return t`Pending Sales Orders`;
+  }
+
   static reportName = 'pending-sales-orders';
   readonly orderType = ModelNameEnum.SalesOrder;
 }
 
 export class PendingPurchaseOrders extends PendingOrders {
-  static title = t`Pending Purchase Orders`;
+  static get title(): string {
+    return t`Pending Purchase Orders`;
+  }
+
   static reportName = 'pending-purchase-orders';
   readonly orderType = ModelNameEnum.PurchaseOrder;
 }

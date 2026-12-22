@@ -107,7 +107,7 @@
           class="border-t w-full px-4 pt-4"
           :class="selectTime ? 'pb-4' : ''"
         >
-          <label class="date-selector-label">Year</label>
+          <label class="date-selector-label">{{ t`Year` }}</label>
           <input
             class="date-selector-input"
             type="number"
@@ -127,7 +127,7 @@
       style="grid-template-columns: repeat(3, minmax(0, 1fr))"
     >
       <div>
-        <label class="date-selector-label">Hours</label>
+        <label class="date-selector-label">{{ t`Hours` }}</label>
         <input
           class="date-selector-input"
           type="number"
@@ -138,7 +138,7 @@
         />
       </div>
       <div>
-        <label class="date-selector-label">Minutes</label>
+        <label class="date-selector-label">{{ t`Minutes` }}</label>
         <input
           class="date-selector-input"
           type="number"
@@ -149,7 +149,7 @@
         />
       </div>
       <div>
-        <label class="date-selector-label">Seconds</label>
+        <label class="date-selector-label">{{ t`Seconds` }}</label>
         <input
           class="date-selector-input"
           type="number"

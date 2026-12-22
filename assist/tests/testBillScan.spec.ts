@@ -197,3 +197,22 @@ test('bill fields from OCR text', (t) => {
   );
   t.end();
 });
+
+test('reads a bill printed by Ledra', (t) => {
+  const bill = extractBillFields(
+    [
+      'Sharma Traders',
+      'GSTIN:  27AAPFU0939F1ZV · Maharashtra (27)',
+      'Tax Invoice',
+      'Bill To',
+      'Number  SINV-1010',
+      'Acme Inc  Date  Dec 23, 2026',
+      'Subtotal  ₹ 100.00',
+      'Grand Total  ₹ 118.00',
+    ].join('\n')
+  );
+  t.equal(bill.invoiceNo, 'SINV-1010');
+  t.equal(bill.date, '2026-12-23');
+  t.equal(bill.total, 118);
+  t.end();
+});

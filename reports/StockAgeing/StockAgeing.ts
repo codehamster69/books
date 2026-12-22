@@ -181,7 +181,10 @@ const columns: SimpleColumn[] = [
 ];
 
 export class StockAgeing extends Report {
-  static title = t`Stock Ageing`;
+  static get title(): string {
+    return t`Stock Ageing`;
+  }
+
   static reportName = 'stock-ageing';
   static isInventory = true;
 

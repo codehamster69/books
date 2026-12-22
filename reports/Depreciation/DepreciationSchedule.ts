@@ -14,7 +14,10 @@ import { YearColumn, YearReport } from './YearReport';
  * year's depreciation.
  */
 export class DepreciationSchedule extends YearReport {
-  static title = t`Depreciation Schedule`;
+  static get title(): string {
+    return t`Depreciation Schedule`;
+  }
+
   static reportName = 'depreciation-schedule';
 
   columnList: YearColumn[] = [

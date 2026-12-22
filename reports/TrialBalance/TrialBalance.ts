@@ -9,6 +9,7 @@ import {
   ACC_BAL_WIDTH,
   ACC_NAME_WIDTH,
   convertAccountRootNodesToAccountList,
+  getCurrentFiscalYears,
   getFiscalEndpoints,
 } from 'reports/AccountReport';
 import {
@@ -28,7 +29,10 @@ import { Field } from 'schemas/types';
 import { QueryFilter } from 'utils/db/types';
 
 export class TrialBalance extends AccountReport {
-  static title = t`Trial Balance`;
+  static get title(): string {
+    return t`Trial Balance`;
+  }
+
   static reportName = 'trial-balance';
 
   fromDate?: string;
@@ -191,13 +195,11 @@ export class TrialBalance extends AccountReport {
 
   async setDefaultFilters(): Promise<void> {
     if (!this.toDate || !this.fromDate) {
-      const { year } = DateTime.now();
-      const endpoints = await getFiscalEndpoints(year + 1, year, this.fyo);
+      const { fromYear, toYear } = await getCurrentFiscalYears(this.fyo);
+      const endpoints = await getFiscalEndpoints(toYear, fromYear, this.fyo);
 
       this.fromDate = endpoints.fromDate;
-      this.toDate = DateTime.fromISO(endpoints.toDate)
-        .minus({ days: 1 })
-        .toISODate();
+      this.toDate = endpoints.toDate;
     }
 
     await this._setDateRanges();

@@ -1,5 +1,5 @@
 <template>
-  <Modal class="h-auto w-96" :set-close-listener="false">
+  <Modal class="h-auto w-96" @closemodal="closeModal">
     <p class="text-center font-semibold py-3 text-gray-800 dark:text-gray-200">
       {{ t`Select the Batch` }}
     </p>

@@ -1,7 +1,9 @@
 <template>
-  <Modal class="h-auto" :set-close-listener="false">
+  <Modal class="h-auto" @closemodal="closeKeyboardModal()">
     <div class="px-5" style="width: 30vw">
-      <p class="text-center dark:text-gray-400 font-semibold py-3">Keyboard</p>
+      <p class="text-center dark:text-gray-400 font-semibold py-3">
+        {{ t`Keyboard` }}
+      </p>
       <hr class="border-line" />
       <div class="mx-6 my-3">
         <component
@@ -35,7 +37,7 @@
           <button :class="keyClass" @click="appendValue('7')">7</button>
           <button :class="keyClass" @click="appendValue('8')">8</button>
           <button :class="keyClass" @click="appendValue('9')">9</button>
-          <button :class="keyClass" @click="deleteLast()">Del</button>
+          <button :class="keyClass" @click="deleteLast()">{{ t`Del` }}</button>
 
           <button :class="keyClass" @click="appendValue('4')">4</button>
           <button :class="keyClass" @click="appendValue('5')">5</button>
@@ -50,7 +52,7 @@
           <button :class="keyClass" @click="appendValue('.')">•</button>
           <button :class="keyClass" @click="appendValue('0')">0</button>
           <div class="grid col-span-2">
-            <button :class="keyClass" @click="reset()">Clear</button>
+            <button :class="keyClass" @click="reset()">{{ t`Clear` }}</button>
           </div>
         </div>
       </div>

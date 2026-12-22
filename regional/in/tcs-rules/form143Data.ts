@@ -18,20 +18,11 @@ import { loadForm140 } from '../tds-rules/form140Data';
 import { getPanFromGstin } from '../tds-rules/index';
 import type { Form143Statement } from './form143';
 import { getTcsSection } from './index';
+import { dayAfter, localDay } from 'utils/localDay';
 
 const text = (value: unknown) =>
   value === null || value === undefined ? '' : String(value).trim();
-const day = (value: unknown) =>
-  value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : text(value).slice(0, 10);
 const round = (value: number) => Math.round(value * 100) / 100 || 0;
-
-function nextDay(date: string) {
-  const value = new Date(`${date}T00:00:00Z`);
-  value.setUTCDate(value.getUTCDate() + 1);
-  return value.toISOString().slice(0, 10);
-}
 
 export async function loadForm143(
   fyo: Fyo,
@@ -66,7 +57,7 @@ export async function loadForm143(
   });
   const bills = rows.filter(
     (row) =>
-      day(row.date) < nextDay(to) &&
+      localDay(row.date) < dayAfter(to) &&
       !fyo.pesa(text(row.tcsAmount) || 0).isZero()
   );
 
@@ -147,7 +138,7 @@ export async function loadForm143(
       continue;
     }
 
-    const date = day(bill.date);
+    const date = localDay(bill.date);
     const section = getTcsSection(text(bill.tcsSection), date);
     const record: Form140Deductee = {
       bill: name,

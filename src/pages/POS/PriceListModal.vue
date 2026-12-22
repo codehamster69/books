@@ -1,5 +1,5 @@
 <template>
-  <Modal class="h-auto w-96" :set-close-listener="false">
+  <Modal class="h-auto w-96" @closemodal="cancelPriceList">
     <p class="text-center font-semibold py-3">{{ t`Apply Price List` }}</p>
     <div class="px-10">
       <hr class="border-line" />

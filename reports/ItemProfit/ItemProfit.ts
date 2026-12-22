@@ -273,7 +273,10 @@ const getMargin = (profit: Money, sales: Money) =>
     : Math.round((profit.float / sales.float) * 10000) / 100;
 
 export class ItemProfit extends Report {
-  static title = t`Item-wise Profit`;
+  static get title(): string {
+    return t`Item-wise Profit`;
+  }
+
   static reportName = 'item-profit';
   static isInventory = true;
 

@@ -107,6 +107,7 @@ import Check from './Controls/Check.vue';
 import Int from './Controls/Int.vue';
 import Select from './Controls/Select.vue';
 import FormHeader from './FormHeader.vue';
+import { localDay } from 'utils/localDay';
 
 interface ExportWizardData {
   useListFilters: boolean;
@@ -277,7 +278,7 @@ export default defineComponent({
     },
     getFileName() {
       const fileName = this.label.toLowerCase().replace(/\s/g, '-');
-      const dateString = new Date().toISOString().split('T')[0];
+      const dateString = localDay(new Date());
       return `${fileName}_${dateString}`;
     },
   },

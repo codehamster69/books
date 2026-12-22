@@ -326,7 +326,10 @@ export function getGSTR3BJson(
 }
 
 export class GSTR3B extends Report {
-  static title = 'GSTR3B';
+  static get title(): string {
+    return 'GSTR3B';
+  }
+
   static reportName = 'gstr-3b';
 
   fromDate?: string;

@@ -13,6 +13,8 @@ export type GSTRType = 'GSTR-1' | 'GSTR-2';
 export interface GSTRRow {
   gstin: string;
   partyName: string;
+  /** Name of the entry in Ledra; invNo may be the supplier's number */
+  docName: string;
   invNo: string;
   invDate: Date;
   rate: number;

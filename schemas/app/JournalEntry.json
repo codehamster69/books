@@ -26,6 +26,7 @@
       "fieldname": "entryType",
       "label": "Entry Type",
       "fieldtype": "Select",
+      "default": "Journal Entry",
       "placeholder": "Entry Type",
       "options": [
         {

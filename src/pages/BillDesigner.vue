@@ -280,7 +280,7 @@ export default defineComponent({
     },
     setScale() {
       const width = ((this.templateDoc?.width as number) || 21) * 37.8;
-      const available = window.innerWidth - 24 * 16 - 12 * 16 - 64;
+      const available = window.innerWidth - 24 * 16 - 12.5 * 16 - 80;
       this.scale = Math.max(Math.min(available / width, 1), 0.4);
     },
     async refresh() {

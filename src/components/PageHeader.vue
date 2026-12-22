@@ -21,7 +21,7 @@
       <!-- Nav Group -->
       <PageHeaderNavGroup />
       <div v-if="title" class="min-w-0 select-none dark:text-white">
-        <h1 class="text-xl font-semibold whitespace-nowrap leading-tight">
+        <h1 class="text-xl font-semibold truncate leading-tight" :title="title">
           {{ title }}
         </h1>
         <p v-if="explanation" class="text-sm text-muted truncate">
@@ -37,7 +37,7 @@
 
     <!-- Right (regular) Slot -->
     <div
-      class="flex items-stretch window-no-drag gap-2 ms-auto"
+      class="flex items-stretch flex-shrink-0 window-no-drag gap-2 ms-auto"
       :class="platform === 'Mac' && languageDirection === 'rtl' ? 'me-18' : ''"
     >
       <slot />

@@ -339,15 +339,15 @@ function getAllowedValues(field: TemplateField, importer: Importer): string {
       return `Name of an existing ${label}`;
     }
     case 'Check':
-      return '1 for yes, 0 for no';
+      return 'Yes or No';
     case 'Date':
-      return 'YYYY-MM-DD';
+      return 'Day first, such as 31/12/2026, or 2026-12-31';
     case 'Datetime':
-      return 'YYYY-MM-DD, or a full ISO date time';
+      return 'Day first, such as 31/12/2026, or 2026-12-31. A time may follow';
     case 'Currency':
     case 'Float':
     case 'Int':
-      return 'Number only, no currency symbol or thousands separator';
+      return 'A number, such as 1250.50 or 1,250.50';
     default:
       return 'Text';
   }

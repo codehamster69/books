@@ -7,6 +7,7 @@ import { generateCSV, guardFormulas } from 'utils/csvParser';
 import { generateXLSX } from 'utils/xlsx';
 import { Report } from './Report';
 import { ExportExtention, ReportCell } from './types';
+import { localDay } from 'utils/localDay';
 
 interface JSONExport {
   columns: { fieldname: string; label: string }[];
@@ -181,7 +182,7 @@ export function getXlsxMatrix(
 
     const shown =
       (value as unknown) instanceof Date
-        ? (value as unknown as Date).toISOString().slice(0, 10)
+        ? localDay(value)
         : typeof value === 'boolean'
         ? value
           ? t`Yes`
@@ -239,7 +240,7 @@ function getXlsxCellValue(
   }
 
   if (rawValue instanceof Date) {
-    return rawValue.toISOString().slice(0, 10);
+    return localDay(rawValue);
   }
 
   if (typeof rawValue === 'number') {
@@ -313,7 +314,7 @@ function getValueFromCell(cell: ReportCell, displayPrecision: number) {
   const rawValue = cell.rawValue;
 
   if (rawValue instanceof Date) {
-    return rawValue.toISOString();
+    return localDay(rawValue);
   }
 
   if (typeof rawValue === 'number') {

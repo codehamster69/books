@@ -97,7 +97,10 @@ const columns: SimpleColumn[] = [
 ];
 
 export class ReorderStatus extends Report {
-  static title = t`Reorder Status`;
+  static get title(): string {
+    return t`Reorder Status`;
+  }
+
   static reportName = 'reorder-status';
   static isInventory = true;
 

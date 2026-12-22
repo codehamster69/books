@@ -268,11 +268,12 @@ function getCellValue(
 
 /**
  * Excel serial (1900 date system) to `YYYY-MM-DD` or ISO date time.
+ * A cell's time is what the clock showed, so it carries no time zone.
  */
 function getDateFromSerial(serial: number): string {
   const ms = Math.round((serial - 25569) * 86400 * 1000);
   const iso = new Date(ms).toISOString();
-  return Number.isInteger(serial) ? iso.slice(0, 10) : iso;
+  return Number.isInteger(serial) ? iso.slice(0, 10) : iso.slice(0, 19);
 }
 
 function getColumnIndex(ref: string): number {

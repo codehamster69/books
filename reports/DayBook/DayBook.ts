@@ -13,7 +13,10 @@ import {
 import { DayBookVoucher, getVoucherSchemas } from './types';
 
 export class DayBook extends Report {
-  static title = t`Day Book`;
+  static get title(): string {
+    return t`Day Book`;
+  }
+
   static reportName = 'day-book';
   usePagination = true;
   loading = false;

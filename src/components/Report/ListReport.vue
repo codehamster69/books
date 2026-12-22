@@ -24,14 +24,7 @@
           v-for="(col, c) in report.columns"
           :key="c + '-col'"
           :style="getCellStyle(col, c)"
-          class="
-            text-base
-            px-3
-            flex-shrink-0
-            overflow-x-auto
-            whitespace-nowrap
-            no-scrollbar
-          "
+          class="text-base px-3 flex-shrink-0 overflow-hidden leading-tight"
         >
           {{ col.label }}
         </div>
@@ -66,15 +59,12 @@
               v-for="(cell, c) in row.cells"
               :key="`${c}-${r}-cell`"
               :style="getCellStyle(cell, c)"
-              class="
-                text-base
-                px-3
-                flex-shrink-0
-                overflow-x-auto
-                whitespace-nowrap
-                no-scrollbar
-              "
-              :class="[getCellColorClass(cell)]"
+              class="text-base px-3 flex-shrink-0 whitespace-nowrap"
+              :class="[
+                getCellColorClass(cell),
+                hasRoom(row, c) ? 'overflow-visible' : 'truncate',
+              ]"
+              :title="cell.value?.length > 12 ? cell.value : undefined"
             >
               <button
                 v-if="
@@ -250,6 +240,10 @@ export default defineComponent({
         r += 1;
         row = this.dataSlice[r];
       }
+    },
+    /** Section titles may run into the empty cells beside them. */
+    hasRoom(row, i) {
+      return !!row.cells[i].value && row.cells[i + 1]?.value === '';
     },
     getCellStyle(cell, i) {
       const styles = {};

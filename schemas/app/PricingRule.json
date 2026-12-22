@@ -64,6 +64,7 @@
       "fieldname": "priority",
       "label": "Priority",
       "fieldtype": "Select",
+      "default": "1",
       "section": "Default",
       "required": true,
       "options": [

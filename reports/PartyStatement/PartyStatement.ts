@@ -123,7 +123,10 @@ export async function getPartyStatement(
 }
 
 export class PartyStatement extends Report {
-  static title = t`Party Statement`;
+  static get title(): string {
+    return t`Party Statement`;
+  }
+
   static reportName = 'party-statement';
 
   party?: string;

@@ -10,7 +10,7 @@ import { isZeroRated, SupplyType } from 'regional/in/gstSupply';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
-import getGSTRExportActions from './gstExporter';
+import getGSTRExportActions, { getRowsByTaxRate } from './gstExporter';
 
 /**
  * Date filter for a GST period of whole days in the user's time zone.
@@ -86,7 +86,10 @@ export abstract class BaseGSTR extends Report {
     const gstrRows = await this.getGstrRows();
     const filteredRows = this.filterGstrRows(gstrRows);
     this.gstrRows = filteredRows;
-    this.reportData = this.getReportDataFromGSTRRows(filteredRows);
+    // One line per tax rate, as the GST portal asks for
+    this.reportData = this.getReportDataFromGSTRRows(
+      await getRowsByTaxRate(this)
+    );
     this.loading = false;
   }
 
@@ -329,6 +332,7 @@ export abstract class BaseGSTR extends Report {
     const gstrRow: GSTRRow = {
       gstin: party.gstin ?? '',
       partyName: entry.party!,
+      docName: entry.name!,
       // Purchases are reported under the supplier's bill number and date.
       invNo: (entry.get('billNo') as string | undefined) || entry.name!,
       invDate: (entry.get('billDate') as Date | undefined) || entry.date!,
@@ -478,7 +482,7 @@ export abstract class BaseGSTR extends Report {
         fieldtype: 'Data',
       },
       {
-        label: t`Intergrated Tax`,
+        label: t`Integrated Tax`,
         fieldname: 'igstAmt',
         fieldtype: 'Currency',
       },

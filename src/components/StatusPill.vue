@@ -171,7 +171,8 @@ function getSubmittableStatus(doc: Doc) {
     return 'ReturnIssued';
   }
 
-  const isInvoice = doc instanceof Invoice;
+  // Quotes and orders share the invoice form, but nothing is owed on them
+  const isInvoice = doc instanceof Invoice && !doc.isQuote;
 
   if (doc.isSubmitted && isInvoice && (doc.stockNotTransferred ?? 0) > 0) {
     return 'NotTransferred';

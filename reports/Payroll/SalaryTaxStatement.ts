@@ -10,7 +10,10 @@ import { column, Table } from './PayrollReport';
 import { TaxYearPayrollReport } from './TaxYearPayrollReport';
 
 export class SalaryTaxStatement extends TaxYearPayrollReport {
-  static title = t`Salary Tax Statement`;
+  static get title(): string {
+    return t`Salary Tax Statement`;
+  }
+
   static reportName = 'salary-tax-statement';
 
   async getTable(): Promise<Table> {

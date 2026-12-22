@@ -21,7 +21,6 @@ import {
   ReportData,
   ReportDrillDown,
   ReportRow,
-  Tree,
   TreeNode,
   ValueMap,
 } from 'reports/types';
@@ -121,12 +120,13 @@ export abstract class AccountReport extends LedgerReport {
 
   async setDefaultFilters(): Promise<void> {
     if (this.basedOn === 'Until Date' && !this.toDate) {
-      this.toDate = DateTime.now().plus({ days: 1 }).toISODate();
+      this.toDate = DateTime.now().toISODate();
     }
 
     if (this.basedOn === 'Fiscal Year' && !this.toYear) {
-      this.fromYear = DateTime.now().year;
-      this.toYear = this.fromYear + 1;
+      const { fromYear, toYear } = await getCurrentFiscalYears(this.fyo);
+      this.fromYear = fromYear;
+      this.toYear = toYear;
     }
 
     await this._setDateRanges();
@@ -161,13 +161,7 @@ export abstract class AccountReport extends LedgerReport {
   }
 
   getTotalNode(rootNodes: AccountTreeNode[], name: string): AccountListNode {
-    const accountTree: Tree = {};
-    for (const rootNode of rootNodes) {
-      accountTree[rootNode.name] = rootNode;
-    }
-    const leafNodes = getListOfLeafNodes(accountTree) as AccountTreeNode[];
-
-    const totalMap = leafNodes.reduce((acc, node) => {
+    const totalMap = rootNodes.reduce((acc, node) => {
       for (const key of this._dateRanges!) {
         const bal = acc.get(key)?.balance ?? 0n;
         const val = node.valueMap?.get(key)?.balance ?? 0n;
@@ -328,26 +322,6 @@ export abstract class AccountReport extends LedgerReport {
     return this.accountMap;
   }
 
-  _getRangeMapKey(entry: LedgerEntry): DateRange | null {
-    const entryDate = DateTime.fromISO(
-      entry.date!.toISOString().split('T')[0]
-    ).toMillis();
-
-    for (const dr of this._dateRanges!) {
-      const toDate = dr.toDate.toMillis();
-      const fromDate = dr.fromDate.toMillis();
-
-      if (entryDate >= fromDate && entryDate < toDate) {
-        return dr;
-      }
-    }
-
-    return null;
-  }
-
-  // Fix arythmetic on dates when adding or substracting months. If the
-  // reference date was the last day in month, ensure that the resulting date is
-  // also the last day.
   _fixMonthsJump(refDate: DateTime, date: DateTime): DateTime {
     if (refDate.day == refDate.daysInMonth && date.day != date.daysInMonth) {
       return date.set({ day: date.daysInMonth });
@@ -380,7 +354,8 @@ export abstract class AccountReport extends LedgerReport {
 
     let count = this.count ?? 1;
     if (this.basedOn === 'Fiscal Year') {
-      count = Math.ceil(((this.toYear! - this.fromYear!) * 12) / months);
+      const covered = Math.round(toDate.diff(fromDate, 'months').months);
+      count = Math.max(1, Math.ceil(covered / months));
     }
 
     for (let i = 1; i < count; i++) {
@@ -406,7 +381,7 @@ export abstract class AccountReport extends LedgerReport {
     if (this.basedOn === 'Until Date') {
       toDate = DateTime.fromISO(this.toDate!).plus({ days: 1 }).toISODate();
       const months = monthsMap[this.periodicity] * Math.max(this.count ?? 1, 1);
-      fromDate = DateTime.fromISO(this.toDate!).minus({ months }).toISODate();
+      fromDate = DateTime.fromISO(toDate).minus({ months }).toISODate();
     } else {
       const fy = await getFiscalEndpoints(
         this.toYear!,
@@ -554,6 +529,21 @@ export abstract class AccountReport extends LedgerReport {
   metaFilters: string[] = ['basedOn'];
 }
 
+/**
+ * Years in which the current financial year starts and ends. In February
+ * 2027 an April to March year started in 2026, not in 2027. A January to
+ * December year starts and ends in the same calendar year.
+ */
+export async function getCurrentFiscalYears(fyo: Fyo, today = DateTime.now()) {
+  const { fromDate, toDate } = await getFiscalEndpoints(
+    today.year,
+    today.year,
+    fyo
+  );
+  const fromYear = today.toISODate() >= fromDate ? today.year : today.year - 1;
+  return { fromYear, toYear: toDate <= fromDate ? fromYear + 1 : fromYear };
+}
+
 export async function getFiscalEndpoints(
   toYear: number,
   fromYear: number,
@@ -611,8 +601,8 @@ function setValueMapOnAccountTreeNodes(
     }
 
     const valueMap = rangeGroupedMap.get(name)!;
-    accountTree[name].valueMap = valueMap;
-    accountTree[name].prune = false;
+    // Entries made on a group itself count along with those of its children.
+    addToAccountValues(accountTree[name], valueMap);
 
     /**
      * Set the update the parent account values recursively
@@ -636,21 +626,24 @@ function updateParentAccountWithChildValues(
   valueMap: ValueMap
 ): string {
   const parentAccount = accountTree[parentAccountName];
-  parentAccount.prune = false;
-  parentAccount.valueMap ??= new Map();
+  addToAccountValues(parentAccount, valueMap);
+  return parentAccount.parentAccount!;
+}
+
+function addToAccountValues(account: AccountTreeNode, valueMap: ValueMap) {
+  account.prune = false;
+  account.valueMap ??= new Map();
 
   for (const key of valueMap.keys()) {
-    const value = parentAccount.valueMap.get(key);
+    const value = account.valueMap.get(key);
     const childValue = valueMap.get(key);
     const map: Record<string, bigint> = {};
 
     for (const key of Object.keys(childValue!)) {
       map[key] = (value?.[key] ?? 0n) + (childValue?.[key] ?? 0n);
     }
-    parentAccount.valueMap.set(key, map);
+    account.valueMap.set(key, map);
   }
-
-  return parentAccount.parentAccount!;
 }
 
 function setChildrenOnAccountTreeNodes(accountTree: AccountTree) {
@@ -738,27 +731,4 @@ function pushToAccountList(
   for (const childNode of children) {
     pushToAccountList(childNode, accountList, childLevel);
   }
-}
-
-function getListOfLeafNodes(tree: Tree): TreeNode[] {
-  const nonGroupChildren: TreeNode[] = [];
-  for (const node of Object.values(tree)) {
-    if (!node) {
-      continue;
-    }
-
-    const groupChildren = node.children ?? [];
-
-    while (groupChildren.length) {
-      const child = groupChildren.shift()!;
-      if (!child?.children?.length) {
-        nonGroupChildren.push(child);
-        continue;
-      }
-
-      groupChildren.unshift(...(child.children ?? []));
-    }
-  }
-
-  return nonGroupChildren;
 }

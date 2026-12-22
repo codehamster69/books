@@ -172,7 +172,10 @@ export async function getMsmeDues(
 }
 
 export class MsmeDues extends Report {
-  static title = t`MSME Dues`;
+  static get title(): string {
+    return t`MSME Dues`;
+  }
+
   static reportName = 'msme-dues';
 
   asOfDate?: string;

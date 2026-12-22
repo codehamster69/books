@@ -397,7 +397,7 @@ export async function getGstrCsvData(report: BaseGSTR) {
   return getCsvData(report, report.getReportDataFromGSTRRows(rows));
 }
 
-async function getRowsByTaxRate(report: BaseGSTR) {
+export async function getRowsByTaxRate(report: BaseGSTR) {
   // A mixed invoice can contain nil-rated lines even if its summary rate is positive.
   const nilRated = report.transferType === TransferTypeEnum.NR;
   const invoiceRows = nilRated
@@ -405,7 +405,7 @@ async function getRowsByTaxRate(report: BaseGSTR) {
     : report.gstrRows ?? [];
   const rows: GSTRRow[] = [];
   for (const row of invoiceRows) {
-    const items = await getInvoiceItems(report, row.invNo);
+    const items = await getInvoiceItems(report, row.docName);
     if (!items.length) {
       rows.push(row);
       continue;
@@ -443,7 +443,7 @@ async function generateB2bData(report: BaseGSTR): Promise<B2BCustomer[]> {
       pos: stateCodeMap[row.place],
       rchrg: row.reverseCharge,
       inv_typ: getInvoiceType(row.supplyType, !row.igstAmt),
-      itms: await getInvoiceItems(report, row.invNo),
+      itms: await getInvoiceItems(report, row.docName),
     };
 
     const customerRecord = b2b.find((b) => b.ctin === row.gstin);
@@ -469,7 +469,7 @@ async function generateB2clData(
   const b2cl: B2CLStateInvoiceRecord[] = [];
 
   for (const row of report.gstrRows ?? []) {
-    const items = await getInvoiceItems(report, row.invNo);
+    const items = await getInvoiceItems(report, row.docName);
     const invRecord: B2CLInvRecord = {
       inum: row.invNo,
       idt: DateTime.fromJSDate(row.invDate).toFormat('dd-MM-yyyy'),

@@ -925,19 +925,20 @@ export class Doc extends Observable<DocValue | Doc[]> {
   }
   async sync(): Promise<Doc> {
     this._syncing = true;
-    await this.trigger('beforeSync');
-    let doc;
-    if (this.notInserted) {
-      doc = await this._insert();
-    } else {
-      doc = await this._update();
+    try {
+      await this.trigger('beforeSync');
+      const doc = this.notInserted
+        ? await this._insert()
+        : await this._update();
+      this._notInserted = false;
+      await this.trigger('afterSync');
+      this.fyo.doc.observer.trigger(`sync:${this.schemaName}`, this.name);
+      return doc;
+    } finally {
+      // Also when a save is refused: values typed after that must still be
+      // worked out as in an open form.
+      this._syncing = false;
     }
-    this._notInserted = false;
-    await this.trigger('afterSync');
-    this.fyo.doc.observer.trigger(`sync:${this.schemaName}`, this.name);
-
-    this._syncing = false;
-    return doc;
   }
 
   async delete() {

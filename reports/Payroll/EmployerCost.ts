@@ -4,7 +4,10 @@ import { MonthlyPayrollReport } from './MonthlyPayrollReport';
 import { column, Table, Values } from './PayrollReport';
 
 export class EmployerCost extends MonthlyPayrollReport {
-  static title = t`Employer Cost`;
+  static get title(): string {
+    return t`Employer Cost`;
+  }
+
   static reportName = 'employer-cost';
 
   async getTable(): Promise<Table> {

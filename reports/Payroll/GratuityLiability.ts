@@ -9,7 +9,10 @@ import { Field } from 'schemas/types';
 import { column, PayrollReport, Table } from './PayrollReport';
 
 export class GratuityLiability extends PayrollReport {
-  static title = t`Gratuity Owed`;
+  static get title(): string {
+    return t`Gratuity Owed`;
+  }
+
   static reportName = 'gratuity-liability';
 
   onDate?: string;

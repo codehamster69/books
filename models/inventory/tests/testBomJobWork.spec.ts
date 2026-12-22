@@ -112,6 +112,28 @@ test('bill of materials', async (t) => {
   t.equal(await fyo.db.getStockQuantity('Chair', 'Stores'), 6);
 });
 
+test('goods move at cost, not at the selling price', async (t) => {
+  await (await fyo.doc.getDoc('Item', 'Wood')).setAndSync('rate', fyo.pesa(80));
+  const make = fyo.doc.getNewDoc(ModelNameEnum.StockMovement, {
+    date: new Date('2026-04-06'),
+    movementType: MovementTypeEnum.Manufacture,
+  }) as StockMovement;
+  await make.set({ bom: 'Chair x2', fromLocation: 'Stores' });
+  await make.set('manufactureQuantity', 2);
+  t.equal(make.items?.[0].rate?.float, 50, 'wood cost 50 and sells at 80');
+
+  const move = fyo.doc.getNewDoc(ModelNameEnum.StockMovement, {
+    date: new Date('2026-04-06'),
+    movementType: MovementTypeEnum.MaterialTransfer,
+  }) as StockMovement;
+  await move.append('items', {});
+  await move.items![0].set('item', 'Wood');
+  t.equal(move.items![0].rate?.float, 80, 'no location yet');
+  await move.items![0].set('quantity', 3);
+  await move.items![0].set('fromLocation', 'Stores');
+  t.equal(move.items![0].rate?.float, 50);
+});
+
 async function transfer(
   date: string,
   from: string,

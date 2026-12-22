@@ -4,6 +4,7 @@ import { FiltersMap, FormulaMap, ListViewSettings } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { localDay } from 'utils/localDay';
 
 /**
  * Planned income or expense per account for a period, for the whole
@@ -19,11 +20,7 @@ export class Budget extends Doc {
 
   async validate() {
     await super.validate();
-    const day = (value?: Date | string) =>
-      value instanceof Date
-        ? value.toISOString().slice(0, 10)
-        : String(value ?? '').slice(0, 10);
-    if (day(this.toDate) < day(this.fromDate)) {
+    if (localDay(this.toDate) < localDay(this.fromDate)) {
       throw new ValidationError(t`To Date is before From Date.`);
     }
 
