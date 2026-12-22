@@ -62,8 +62,7 @@ export default defineComponent({
     return {
       texts: '',
       productName: PRODUCT_NAME,
-      linkClass:
-        'self-start border-b border-transparent hover:border-current font-medium',
+      linkClass: 'link self-start',
     };
   },
   computed: {

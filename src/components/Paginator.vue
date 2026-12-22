@@ -29,7 +29,7 @@
         "
         @click="() => setPageNo(Math.max(1, pageNo - 1))"
       />
-      <div class="flex gap-1 bg-gray-100 dark:bg-gray-890 rounded">
+      <div class="flex gap-1">
         <input
           type="number"
           class="
@@ -64,22 +64,13 @@
     </div>
 
     <!-- Count Selector -->
-    <div
-      v-if="filteredCounts.length"
-      class="
-        border border-gray-100
-        dark:border-gray-800
-        rounded
-        flex
-        justify-self-end
-      "
-    >
+    <div v-if="filteredCounts.length" class="flex gap-1 justify-self-end">
       <template v-for="c in filteredCounts" :key="c + '-count'">
         <button
-          class="w-9"
+          class="btn w-10 h-8"
           :class="
             count === c || (count === itemCount && c === -1)
-              ? 'rounded bg-gray-100 dark:bg-gray-890'
+              ? 'text-accent font-semibold'
               : ''
           "
           @click="setCount(c)"

@@ -20,7 +20,7 @@ If you are moving from Tally or Busy, create the company with the same financial
 
 ## Where your data lives
 
-Each company is one file on your computer. Use **Change DB** at the bottom of the sidebar to switch to another company, or to open a different file.
+Each company is one file on your computer. Use **Switch Company** at the bottom of the sidebar to switch to another company, or to open a different file.
 
 ## Things to set up first
 

@@ -63,8 +63,7 @@
           items-center
           w-full
           gap-2
-          border-b
-          dark:border-gray-800
+          border-b border-line
           p-4
         "
       >
@@ -131,8 +130,7 @@
             pe-4
             bg-white
             dark:bg-gray-875
-            border-b border-e
-            dark:border-gray-800
+            border-b border-e border-line
             gap-4
           "
           style="z-index: 1; width: fit-content"
@@ -163,7 +161,7 @@
             gap-4
             border-e
             last:border-b
-            dark:border-gray-800
+            border-line
           "
           style="width: fit-content"
           :style="gridTemplateColumn"
@@ -272,7 +270,7 @@
       <div class="w-form">
         <!-- Pick Column Header -->
         <FormHeader :form-title="t`Pick Import Columns`" />
-        <hr class="dark:border-gray-800" />
+        <hr class="border-line" />
 
         <!-- Pick Column Checkboxes -->
         <div
@@ -283,9 +281,7 @@
           <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-200">
             {{ key }}
           </h2>
-          <div
-            class="grid grid-cols-3 border dark:border-gray-800 rounded mt-1"
-          >
+          <div class="grid grid-cols-3 border border-line rounded mt-1">
             <div
               v-for="tf of value"
               :key="tf.fieldKey"
@@ -308,7 +304,7 @@
         </div>
 
         <!-- Pick Column Footer -->
-        <hr class="dark:border-gray-800" />
+        <hr class="border-line" />
         <div class="p-4 flex justify-between items-center">
           <p class="text-sm text-gray-600 dark:text-gray-400">
             {{ t`${numColumnsPicked} fields selected` }}
@@ -325,7 +321,7 @@
       <div class="w-form">
         <!-- Import Completed Header -->
         <FormHeader :form-title="t`Import Complete`" />
-        <hr class="dark:border-gray-800" />
+        <hr class="border-line" />
         <!-- Success -->
         <div v-if="success.length > 0">
           <!-- Success Section Header -->
@@ -355,7 +351,7 @@
               </p>
             </div>
           </div>
-          <hr class="dark:border-gray-800" />
+          <hr class="border-line" />
         </div>
 
         <!-- Failed -->
@@ -1039,6 +1035,6 @@ export default defineComponent({
 </script>
 <style scoped>
 .index-cell {
-  @apply flex pe-4 justify-end items-center border-e last:border-b dark:border-gray-800 bg-white dark:bg-gray-875 sticky left-0 -my-4 text-gray-600 dark:text-gray-400;
+  @apply flex pe-4 justify-end items-center border-e last:border-b bg-white dark:bg-gray-875 sticky left-0 -my-4 text-gray-600 dark:text-gray-400;
 }
 </style>

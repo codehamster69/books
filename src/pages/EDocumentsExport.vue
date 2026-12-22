@@ -47,7 +47,7 @@
 
           <table v-if="docs.length" class="mt-4 w-full text-sm">
             <thead>
-              <tr class="text-start border-b dark:border-gray-800">
+              <tr class="text-start border-b border-line">
                 <th class="py-1 w-8"></th>
                 <th class="py-1 text-start">{{ t`Number` }}</th>
                 <th class="py-1 text-start">{{ t`Date` }}</th>
@@ -139,10 +139,7 @@
                     </p>
                   </td>
                 </tr>
-                <tr
-                  v-if="doc.problems.length"
-                  class="border-b dark:border-gray-800"
-                >
+                <tr v-if="doc.problems.length" class="border-b border-line">
                   <td></td>
                   <td colspan="7" class="pb-2">
                     <ul class="text-red-600">
@@ -359,8 +356,7 @@ import {
 } from '../../regional/in/edocs/irpOnline';
 import type { IrpCaller } from '../../regional/in/edocs/irpOnline';
 
-const inputClass =
-  'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100';
+const inputClass = 'h-8 field-box px-3 bg-transparent dark:text-gray-100';
 
 const today = DateTime.local();
 const fromDate = ref(today.startOf('month').toFormat('yyyy-MM-dd'));

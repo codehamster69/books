@@ -2,7 +2,7 @@
   <div style="min-width: 192px; max-width: 300px">
     <div
       class="p-2 flex justify-between"
-      :class="values.length ? 'border-b dark:border-gray-800' : ''"
+      :class="values.length ? 'border-b border-line' : ''"
     >
       <p
         v-if="schema?.naming !== 'random' && !schema?.isChild"
@@ -15,11 +15,7 @@
       </p>
     </div>
     <div v-if="values.length" class="flex gap-2 p-2 flex-wrap">
-      <p
-        v-for="v of values"
-        :key="v.label"
-        class="pill bg-gray-200 dark:bg-gray-800"
-      >
+      <p v-for="v of values" :key="v.label" class="pill border border-line">
         <span class="text-gray-600 dark:text-gray-500">{{ v.label }}</span>
         <span class="text-gray-800 dark:text-gray-300 ml-1.5">{{
           v.value

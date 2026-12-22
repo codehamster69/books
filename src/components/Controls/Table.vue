@@ -1,16 +1,15 @@
 <template>
   <div v-if="tableFields?.length">
-    <div v-if="showLabel" class="text-gray-600 dark:text-gray-400 text-sm mb-1">
+    <div v-if="showLabel" class="text-muted text-sm mb-1">
       {{ df.label }}
     </div>
 
-    <div :class="border ? 'border dark:border-gray-800 rounded-md' : ''">
+    <div :class="border ? 'border border-line rounded-xl' : ''">
       <!-- Title Row -->
       <Row
         :ratio="ratio"
         class="
-          border-b
-          dark:border-gray-800
+          border-b border-line
           px-2
           text-gray-600
           dark:text-gray-400
@@ -52,7 +51,7 @@
           v-for="(row, idx) of value"
           ref="table-row"
           :key="row.name"
-          :class="idx < value.length - 1 ? 'border-b dark:border-gray-800' : ''"
+          :class="idx < value.length - 1 ? 'border-b border-line' : ''"
           v-bind="{ row, tableFields, size, ratio, isNumeric }"
           :read-only="isReadOnly"
           :can-edit-row="canEditRow"
@@ -66,22 +65,22 @@
         v-if="!isReadOnly"
         :ratio="ratio"
         class="
-          text-gray-500
+          text-accent
           cursor-pointer
           px-2
           w-full
           h-row-mid
           flex
           items-center
-          focus:outline-none focus:ring-1 focus:ring-blue-500
+          focus:outline-none focus:ring-1 focus:ring-brand-600
         "
-        :class="value.length > 0 ? 'border-t dark:border-gray-800' : ''"
+        :class="value.length > 0 ? 'border-t border-line' : ''"
         tabindex="0"
         @click="addRow"
         @keydown.enter="addRow"
       >
         <div class="flex items-center ps-1">
-          <feather-icon name="plus" class="w-4 h-4 text-gray-500" />
+          <feather-icon name="plus" class="w-4 h-4" />
         </div>
         <div
           class="flex justify-between px-2"
@@ -150,7 +149,13 @@ export default {
       return this.df.edit;
     },
     ratio() {
-      const ratio = [0.3].concat(this.tableFields.map(() => 1));
+      // Names are longer than figures, so the first column gets more room
+      const hasLongFirst =
+        this.tableFields.length > 3 &&
+        this.tableFields[0]?.fieldtype === 'Link';
+      const ratio = [0.3].concat(
+        this.tableFields.map((_, i) => (i === 0 && hasLongFirst ? 1.8 : 1))
+      );
 
       if (this.canEditRow) {
         return ratio.concat(0.3);

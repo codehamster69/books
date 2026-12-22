@@ -50,13 +50,11 @@
         class="
           font-mono
           text-sm
-          p-2
-          rounded
-          border
-          dark:border-gray-800
+          field-box
           bg-transparent
+          px-3
+          py-2
           outline-none
-          focus:border-gray-400
         "
         :placeholder="
           t`Paste the key from your purchase email (starts with LEDRA1.)`

@@ -82,6 +82,7 @@
         <!-- Gradient Paths -->
         <path
           stroke-linejoin="round"
+          class="shade"
           :d="getGradLine(i - 1)"
           :stroke-width="thickness"
           stroke-linecap="round"
@@ -91,6 +92,9 @@
 
         <!-- Lines -->
         <path
+          :key="getLine(i - 1)"
+          class="draw"
+          pathLength="1"
           stroke-linejoin="round"
           :d="getLine(i - 1)"
           :stroke="colors[i - 1] || getRandomColor()"
@@ -161,18 +165,18 @@ export default {
     pointsPadding: { type: Number, default: 24 },
     xLabelOffset: { type: Number, default: 20 },
     yLabelOffset: { type: Number, default: 5 },
-    gridColor: { type: String, default: 'rgba(0, 0, 0, 0.2)' },
+    gridColor: { type: String, default: 'rgba(0, 0, 0, 0.08)' },
     axisColor: { type: String, default: 'rgba(0, 0, 0, 0.5)' },
     thickness: { type: Number, default: 5 },
     axisThickness: { type: Number, default: 1 },
-    gridThickness: { type: Number, default: 0.5 },
+    gridThickness: { type: Number, default: 1 },
     yMin: { type: Number, default: null },
     yMax: { type: Number, default: null },
     format: { type: Function, default: (n) => n.toFixed(1) },
     formatY: { type: Function, default: prefixFormat },
     formatX: { type: Function, default: (v) => v },
     fontSize: { type: Number, default: 20 },
-    fontColor: { type: String, default: '#415668' },
+    fontColor: { type: String, default: '#5b6673' },
     bottom: { type: Number, default: 0 },
     left: { type: Number, default: 55 },
     extendGridX: { type: Number, default: -20 },
@@ -352,3 +356,13 @@ export default {
   },
 };
 </script>
+<style scoped>
+.shade {
+  animation: shade 600ms 250ms ease-out backwards;
+}
+@keyframes shade {
+  from {
+    opacity: 0;
+  }
+}
+</style>

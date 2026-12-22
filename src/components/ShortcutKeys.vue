@@ -29,8 +29,9 @@ export default defineComponent({
 .key-common {
   font-family: monospace;
   font-weight: 600;
-  @apply rounded-md px-1.5 py-0.5 bg-gray-200 text-gray-700
+  @apply rounded-md px-1.5 py-0.5 border text-gray-700 dark:text-gray-300
     tracking-tighter;
+  border-color: var(--line);
 }
 
 .key-styling {

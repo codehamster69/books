@@ -9,60 +9,97 @@
     </SectionHeader>
 
     <!-- Widget Body -->
-    <div class="mt-4">
+    <div class="mt-3">
       <!-- Paid & Unpaid Amounts -->
       <div class="flex justify-between">
         <!-- Paid -->
         <div
-          class="text-sm font-medium dark:text-gray-25"
+          class="text-base font-semibold dark:text-gray-25"
           :class="{
-            'bg-gray-200 dark:bg-gray-700 text-gray-200 dark:text-gray-700 rounded':
-              !count,
+            'text-muted': !count,
             'cursor-pointer': paidCount > 0,
           }"
           :title="paidCount > 0 ? t`View Paid Invoices` : ''"
           @click="() => routeToInvoices('paid')"
         >
           {{ fyo.format(paid, 'Currency') }}
-          <span
-            :class="{ 'text-gray-900 dark:text-gray-200 font-normal': count }"
-            >{{ t`Paid` }}</span
-          >
+          <span class="font-normal text-muted">{{ t`Paid` }}</span>
         </div>
 
         <!-- Unpaid -->
         <div
-          class="text-sm font-medium dark:text-gray-25"
+          class="text-base font-semibold dark:text-gray-25"
           :class="{
-            'bg-gray-200 dark:bg-gray-700 text-gray-200 dark:text-gray-700 rounded':
-              !count,
+            'text-muted': !count,
             'cursor-pointer': unpaidCount > 0,
           }"
           :title="unpaidCount > 0 ? t`View Unpaid Invoices` : ''"
           @click="() => routeToInvoices('unpaid')"
         >
           {{ fyo.format(unpaid, 'Currency') }}
-          <span
-            :class="{ 'text-gray-900 dark:text-gray-200 font-normal': count }"
-            >{{ t`Unpaid` }}</span
-          >
+          <span class="font-normal text-muted">{{ t`Unpaid` }}</span>
         </div>
       </div>
 
       <!-- Widget Bar -->
       <div
-        class="mt-2 relative rounded overflow-hidden"
+        class="mt-2 relative rounded-full overflow-hidden"
         @mouseenter="show = true"
         @mouseleave="show = false"
       >
-        <div class="w-full h-4" :class="unpaidColor"></div>
+        <div class="w-full h-2" style="background: var(--line)"></div>
         <div
-          class="absolute inset-0 h-4"
-          :class="paidColor"
-          :style="`width: ${barWidth}%`"
+          class="paid-bar absolute inset-0 h-2"
+          :style="{ width: `${hasData ? barWidth : 0}%`, background: colors }"
         ></div>
       </div>
     </div>
+
+    <!-- Bills to act on, most late first -->
+    <ul v-if="openBills.length" class="mt-3">
+      <li
+        v-for="bill of openBills.slice(0, 4)"
+        :key="bill.name"
+        class="border-t border-line"
+      >
+        <button
+          class="
+            row-line
+            w-full
+            flex
+            items-center
+            gap-3
+            h-10
+            px-3
+            text-base text-start
+            dark:text-gray-25
+          "
+          :title="bill.name"
+          @click="openBill(bill.name)"
+        >
+          <span class="truncate">{{ bill.party }}</span>
+          <span
+            v-if="bill.daysLate"
+            class="text-sm text-attention whitespace-nowrap"
+          >
+            {{ getLateText(bill.daysLate) }}
+          </span>
+          <span class="ms-auto font-medium whitespace-nowrap">
+            {{ fyo.format(bill.amount, 'Currency') }}
+          </span>
+        </button>
+      </li>
+    </ul>
+    <button
+      v-if="openBills.length > 4"
+      class="link text-sm mt-2 ms-3"
+      @click="() => routeToInvoices('unpaid')"
+    >
+      {{ t`See all ${openBills.length} unpaid bills` }}
+    </button>
+    <p v-else-if="!openBills.length" class="mt-3 text-base text-muted">
+      {{ emptyMessage }}
+    </p>
     <MouseFollower
       v-if="hasData"
       :offset="15"
@@ -98,10 +135,10 @@ import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
 import MouseFollower from 'src/components/MouseFollower.vue';
 import { fyo } from 'src/initFyo';
-import { uicolors } from 'src/utils/colors';
+import { getLateText, getOpenBills, OpenBill } from 'src/utils/openBills';
 import { getDatesAndPeriodList } from 'src/utils/misc';
 import { PeriodKey } from 'src/utils/types';
-import { routeTo } from 'src/utils/ui';
+import { getFormRoute, routeTo } from 'src/utils/ui';
 import { safeParseFloat } from 'utils/index';
 import { PropType, defineComponent } from 'vue';
 import BaseDashboardChart from './BaseDashboardChart.vue';
@@ -138,7 +175,9 @@ export default defineComponent({
       paidCount: 0,
       barWidth: 40,
       period: 'This Year',
+      openBills: [],
     } as {
+      openBills: OpenBill[];
       show: boolean;
       period: PeriodKey;
       total: number;
@@ -152,37 +191,37 @@ export default defineComponent({
     };
   },
   computed: {
-    title(): string {
-      return fyo.schemaMap[this.schemaName]?.label ?? '';
+    isSales(): boolean {
+      return this.schemaName === ModelNameEnum.SalesInvoice;
     },
-    color(): 'blue' | 'pink' {
-      if (this.schemaName === ModelNameEnum.SalesInvoice) {
-        return 'blue';
+    title(): string {
+      return this.isSales ? t`Your sales bills` : t`Your purchase bills`;
+    },
+    emptyMessage(): string {
+      if (!this.count) {
+        return this.isSales
+          ? t`Bills you make will show here.`
+          : t`Bills from suppliers will show here.`;
       }
-      return 'pink';
+      return this.isSales
+        ? t`Every customer has paid.`
+        : t`Every supplier has been paid.`;
     },
     colors(): string {
-      return uicolors[this.color][this.darkMode ? '600' : '500'];
-    },
-    paidColor(): string {
-      if (!this.hasData) {
-        return this.darkMode ? 'bg-gray-700' : 'bg-gray-400';
-      }
-
-      return `bg-${this.color}-${this.darkMode ? '600' : '500'}`;
-    },
-    unpaidColor(): string {
-      if (!this.hasData) {
-        return `bg-gray-${this.darkMode ? '800' : '200'}`;
-      }
-
-      return `bg-${this.color}-${this.darkMode ? '700 bg-opacity-20' : '200'}`;
+      return this.isSales ? 'var(--money-in)' : 'var(--money-out)';
     },
   },
   async activated() {
     await this.setData();
+    this.openBills = await getOpenBills(
+      this.schemaName as 'SalesInvoice' | 'PurchaseInvoice'
+    );
   },
   methods: {
+    getLateText,
+    async openBill(name: string) {
+      await routeTo(getFormRoute(this.schemaName, name));
+    },
     async routeToInvoices(type: 'paid' | 'unpaid') {
       if (type === 'paid' && !this.paidCount) {
         return;
@@ -229,10 +268,6 @@ export default defineComponent({
       this.unpaidCount = countOutstanding;
       this.barWidth = (this.paid / (this.total || 1)) * 100;
     },
-    async newInvoice() {
-      const doc = fyo.doc.getNewDoc(this.schemaName);
-      await routeTo(`/edit/${this.schemaName}/${doc.name!}`);
-    },
 
     async getCounts(schemaName: string, fromDate: DateTime, toDate: DateTime) {
       const outstandingAmounts = await fyo.db.getAllRaw(schemaName, {
@@ -256,3 +291,17 @@ export default defineComponent({
   },
 });
 </script>
+<style scoped>
+.paid-bar {
+  transform-origin: left;
+  animation: grow 600ms var(--ease) backwards;
+}
+[dir='rtl'] .paid-bar {
+  transform-origin: right;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+</style>

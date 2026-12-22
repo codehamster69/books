@@ -1,5 +1,5 @@
 <template>
-  <div class="overflow-hidden" :style="outerContainerStyle">
+  <div class="overflow-hidden print-scale" :style="outerContainerStyle">
     <div
       :style="innerContainerStyle"
       :class="showOverflow ? 'overflow-auto no-scrollbar' : 'overflow-visible'"

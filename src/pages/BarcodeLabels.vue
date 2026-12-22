@@ -207,8 +207,7 @@ export default defineComponent({
   components: { PageHeader, Button, Link },
   data() {
     return {
-      inputClass:
-        'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100',
+      inputClass: 'h-8 field-box px-3 bg-transparent dark:text-gray-100',
       presets: labelPresets,
       presetId: labelPresets[0].id,
       previewLimit: 3,

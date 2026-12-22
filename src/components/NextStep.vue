@@ -1,0 +1,131 @@
+<template>
+  <div
+    v-if="step"
+    class="px-4 py-3 border-b border-line flex items-center gap-3 text-base"
+    data-testid="next-step"
+    role="status"
+  >
+    <svg
+      v-if="step.done"
+      :key="step.text"
+      viewBox="0 0 24 24"
+      class="w-5 h-5 flex-shrink-0"
+      fill="none"
+      stroke="var(--mark)"
+      stroke-width="4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path class="draw" pathLength="1" d="M4 13 L10 19 L21 6" />
+    </svg>
+    <p class="dark:text-gray-25">{{ step.text }}</p>
+    <button
+      v-if="step.action"
+      class="link font-semibold ms-auto whitespace-nowrap"
+      data-testid="next-step-action"
+      @click="step?.action?.()"
+    >
+      {{ step.actionLabel }}
+    </button>
+  </div>
+</template>
+<script lang="ts">
+import { t } from 'fyo';
+import { Doc } from 'fyo/model/doc';
+import { DateTime } from 'luxon';
+import { Invoice } from 'models/baseModels/Invoice/Invoice';
+import { getMakePaymentAction } from 'models/helpers';
+import { ModelNameEnum } from 'models/types';
+import { Money } from 'pesa';
+import { fyo } from 'src/initFyo';
+import { getLateText } from 'src/utils/openBills';
+import { can } from 'src/utils/session';
+import { defineComponent } from 'vue';
+
+type Step = {
+  text: string;
+  done?: boolean;
+  actionLabel?: string;
+  action?: () => unknown;
+};
+
+const PAYABLE = [ModelNameEnum.SalesInvoice, ModelNameEnum.PurchaseInvoice];
+
+/** Says in plain words where a record stands and what to do next. */
+export default defineComponent({
+  name: 'NextStep',
+  props: { doc: { type: Doc, required: true } },
+  computed: {
+    step(): Step | null {
+      const doc = this.doc;
+      if (doc.isCancelled) {
+        return { text: t`Cancelled. It no longer counts in your books.` };
+      }
+
+      if (doc.canSave) {
+        return { text: t`Not saved yet. Press Save to keep it.` };
+      }
+
+      if (doc.canSubmit) {
+        return {
+          text: t`Saved as a draft. Press Submit to add it to your books.`,
+        };
+      }
+
+      if (
+        doc instanceof Invoice &&
+        doc.isSubmitted &&
+        PAYABLE.includes(doc.schemaName as ModelNameEnum)
+      ) {
+        return this.getInvoiceStep(doc);
+      }
+
+      return null;
+    },
+  },
+  methods: {
+    getInvoiceStep(doc: Invoice): Step | null {
+      if (doc.isReturn || doc.isReturned) {
+        return null;
+      }
+
+      const outstanding = doc.outstandingAmount as Money;
+      if (outstanding.isZero()) {
+        return { text: t`Paid in full. Nothing left to do.`, done: true };
+      }
+
+      const party = String(doc.party ?? '');
+      const amount = fyo.format(outstanding, 'Currency');
+      const isSales = doc.schemaName === ModelNameEnum.SalesInvoice;
+      const late = this.getDaysLate(doc);
+      let text = isSales
+        ? t`${party} still has to pay you ${amount}.`
+        : t`You still have to pay ${party} ${amount}.`;
+      if (late > 0) {
+        text += ` (${getLateText(late)})`;
+      }
+
+      if (!can('create', ModelNameEnum.Payment)) {
+        return { text };
+      }
+
+      return {
+        text,
+        actionLabel: isSales ? t`Record money received` : t`Record money paid`,
+        action: () => getMakePaymentAction(fyo).action(doc, this.$router),
+      };
+    },
+    getDaysLate(doc: Invoice): number {
+      const due = doc.get('dueDate');
+      if (!(due instanceof Date)) {
+        return 0;
+      }
+
+      const today = DateTime.local().startOf('day');
+      const dueDay = DateTime.fromJSDate(due).startOf('day');
+      return Math.floor(today.diff(dueDay, 'days').days);
+    },
+  },
+});
+</script>

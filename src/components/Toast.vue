@@ -8,8 +8,8 @@
           text-gray-900
           dark:text-gray-25
           shadow-lg
-          px-3
-          py-2
+          px-4
+          py-3
           flex
           items-center
           mb-3
@@ -17,7 +17,7 @@
           z-30
           bg-white
           dark:bg-gray-850
-          rounded-lg
+          rounded-xl
           border
         "
         :class="[config.containerBorder]"
@@ -30,15 +30,7 @@
         />
         <div :class="actionText ? 'cursor-pointer' : ''" @click="actionClicked">
           <p class="text-base">{{ message }}</p>
-          <button
-            v-if="actionText"
-            class="
-              text-sm text-gray-700
-              dark:text-gray-300
-              hover:text-gray-800
-              dark:hover:text-gray-200
-            "
-          >
+          <button v-if="actionText" class="link text-sm">
             {{ actionText }}
           </button>
         </div>
@@ -136,12 +128,13 @@ export default defineComponent({
 <style scoped>
 .v-enter-active,
 .v-leave-active {
-  transition: all 150ms ease-out;
+  transition: opacity 180ms ease-out, transform 260ms var(--ease);
 }
 
 .v-enter-from,
 .v-leave-to {
   opacity: 0;
+  transform: translateY(16px);
 }
 
 .v-enter-to,

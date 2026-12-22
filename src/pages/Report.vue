@@ -1,6 +1,9 @@
 <template>
   <div class="flex flex-col w-full h-full">
-    <PageHeader :title="title">
+    <PageHeader
+      :title="title"
+      :explanation="getReportExplanation(reportClassName)"
+    >
       <DropdownWithActions
         v-for="group of groupedActions"
         :key="group.label"
@@ -30,7 +33,7 @@
     <!-- Filters -->
     <div
       v-if="report && report.filters.length"
-      class="grid grid-cols-5 gap-4 p-4 border-b dark:border-gray-800"
+      class="grid grid-cols-5 gap-4 p-4 border-b border-line"
     >
       <FormControl
         v-for="field in report.filters"
@@ -65,6 +68,7 @@ import ListReport from 'src/components/Report/ListReport.vue';
 import { fyo } from 'src/initFyo';
 import { shortcutsKey } from 'src/utils/injectionKeys';
 import { docsPathMap, getReport } from 'src/utils/misc';
+import { getReportExplanation } from 'src/utils/plainWords';
 import { docsPathRef } from 'src/utils/refs';
 import { ActionGroup } from 'src/utils/types';
 import { routeTo } from 'src/utils/ui';
@@ -95,7 +99,7 @@ export default defineComponent({
     },
   },
   setup() {
-    return { shortcuts: inject(shortcutsKey) };
+    return { shortcuts: inject(shortcutsKey), getReportExplanation };
   },
   data() {
     return {

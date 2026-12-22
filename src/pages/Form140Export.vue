@@ -136,7 +136,7 @@ const forms = {
 const handler = computed(() => forms[props.form]);
 
 const inputClass =
-  'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900';
+  'h-8 field-box px-3 bg-transparent dark:text-gray-100 dark:bg-gray-900';
 
 const today = new Date().toISOString().slice(0, 10);
 const currentYear = Number(getFinancialYearStart(today).slice(0, 4));

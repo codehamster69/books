@@ -11,7 +11,7 @@
           class="
             bg-white
             dark:bg-gray-850
-            rounded-lg
+            rounded-xl
             shadow-2xl
             border
             dark:border-gray-800
@@ -84,11 +84,11 @@ export default defineComponent({
 <style scoped>
 .v-enter-active,
 .v-leave-active {
-  transition: all 100ms ease-out;
+  transition: opacity 140ms ease-out;
 }
 
 .inner {
-  transition: all 150ms ease-out;
+  transition: transform 220ms var(--ease);
 }
 
 .v-enter-from,
@@ -98,11 +98,11 @@ export default defineComponent({
 
 .v-enter-from .inner,
 .v-leave-to .inner {
-  transform: translateY(-50px);
+  transform: translateY(14px) scale(0.97);
 }
 
 .v-enter-to .inner,
 .v-leave-from .inner {
-  transform: translateY(0px);
+  transform: none;
 }
 </style>

@@ -5,14 +5,9 @@
       w-36
       flex
       items-center
-      border
-      rounded
-      bg-gray-50
+      field-box
+      bg-transparent
       dark:text-gray-200
-      dark:border-gray-800
-      dark:bg-gray-890
-      dark:focus-within:bg-gray-900
-      focus-within:bg-gray-100
     "
   >
     <input

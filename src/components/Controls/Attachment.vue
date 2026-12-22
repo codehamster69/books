@@ -26,7 +26,7 @@
       <!-- Buttons -->
       <div class="me-2 flex gap-1">
         <!-- Upload Button -->
-        <button v-if="!value" class="p-0.5 rounded" @click="upload">
+        <button v-if="!value" class="btn p-0.5" @click="upload">
           <FeatherIcon
             name="upload"
             class="h-4 w-4 text-gray-600 dark:text-gray-400"
@@ -34,7 +34,7 @@
         </button>
 
         <!-- Download Button -->
-        <button v-if="value" class="p-0.5 rounded" @click="download">
+        <button v-if="value" class="btn p-0.5" @click="download">
           <FeatherIcon
             name="download"
             class="h-4 w-4 text-gray-600 dark:text-gray-400"
@@ -42,11 +42,7 @@
         </button>
 
         <!-- Clear Button -->
-        <button
-          v-if="value && !isReadOnly"
-          class="p-0.5 rounded"
-          @click="clear"
-        >
+        <button v-if="value && !isReadOnly" class="btn p-0.5" @click="clear">
           <FeatherIcon
             name="x"
             class="h-4 w-4 text-gray-600 dark:text-gray-400"

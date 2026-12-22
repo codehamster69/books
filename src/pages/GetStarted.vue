@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col overflow-y-hidden">
-    <PageHeader :title="t`Set Up Your Workspace`" />
+    <PageHeader :title="t`Get Started`" />
     <div
       class="
         flex-1
@@ -11,9 +11,11 @@
       <div
         v-for="section in sections"
         :key="section.label"
-        class="p-4 border-b dark:border-gray-800"
+        class="p-4 border-b border-line"
       >
-        <h2 class="font-medium dark:text-gray-25">{{ section.label }}</h2>
+        <h2 class="text-lg font-semibold dark:text-gray-25">
+          {{ section.label }}
+        </h2>
         <div class="flex mt-4 gap-4">
           <div
             v-for="item in section.items"
@@ -24,19 +26,17 @@
               class="
                 flex flex-col
                 justify-between
-                h-40
+                h-full
                 p-4
-                border
-                dark:border-gray-800 dark:text-gray-50
-                rounded-lg
+                border border-line
+                dark:text-gray-50
+                rounded-xl
               "
-              @mouseenter="() => (activeCard = item.key)"
-              @mouseleave="() => (activeCard = null)"
             >
               <div>
                 <component
                   :is="getIconComponent(item)"
-                  v-show="activeCard !== item.key && !isCompleted(item)"
+                  v-show="!isCompleted(item)"
                   class="mb-4"
                 />
                 <Icon
@@ -45,15 +45,12 @@
                   size="24"
                   class="w-5 h-5 mb-4"
                 />
-                <h3 class="font-medium">{{ item.label }}</h3>
-                <p class="mt-2 text-sm text-gray-800 dark:text-gray-400">
+                <h3 class="text-lg font-medium">{{ item.label }}</h3>
+                <p class="mt-1 text-sm text-muted">
                   {{ item.description }}
                 </p>
               </div>
-              <div
-                v-show="activeCard === item.key && !isCompleted(item)"
-                class="flex mt-2 overflow-hidden"
-              >
+              <div v-show="!isCompleted(item)" class="flex mt-4 -ms-1">
                 <Button
                   v-if="item.action"
                   class="leading-tight text-base"
@@ -103,7 +100,6 @@ export default defineComponent({
   },
   data() {
     return {
-      activeCard: null as string | null,
       sections: getGetStartedConfig(),
     };
   },
@@ -126,7 +122,6 @@ export default defineComponent({
     async handleAction({ key, action }: ListItem) {
       if (action) {
         action();
-        this.activeCard = null;
       }
 
       switch (key) {

@@ -21,4 +21,4 @@ Cost centre menus appear only when Enable Cost Centres is on.
 
 ## Forex revaluation
 
-If you have bills in a foreign currency, open **Common > Forex Revaluation**. Choose the **Revaluation date**, check the rates, and choose **Calculate**. Open foreign-currency bills are revalued and the gain or loss is posted to the account you choose. Choose **Post revaluation**: the entry is posted on that date and reversed the next day.
+If you have bills in a foreign currency, open **Parties & Items > Forex Revaluation**. Choose the **Revaluation date**, check the rates, and choose **Calculate**. Open foreign-currency bills are revalued and the gain or loss is posted to the account you choose. Choose **Post revaluation**: the entry is posted on that date and reversed the next day.

@@ -46,7 +46,8 @@
           w-3
           h-3
           cursor-pointer
-          hover:text-blue-500
+          hover:text-brand-600
+          dark:hover:text-brand-400
           text-gray-700
           dark:text-gray-200
         "
@@ -58,7 +59,8 @@
           w-3
           h-3
           cursor-pointer
-          hover:text-blue-500
+          hover:text-brand-600
+          dark:hover:text-brand-400
           text-gray-700
           dark:text-gray-200
         "

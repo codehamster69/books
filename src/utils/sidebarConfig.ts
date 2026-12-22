@@ -398,7 +398,7 @@ function getCompleteSidebar(): SidebarConfig {
       hidden: () => !!fyo.singles.SystemSettings?.hideGetStarted,
     },
     {
-      label: t`Dashboard`,
+      label: t`Home`,
       name: 'dashboard',
       route: '/',
       icon: 'dashboard',
@@ -526,7 +526,7 @@ function getCompleteSidebar(): SidebarConfig {
       ] as SidebarItem[],
     },
     {
-      label: t`Common`,
+      label: t`Parties & Items`,
       name: 'common-entries',
       icon: 'common-entries',
       route: '/list/JournalEntry',
@@ -562,7 +562,7 @@ function getCompleteSidebar(): SidebarConfig {
           schemaName: 'RecurringVoucher',
         },
         {
-          label: t`Party`,
+          label: t`All Parties`,
           name: 'party',
           route: '/list/Party',
           schemaName: 'Party',
