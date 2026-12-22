@@ -362,6 +362,7 @@ test('GSTR-3B', async (t) => {
   ]);
   t.deepEqual(json.itc_elg.itc_avl, [
     { ty: 'OTH', iamt: 0, camt: 45, samt: 45, csamt: 0 },
+    { ty: 'IMPG', iamt: 0, camt: 0, samt: 0, csamt: 0 },
     { ty: 'IMPS', iamt: 540, camt: 0, samt: 0, csamt: 0 },
     { ty: 'ISRC', iamt: 0, camt: 270, samt: 270, csamt: 0 },
   ]);

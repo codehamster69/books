@@ -158,6 +158,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/list/ItcReversal',
           schemaName: 'ItcReversal',
         },
+        {
+          label: t`Invoice Management (IMS)`,
+          name: 'ims',
+          route: '/ims',
+        },
       ],
     },
   ];

@@ -5,6 +5,9 @@ import { StockTransfer } from 'models/inventory/StockTransfer';
 import { BillOfEntry } from 'models/regionalModels/in/BillOfEntry';
 import { PurchaseInvoice } from 'models/regionalModels/in/PurchaseInvoice';
 import { ModelNameEnum } from 'models/types';
+import { getBookBillsOfEntry } from 'regional/in/gstr2b/bookDocuments';
+import { reconcileGstr2b } from 'regional/in/gstr2b/matchGstr2b';
+import { parseGstr2b } from 'regional/in/gstr2b/parseGstr2b';
 import { getUnpaidCredits } from 'regional/in/itc';
 import { getGstIssues } from 'reports/GoodsAndServiceTax/gstIssues';
 import {
@@ -362,6 +365,37 @@ test('GSTR-3B and GSTR-9 show imports and lost credit', async (t) => {
   ]);
   // The fans went back in June, so only lunch is left for the year.
   t.deepEqual(annual.table7.sec17, tax(0, 18));
+});
+
+test('bills of entry are checked against GSTR-2B', async (t) => {
+  const books = await getBookBillsOfEntry(fyo, '2026-05-01', '2026-05-31');
+  const boe = { portcode: 'INNSA1', boedt: '02-05-2026', isamd: 'N', cess: 0 };
+  const { documents } = parseGstr2b({
+    data: {
+      gstin,
+      rtnprd: '052026',
+      docdata: {
+        impg: [{ ...boe, boenum: 1234567, txval: 11100, igst: 1998 }],
+        impgsez: [
+          {
+            ctin: '29CCCCC0000C1Z5',
+            trdnm: 'SEZ Co',
+            boe: [{ ...boe, boenum: 7654321, txval: 100, igst: 18 }],
+          },
+        ],
+      },
+    },
+  });
+  t.deepEqual(
+    reconcileGstr2b(documents, books).map(({ status, portal }) => [
+      portal?.number,
+      status,
+    ]),
+    [
+      ['1234567', 'Matched'],
+      ['7654321', 'Missing in books'],
+    ]
+  );
 });
 
 test('credit on a bill unpaid for 180 days goes back, and returns once paid', async (t) => {

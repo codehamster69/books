@@ -1,8 +1,8 @@
 /**
  * Reads the GSTR-2B JSON file downloaded from the GST portal (Returns →
  * GSTR-2B → Download JSON). Only the sections that carry supplier documents
- * matched against purchase invoices are read: B2B invoices, credit/debit
- * notes, and their amendments. Amounts become exact decimal strings.
+ * matched against the books are read: B2B invoices, credit/debit notes, their
+ * amendments, and bills of entry for imports. Amounts become exact decimal strings.
  */
 import {
   DEFAULT_MONEY_SCALE,
@@ -10,8 +10,12 @@ import {
   unitsToDecimal,
 } from 'utils/exactMoney';
 
-export type Gstr2bSection = 'B2B' | 'B2BA' | 'CDNR' | 'CDNRA';
-export type Gstr2bDocType = 'Invoice' | 'Credit Note' | 'Debit Note';
+export type Gstr2bSection = 'B2B' | 'B2BA' | 'CDNR' | 'CDNRA' | 'IMPG';
+export type Gstr2bDocType =
+  | 'Invoice'
+  | 'Credit Note'
+  | 'Debit Note'
+  | 'Bill of Entry';
 
 export interface Gstr2bTaxes {
   taxable: string;
@@ -24,7 +28,7 @@ export interface Gstr2bTaxes {
 export interface Gstr2bDocument extends Gstr2bTaxes {
   section: Gstr2bSection;
   docType: Gstr2bDocType;
-  /** Supplier GSTIN */
+  /** Supplier GSTIN; for a bill of entry, the port code */
   gstin: string;
   tradeName: string;
   number: string;
@@ -182,6 +186,27 @@ export function parseGstr2b(json: unknown): Gstr2bFile {
         });
       }
     }
+  }
+
+  // Goods from abroad, and from SEZ units, which are listed by supplier.
+  const entries = [
+    ...list(docdata.impg),
+    ...list(docdata.impgsez).flatMap((supplier) =>
+      list(supplier.boe).map((entry) => ({
+        ...entry,
+        trdnm: supplier.trdnm,
+      }))
+    ),
+  ] as Json[];
+  for (const entry of entries) {
+    documents.push({
+      ...common({}, { ...entry, dt: entry.boedt }),
+      section: 'IMPG',
+      docType: 'Bill of Entry',
+      gstin: text(entry.portcode).toUpperCase(),
+      tradeName: text(entry.trdnm),
+      number: text(entry.boenum),
+    });
   }
 
   return {

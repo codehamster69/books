@@ -2,6 +2,7 @@ import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
 import Gstr2bReconciliation from 'src/pages/Gstr2bReconciliation.vue';
+import ImsActions from 'src/pages/ImsActions.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
 import EDocumentsExport from 'src/pages/EDocumentsExport.vue';
 import BankReconciliation from 'src/pages/BankReconciliation.vue';
@@ -118,6 +119,11 @@ const routes: RouteRecordRaw[] = [
     path: '/gstr-2b-reconciliation',
     name: 'GSTR-2B Reconciliation',
     component: Gstr2bReconciliation,
+  },
+  {
+    path: '/ims',
+    name: 'Invoice Management (IMS)',
+    component: ImsActions,
   },
   {
     path: '/import-from-tally',

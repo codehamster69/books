@@ -135,7 +135,7 @@
                     <a
                       v-if="row.book"
                       class="cursor-pointer underline"
-                      @click="openInvoice(row.book.name)"
+                      @click="openBook(row.book)"
                     >
                       {{ row.book.name }}
                     </a>
@@ -178,12 +178,16 @@ import { fyo } from 'src/initFyo';
 import { getSavePath, routeTo } from 'src/utils/ui';
 import { computed, ref, shallowRef } from 'vue';
 import { generateCSV, guardFormulas } from 'utils/csvParser';
-import { getBookPurchaseDocuments } from '../../regional/in/gstr2b/bookDocuments';
+import {
+  getBookBillsOfEntry,
+  getBookPurchaseDocuments,
+} from '../../regional/in/gstr2b/bookDocuments';
 import {
   reconcileGstr2b,
   summarizeReconciliation,
 } from '../../regional/in/gstr2b/matchGstr2b';
 import type {
+  BookPurchaseDocument,
   ReconciliationRow,
   ReconciliationStatus,
 } from '../../regional/in/gstr2b/matchGstr2b';
@@ -259,8 +263,10 @@ function notes(r: ReconciliationRow) {
   return parts.join('; ');
 }
 
-async function openInvoice(name: string) {
-  await routeTo(`/edit/PurchaseInvoice/${name}`);
+async function openBook({ docType, name }: BookPurchaseDocument) {
+  const schemaName =
+    docType === 'Bill of Entry' ? 'BillOfEntry' : 'PurchaseInvoice';
+  await routeTo(`/edit/${schemaName}/${name}`);
 }
 
 async function pickFile() {
@@ -300,11 +306,10 @@ async function reconcile() {
   busy.value = true;
   errorMessage.value = '';
   try {
-    const books = await getBookPurchaseDocuments(
-      fyo,
-      fromDate.value,
-      toDate.value
-    );
+    const books = [
+      ...(await getBookPurchaseDocuments(fyo, fromDate.value, toDate.value)),
+      ...(await getBookBillsOfEntry(fyo, fromDate.value, toDate.value)),
+    ];
     rows.value = reconcileGstr2b(file.value.documents, books, {
       tolerance: tolerance.value || '1',
     });

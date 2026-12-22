@@ -156,3 +156,52 @@ export async function getBookPurchaseDocuments(
     };
   });
 }
+
+/** Posted bills of entry between the two dates, known by port and number. */
+export async function getBookBillsOfEntry(
+  fyo: Fyo,
+  fromDate: string,
+  toDate: string
+): Promise<BookPurchaseDocument[]> {
+  const entries = await fyo.db.getAllRaw(ModelNameEnum.BillOfEntry, {
+    fields: [
+      'name',
+      'supplier',
+      'beNumber',
+      'portCode',
+      'date',
+      'assessableValue',
+      'duty',
+      'igst',
+    ],
+    filters: {
+      submitted: true,
+      cancelled: false,
+      date: [
+        '>=',
+        fromDate,
+        '<',
+        DateTime.fromISO(toDate).plus({ days: 1 }).toISODate(),
+      ],
+    },
+  });
+  const units = (value: unknown) =>
+    unitsFromDecimal(String(value ?? '0'), scale);
+  return entries.map((entry) => ({
+    name: String(entry.name),
+    party: String(entry.supplier),
+    gstin: String(entry.portCode).toUpperCase(),
+    docType: 'Bill of Entry',
+    number: String(entry.beNumber),
+    date: isoDate(entry.date),
+    // IGST is charged on the value and the customs duty together.
+    taxable: unitsToDecimal(
+      units(entry.assessableValue) + units(entry.duty),
+      scale
+    ),
+    igst: decimal(entry.igst),
+    cgst: decimal(0),
+    sgst: decimal(0),
+    cess: decimal(0),
+  }));
+}
