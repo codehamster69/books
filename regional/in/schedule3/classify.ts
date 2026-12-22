@@ -75,7 +75,7 @@ const profitAndLossRules: Record<'Income' | 'Expense', Rule[]> = {
     [/^(cost of )?(raw )?materials? consumed$/, 'materialsConsumed'],
     [/^purchases?( accounts?)?$/, 'purchases'],
     [
-      /^(salary|salaries|wages|bonus|gratuity|staff welfare|employee|provident fund|esic? contribution|directors?'? remuneration)\b/,
+      /^(salary|salaries|wages|bonus|gratuity|staff welfare|employee|employer|provident fund|esic? contribution|directors?'? remuneration)\b/,
       'employeeBenefits',
     ],
     [

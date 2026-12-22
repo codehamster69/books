@@ -148,7 +148,7 @@ abstract class ScheduleReport extends Report {
         fieldname: 'particulars',
         fieldtype: 'Data',
         label: t`Particulars`,
-        width: 5,
+        width: 4.4,
         align: 'left',
       },
       {
@@ -164,7 +164,7 @@ abstract class ScheduleReport extends Report {
         label: this.getColumnLabel(
           this.fyo.format(DateTime.fromISO(end).toJSDate(), 'Date')
         ),
-        width: 1.5,
+        width: 1.3,
         align: 'right' as const,
       })),
     ];
@@ -196,7 +196,7 @@ abstract class ScheduleReport extends Report {
     const { note = '', amounts, bold = false, indent = 0 } = options;
     const figures = [0, 1].map((i) => {
       if (!amounts) {
-        return { value: '', rawValue: '', align: 'right' as const, width: 1.5 };
+        return { value: '', rawValue: '', align: 'right' as const, width: 1.3 };
       }
 
       const shown = roundTo(amounts[i], this.scale, this.showIn!);
@@ -204,7 +204,7 @@ abstract class ScheduleReport extends Report {
         value: this.fyo.format(this.fyo.pesa(shown), 'Currency'),
         rawValue: Number(shown),
         align: 'right' as const,
-        width: 1.5,
+        width: 1.3,
         bold,
       };
     });
@@ -215,7 +215,7 @@ abstract class ScheduleReport extends Report {
           value: particulars,
           rawValue: particulars,
           align: 'left',
-          width: 5,
+          width: 4.4,
           bold,
           indent,
         },
