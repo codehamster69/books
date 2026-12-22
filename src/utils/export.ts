@@ -7,7 +7,7 @@ import {
   RawValue,
   TargetField,
 } from 'schemas/types';
-import { generateCSV } from 'utils/csvParser';
+import { generateCSV, guardFormulas } from 'utils/csvParser';
 import { generateXLSX } from 'utils/xlsx';
 import { GetAllOptions, QueryFilter } from 'utils/db/types';
 import { getMapFromList, safeParseFloat } from 'utils/index';
@@ -100,7 +100,7 @@ export async function getCsvExportData(
     filters,
     fyo
   );
-  return generateCSV(rows);
+  return generateCSV(guardFormulas(rows));
 }
 
 /**

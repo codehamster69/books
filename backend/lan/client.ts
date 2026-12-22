@@ -106,7 +106,8 @@ export class LanClient {
     } catch {
       throw new LanConnectionError('The host computer sent a damaged answer.');
     }
-    if (reply.nonce !== message.nonce) {
+    // A request echoed back carries the right nonce but no response.
+    if (reply.nonce !== message.nonce || !reply.response) {
       throw new LanConnectionError('The host computer sent a stale answer.');
     }
     return reply.response;

@@ -20,6 +20,8 @@ import {
   insertLicence,
   makeLicence,
   publicLicence,
+  revokeStatements,
+  unrevokeStatements,
 } from './licences.js';
 import { findPlan, indiaDate, term } from './pricing.js';
 
@@ -253,15 +255,7 @@ export async function revoke(
   const body = await readJson(request);
   const reason = text(body, 'reason', { min: 3, max: 300, label: 'Reason' });
   const now = Date.now();
-  const [res] = await env.DB.batch([
-    env.DB.prepare(
-      'UPDATE licences SET revoked_at = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL'
-    ).bind(now, reason, id),
-    env.DB.prepare(
-      `UPDATE commissions SET status = 'void' WHERE status = 'pending'
-       AND order_id = (SELECT order_id FROM licences WHERE id = ?)`
-    ).bind(id),
-  ]);
+  const [res] = await env.DB.batch(revokeStatements(env.DB, id, reason, now));
   if (!res.meta.changes) {
     throw new HttpError(404, 'No such active licence.');
   }
@@ -270,11 +264,7 @@ export async function revoke(
 }
 
 export async function unrevoke(env: Env, session: Session, id: string) {
-  const res = await env.DB.prepare(
-    "UPDATE licences SET revoked_at = NULL, revoke_reason = '' WHERE id = ? AND revoked_at IS NOT NULL"
-  )
-    .bind(id)
-    .run();
+  const [res] = await env.DB.batch(unrevokeStatements(env.DB, id));
   if (!res.meta.changes) {
     throw new HttpError(404, 'No such withdrawn licence.');
   }

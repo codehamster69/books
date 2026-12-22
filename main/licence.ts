@@ -125,6 +125,8 @@ export class LicenceManager {
       return;
     }
     this.#publicKey = await importPublicKey(this.#options.publicKey);
+    // A licence.json that can't be written must not stop the check itself.
+    const save = () => this.#save().catch(() => undefined);
     try {
       this.#stored = ((await fs.readJSON(this.#file)) as StoredLicence) ?? {};
     } catch {
@@ -138,10 +140,10 @@ export class LicenceManager {
     await this.#setTrialStart([this.#stored.trialStartedAt, ...remembered]);
     if (!this.#options.machineId && !this.#stored.fallbackMachine) {
       this.#stored.fallbackMachine = crypto.randomUUID().replace(/-/g, '');
-      await this.#save();
+      await save();
     }
     if (this.#rememberClock()) {
-      await this.#save();
+      await save();
     }
     if (this.#stored.key) {
       try {
@@ -264,7 +266,7 @@ export class LicenceManager {
     const changed = start !== this.#stored.trialStartedAt;
     this.#stored.trialStartedAt = start;
     if (changed) {
-      await this.#save();
+      await this.#save().catch(() => undefined);
     }
     // Rewrite every store, so one that was cleared is restored.
     await Promise.all(

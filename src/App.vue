@@ -133,7 +133,7 @@ import './styles/index.css';
 import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
-import { clearSession, setSession } from './utils/session';
+import { can, clearSession, setSession } from './utils/session';
 import { licence, licenceSummary, refreshLicence } from './utils/licence';
 import { showDialog, showToast } from './utils/interactive';
 import { setLanguageMap } from './utils/language';
@@ -447,7 +447,10 @@ export default defineComponent({
       ) {
         return this.setDesk(filePath);
       }
-      await updatePrintTemplates(fyo);
+      // Only an Admin may write print templates (backend/database/users.ts).
+      if (can('edit', ModelNameEnum.PrintTemplate)) {
+        await updatePrintTemplates(fyo);
+      }
 
       await this.setDesk(filePath);
       void this.warnAboutLedgerIntegrity(filePath);

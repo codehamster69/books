@@ -34,7 +34,7 @@ Open any invoice and choose **Print** or **Save as PDF** in the Print View. The 
 
 <img src="/screenshots/3-printview.webp" alt="Print View showing a GST invoice with Save as PDF and Print buttons." width="1440" height="900" loading="lazy" decoding="async" />
 
-For fully custom layouts there are also **Setup > Print Templates**.
+For fully custom layouts there are also **Setup > Print Templates**. When your company has users, only an Admin can change them.
 
 ## E-invoice QR on the bill
 

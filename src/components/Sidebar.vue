@@ -239,6 +239,23 @@
         </p>
       </button>
 
+      <button
+        class="
+          flex
+          text-sm text-gray-600
+          dark:text-gray-500
+          hover:text-gray-800
+          dark:hover:text-gray-400
+          gap-1
+          items-center
+        "
+        data-testid="about"
+        @click="showAbout = true"
+      >
+        <feather-icon name="info" class="h-4 w-4 flex-shrink-0" />
+        <p>{{ t`About` }}</p>
+      </button>
+
       <p
         v-if="showDevMode"
         class="text-xs text-gray-500 select-none cursor-pointer"
@@ -269,6 +286,8 @@
       <feather-icon name="chevrons-left" class="w-4 h-4" />
     </button>
 
+    <AboutModal :open="showAbout" @close="showAbout = false" />
+
     <ChangePasswordModal
       :open="showChangePassword"
       @close="showChangePassword = false"
@@ -295,6 +314,7 @@ import { DOCS_URL } from 'utils/brand';
 import { defineComponent, inject } from 'vue';
 import router from '../router';
 import { session } from 'src/utils/session';
+import AboutModal from './AboutModal.vue';
 import ChangePasswordModal from './ChangePasswordModal.vue';
 import Icon from './Icon.vue';
 import Modal from './Modal.vue';
@@ -308,6 +328,7 @@ const RETAIL_SETTINGS_EVENTS = [
 
 export default defineComponent({
   components: {
+    AboutModal,
     ChangePasswordModal,
     Icon,
     Modal,
@@ -334,6 +355,7 @@ export default defineComponent({
       showDevMode: false,
       showUserMenu: false,
       showChangePassword: false,
+      showAbout: false,
     } as {
       companyName: string;
       groups: SidebarConfig;
@@ -344,6 +366,7 @@ export default defineComponent({
       showDevMode: boolean;
       showUserMenu: boolean;
       showChangePassword: boolean;
+      showAbout: boolean;
     };
   },
   computed: {

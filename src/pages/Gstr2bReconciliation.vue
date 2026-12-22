@@ -179,7 +179,7 @@ import PageHeader from 'src/components/PageHeader.vue';
 import { fyo } from 'src/initFyo';
 import { getSavePath, routeTo } from 'src/utils/ui';
 import { computed, ref, shallowRef } from 'vue';
-import { generateCSV } from 'utils/csvParser';
+import { generateCSV, guardFormulas } from 'utils/csvParser';
 import { getBookPurchaseDocuments } from '../../regional/in/gstr2b/bookDocuments';
 import {
   reconcileGstr2b,
@@ -350,6 +350,6 @@ async function exportCsv() {
     'csv'
   );
   if (canceled || !filePath) return;
-  await ipc.saveData(generateCSV([header, ...body]), filePath);
+  await ipc.saveData(generateCSV(guardFormulas([header, ...body])), filePath);
 }
 </script>

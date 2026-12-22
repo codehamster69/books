@@ -11,7 +11,7 @@ import { hostname, networkInterfaces } from 'os';
 import config from 'utils/config';
 import type { BackendResponse } from 'utils/ipc/types';
 import { IPC_CHANNELS } from 'utils/messages';
-import type { DbChange } from '../backend/database/changeFeed';
+import type { ChangeBatch, DbChange } from '../backend/database/changeFeed';
 import databaseManager from '../backend/database/manager';
 import { LOCAL_CLIENT } from '../backend/database/requestContext';
 import { emitMainProcessError } from '../backend/helpers';
@@ -97,7 +97,7 @@ export class LanManager {
   #server?: LanServer;
   #serverDbPath?: string;
   #remote?: { client: LanClient; connection: SavedConnection };
-  #pending: DbChange[] = [];
+  #pending: ChangeBatch['changes'] = [];
   #flushTimer?: NodeJS.Timeout;
 
   constructor(main: Main) {
@@ -115,7 +115,8 @@ export class LanManager {
   }
 
   #queue(change: DbChange) {
-    this.#pending.push(change);
+    const { seq, schemaName, name } = change;
+    this.#pending.push({ seq, schemaName, name });
     this.#flushTimer ??= setTimeout(() => {
       this.#flushTimer = undefined;
       const changes = this.#pending;
@@ -124,7 +125,7 @@ export class LanManager {
     }, 200);
   }
 
-  #send(batch: { changes: DbChange[]; reload: boolean }) {
+  #send(batch: Pick<ChangeBatch, 'changes' | 'reload'>) {
     this.#main.mainWindow?.webContents.send(IPC_CHANNELS.LAN_CHANGES, batch);
   }
 

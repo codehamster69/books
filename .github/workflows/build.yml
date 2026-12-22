@@ -21,9 +21,11 @@ jobs:
             arch: x64
             # Config also lists arm64 and rpm for releases; CI checks one arch.
             targets: deb AppImage
-          - os: macos-15
+          # Intel: GitHub often has no Apple-silicon runner free and cancels
+          # the job. The release workflow builds both.
+          - os: macos-15-intel
             platform: mac
-            arch: arm64
+            arch: x64
           - os: windows-latest
             platform: win
             arch: x64
