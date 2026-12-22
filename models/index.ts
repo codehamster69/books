@@ -171,6 +171,9 @@ export async function getRegionalModels(
     './regionalModels/in/TaxBlockOpening'
   );
   const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
+  const { Gstr9cStatement } = await import(
+    './regionalModels/in/Gstr9cStatement'
+  );
   return {
     Address,
     Party,
@@ -184,5 +187,6 @@ export async function getRegionalModels(
     TdsChallan,
     TcsChallan,
     TaxBlockOpening,
+    Gstr9cStatement,
   };
 }

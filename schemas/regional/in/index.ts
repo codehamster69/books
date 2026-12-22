@@ -5,6 +5,7 @@ import BillOfEntry from './BillOfEntry.json';
 import BillOfEntryItem from './BillOfEntryItem.json';
 import EInvoiceRecord from './EInvoiceRecord.json';
 import FixedAsset from './FixedAsset.json';
+import Gstr9cStatement from './Gstr9cStatement.json';
 import Item from './Item.json';
 import ItcReversal from './ItcReversal.json';
 import LandedCostCharge from './LandedCostCharge.json';
@@ -26,6 +27,7 @@ export default [
   BillOfEntryItem,
   EInvoiceRecord,
   FixedAsset,
+  Gstr9cStatement,
   Item,
   ItcReversal,
   LandedCostCharge,

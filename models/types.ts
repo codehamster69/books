@@ -34,6 +34,7 @@ export enum ModelNameEnum {
   BillOfEntry = 'BillOfEntry',
   BillOfEntryItem = 'BillOfEntryItem',
   ItcReversal = 'ItcReversal',
+  Gstr9cStatement = 'Gstr9cStatement',
   Budget = 'Budget',
   BudgetAccount = 'BudgetAccount',
   JournalEntryAccount = 'JournalEntryAccount',
