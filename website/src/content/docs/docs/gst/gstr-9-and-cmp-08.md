@@ -1,6 +1,6 @@
 ---
-title: GSTR-9 and CMP-08
-description: Annual return for regular taxpayers and the quarterly statement for composition dealers.
+title: GSTR-9, CMP-08 and GSTR-4
+description: Annual return for regular taxpayers, and the quarterly statement and annual return for composition dealers.
 sidebar:
   order: 6
 ---
@@ -20,4 +20,19 @@ Ledra works out outward supplies (Tables 4 and 5), input tax credit on domestic 
 
 If you are registered under the composition scheme, set **Composition Scheme** in the accounting settings (Manufacturer 1%, Trader 1%, Restaurant 5% or Services 6%). A **CMP-08** report then appears under **GST** (it is hidden for regular taxpayers).
 
-Ledra works out the quarter's turnover and the tax at the flat rate, half CGST and half SGST/UTGST. CMP-08 is filed online on the GST portal, so Ledra gives you the figures to type in. Inward supplies under reverse charge are not tracked and show as zero.
+Ledra works out the quarter's turnover and the tax at the flat rate, half CGST and half SGST/UTGST. CMP-08 is filed online on the GST portal, so Ledra gives you the figures to type in. Purchases marked as reverse charge are shown separately, with the tax you owe on them.
+
+## GSTR-4 (composition annual return)
+
+Once a year a composition dealer also files GSTR-4. Open **GST > GSTR-4 Annual**, choose the financial year, check the figures and export the JSON. The file follows the GST portal's GSTR-4 offline tool (version 4.2); upload it on the portal and compare before you file.
+
+- **4A to 4D** list your purchases: from registered suppliers (with and without reverse charge), from unregistered suppliers, and services bought from abroad. Returns are taken off, so a figure can be below zero.
+- **5** adds up your four CMP-08 quarters. The portal fills this itself, so it is not in the file.
+- **6** shows your sales by tax rate, and your reverse charge purchases by rate. The portal works out the purchase rows from 4B to 4D.
+
+Before you export:
+
+- Save each unregistered supplier's PAN if you have it. The portal cannot take reverse charge purchases both within your state and from another state under one PAN (or under no PAN), and Ledra will not write the file until this is fixed.
+- Purchases of goods outside GST (such as petrol) and goods imported from abroad are left out.
+- The place of supply in Table 4 is always your own state, as the offline tool requires.
+- Table 7 (TDS and TCS credit), cess, interest and late fee are not worked out; the portal fills or asks for these.

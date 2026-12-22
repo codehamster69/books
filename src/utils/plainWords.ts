@@ -65,6 +65,7 @@ export function getReportExplanation(reportClassName: string): string {
     GSTR3B: t`Your monthly GST summary: tax collected, tax paid, tax due`,
     GSTR9: t`Your GST summary for the whole year`,
     CMP08: t`Quarterly GST statement for composition dealers`,
+    GSTR4: t`Yearly GST return for composition dealers`,
     GstCheck: t`Problems to fix before you file GST`,
     TdsDeductions: t`Tax you held back from payments to suppliers`,
     TcsCollections: t`Tax you collected from customers on top of the bill`,
