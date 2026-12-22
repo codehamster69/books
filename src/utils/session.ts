@@ -1,4 +1,5 @@
 import type { CustomRole, Role, UserSession } from 'backend/database/users';
+import { getImpliedDoctypes, isPayrollDoctype } from 'utils/payrollDoctypes';
 import { reactive } from 'vue';
 
 /** Same list as backend/database/users.ts, which the renderer cannot import. */
@@ -64,6 +65,7 @@ export const customRoleDoctypes = [
   'StockMovement',
   'Party',
   'Item',
+  'PayRun',
 ];
 
 /** Mirrors dataEntryVouchers in backend/database/users.ts. */
@@ -108,6 +110,14 @@ export function can(action: SessionAction, schemaName?: string): boolean {
   return true;
 }
 
+/** Mirrors checkRead in backend/database/users.ts. */
+export function canSee(schemaName: string): boolean {
+  if (!session.hasUsers || !isPayrollDoctype(schemaName)) {
+    return true;
+  }
+  return can('create', schemaName);
+}
+
 /** Mirrors checkCustomWrite in backend/database/users.ts. */
 function canCustom(
   role: CustomRole,
@@ -119,8 +129,7 @@ function canCustom(
     case 'edit':
     case 'delete':
       return schemaName
-        ? role.doctypes.includes(schemaName) ||
-            (schemaName === 'Address' && role.doctypes.includes('Party'))
+        ? role.doctypes.flatMap(getImpliedDoctypes).includes(schemaName)
         : role.doctypes.length > 0;
     case 'setup':
       return role.doctypes.length > 0;

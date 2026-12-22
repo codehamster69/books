@@ -1,0 +1,763 @@
+{
+  "lastReviewed": "2026-12-22",
+  "states": [
+    {
+      "state": "Maharashtra",
+      "rules": [
+        {
+          "from": "2023-04-01",
+          "to": null,
+          "appliesTo": "men",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 7500,
+              "amount": 0
+            },
+            {
+              "upTo": 10000,
+              "amount": 175
+            },
+            {
+              "upTo": null,
+              "amount": 200,
+              "specialMonth": {
+                "month": 2,
+                "amount": 300
+              }
+            }
+          ]
+        },
+        {
+          "from": "2023-04-01",
+          "to": null,
+          "appliesTo": "women",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 25000,
+              "amount": 0
+            },
+            {
+              "upTo": null,
+              "amount": 200,
+              "specialMonth": {
+                "month": 2,
+                "amount": 300
+              }
+            }
+          ]
+        }
+      ],
+      "exempt": "Armed and central armed police forces serving in the state, people aged 65 or more, textile badli workers, and people with a benchmark disability (or parents of such a child) are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/maharashtra",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Karnataka",
+      "rules": [
+        {
+          "from": "2025-04-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 24999,
+              "amount": 0
+            },
+            {
+              "upTo": null,
+              "amount": 200,
+              "specialMonth": {
+                "month": 2,
+                "amount": 300
+              }
+            }
+          ]
+        }
+      ],
+      "exempt": "Senior citizens aged 60 or more and certain disabled persons and armed forces members are exempt; check the Act.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/karnataka",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "West Bengal",
+      "rules": [
+        {
+          "from": "2014-04-01",
+          "to": "2026-09-30",
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 10000,
+              "amount": 0
+            },
+            {
+              "upTo": 15000,
+              "amount": 110
+            },
+            {
+              "upTo": 25000,
+              "amount": 130
+            },
+            {
+              "upTo": 40000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        },
+        {
+          "from": "2026-10-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 20000,
+              "amount": 0
+            },
+            {
+              "upTo": 30000,
+              "amount": 100
+            },
+            {
+              "upTo": 50000,
+              "amount": 140
+            },
+            {
+              "upTo": 100000,
+              "amount": 170
+            },
+            {
+              "upTo": null,
+              "amount": 208
+            }
+          ]
+        }
+      ],
+      "exempt": "Serving armed forces and BSF personnel on active duty are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/west-bengal",
+      "checked": "secondary",
+      "question": "Some blogs show other middle bands for the October 2026 schedule; the figures used match two sources. Confirm against the final notification 1407-F.T."
+    },
+    {
+      "state": "Gujarat",
+      "rules": [
+        {
+          "from": "2022-04-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 12000,
+              "amount": 0
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        }
+      ],
+      "exempt": "Check the Act for exemptions.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/gujarat",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Madhya Pradesh",
+      "rules": [
+        {
+          "from": "2018-04-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "year",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 225000,
+              "amount": 0
+            },
+            {
+              "upTo": 300000,
+              "amount": 125
+            },
+            {
+              "upTo": 400000,
+              "amount": 166,
+              "specialMonth": {
+                "month": 3,
+                "amount": 174
+              }
+            },
+            {
+              "upTo": null,
+              "amount": 208,
+              "specialMonth": {
+                "month": 3,
+                "amount": 212
+              }
+            }
+          ]
+        }
+      ],
+      "exempt": "Casual wage earners are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/madhya-pradesh",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Andhra Pradesh",
+      "rules": [
+        {
+          "from": "2013-02-06",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 15000,
+              "amount": 0
+            },
+            {
+              "upTo": 20000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        }
+      ],
+      "exempt": "People with a disability of 40% or more are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/andhra-pradesh",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Telangana",
+      "rules": [
+        {
+          "from": "2013-02-06",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 15000,
+              "amount": 0
+            },
+            {
+              "upTo": 20000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        }
+      ],
+      "exempt": "People with a disability of 40% or more are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/telangana",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Tamil Nadu",
+      "rules": [
+        {
+          "from": "2024-10-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "halfYear",
+          "deduct": "halfYearly",
+          "deductMonths": [8, 1],
+          "slabs": [
+            {
+              "upTo": 21000,
+              "amount": 0
+            },
+            {
+              "upTo": 30000,
+              "amount": 180
+            },
+            {
+              "upTo": 45000,
+              "amount": 425
+            },
+            {
+              "upTo": 60000,
+              "amount": 930
+            },
+            {
+              "upTo": 75000,
+              "amount": 1025
+            },
+            {
+              "upTo": null,
+              "amount": 1250
+            }
+          ]
+        }
+      ],
+      "exempt": "Greater Chennai Corporation rates only; every other local body sets its own.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/tamil-nadu",
+      "checked": "secondary",
+      "question": "Which local body is the workplace in? Outside Chennai the rates differ."
+    },
+    {
+      "state": "Kerala",
+      "rules": [
+        {
+          "from": "2024-10-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "halfYear",
+          "deduct": "halfYearly",
+          "deductMonths": [8, 2],
+          "slabs": [
+            {
+              "upTo": 11999,
+              "amount": 0
+            },
+            {
+              "upTo": 17999,
+              "amount": 320
+            },
+            {
+              "upTo": 29999,
+              "amount": 450
+            },
+            {
+              "upTo": 44999,
+              "amount": 600
+            },
+            {
+              "upTo": 99999,
+              "amount": 750
+            },
+            {
+              "upTo": 124999,
+              "amount": 1000
+            },
+            {
+              "upTo": null,
+              "amount": 1250
+            }
+          ]
+        }
+      ],
+      "exempt": "Certain disabled persons and others are exempt; check the local body.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/kerala",
+      "checked": "secondary",
+      "question": "Deduction months are the panchayat schedule; confirm for municipalities and corporations."
+    },
+    {
+      "state": "Assam",
+      "rules": [
+        {
+          "from": "2025-04-02",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 15000,
+              "amount": 0
+            },
+            {
+              "upTo": 24999,
+              "amount": 180
+            },
+            {
+              "upTo": null,
+              "amount": 208
+            }
+          ]
+        }
+      ],
+      "exempt": "Members of the armed forces are exempt.",
+      "source": "https://tax.assam.gov.in/AssamTimsInfo/GST/FORMATS/No.%20139%20169350-124%20Dated%2001-04-25.pdf",
+      "checked": "official",
+      "question": ""
+    },
+    {
+      "state": "Bihar",
+      "rules": [
+        {
+          "from": null,
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "year",
+          "deduct": "yearly",
+          "deductMonths": [11],
+          "slabs": [
+            {
+              "upTo": 300000,
+              "amount": 0
+            },
+            {
+              "upTo": 500000,
+              "amount": 1000
+            },
+            {
+              "upTo": 1000000,
+              "amount": 2000
+            },
+            {
+              "upTo": null,
+              "amount": 2500
+            }
+          ]
+        }
+      ],
+      "exempt": "Check the Act for exemptions.",
+      "source": "https://hrms.verdeshell.com/guides/professional-tax-slabs-by-state",
+      "checked": "secondary",
+      "question": "In which payroll month do you deduct Bihar PT? November is assumed, not verified."
+    },
+    {
+      "state": "Jharkhand",
+      "rules": [
+        {
+          "from": null,
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "year",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 300000,
+              "amount": 0
+            },
+            {
+              "upTo": 500000,
+              "amount": 100
+            },
+            {
+              "upTo": 800000,
+              "amount": 150
+            },
+            {
+              "upTo": 1000000,
+              "amount": 175
+            },
+            {
+              "upTo": null,
+              "amount": 208,
+              "specialMonth": {
+                "month": 3,
+                "amount": 212
+              }
+            }
+          ]
+        }
+      ],
+      "exempt": "Union defence and home ministry staff, BSF, and those working under 120 days in the year are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/jharkhand",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Punjab",
+      "rules": [
+        {
+          "from": "2018-04-19",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "year",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 400000,
+              "amount": 0
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        }
+      ],
+      "exempt": "Senior citizens and casual wage earners are exempt. State Development Tax; basis is annual taxable income.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/punjab",
+      "checked": "conflict",
+      "question": "The tax applies to income-tax payers. Is the threshold the new-regime 4,00,000 (used here) or the old-regime 2,50,000 for employees on the old regime? Sources differ."
+    },
+    {
+      "state": "Meghalaya",
+      "rules": [],
+      "exempt": "",
+      "source": "https://meggst.gov.in/ActsRules/Meghalaya%20professional%20amendment%20act%202022.pdf",
+      "checked": "conflict",
+      "question": "Please give the current notified Meghalaya salary schedule. The 2022 amendment moved rates to a notification we could not find; sites show 4-slab annual (nil up to 1,80,000, then 500/1000/1500/2500) or older 12-slab tables."
+    },
+    {
+      "state": "Tripura",
+      "rules": [
+        {
+          "from": "2018-07-25",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 7500,
+              "amount": 0
+            },
+            {
+              "upTo": 15000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 208
+            }
+          ]
+        }
+      ],
+      "exempt": "Armed forces members serving in Tripura are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/tripura",
+      "checked": "secondary",
+      "question": "Offrd reports a February 2025 amendment to the 2018 notification that could not be opened; confirm the slabs are unchanged."
+    },
+    {
+      "state": "Sikkim",
+      "rules": [
+        {
+          "from": "2006-04-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 20000,
+              "amount": 0
+            },
+            {
+              "upTo": 30000,
+              "amount": 125
+            },
+            {
+              "upTo": 40000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 200
+            }
+          ]
+        }
+      ],
+      "exempt": "Check the Act for exemptions.",
+      "source": "http://sikkimfred.gov.in/FRED%20Acts/Documents/TaxOnProfessionAct.pdf",
+      "checked": "secondary",
+      "question": "One source says the official rate PDF has inconsistent band limits and no later notification could be checked. Please confirm."
+    },
+    {
+      "state": "Manipur",
+      "rules": [
+        {
+          "from": "2020-04-01",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "year",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 100000,
+              "amount": 0
+            },
+            {
+              "upTo": 200000,
+              "amount": 150
+            },
+            {
+              "upTo": null,
+              "amount": 208,
+              "specialMonth": {
+                "month": 3,
+                "amount": 212
+              }
+            }
+          ]
+        }
+      ],
+      "exempt": "Armed forces serving in Manipur and casual wage earners (180 days or less) are exempt.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/manipur",
+      "checked": "secondary",
+      "question": "The start date of the 2020 amendment is from one source."
+    },
+    {
+      "state": "Mizoram",
+      "rules": [
+        {
+          "from": "2024-07-11",
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 5000,
+              "amount": 0
+            },
+            {
+              "upTo": 8000,
+              "amount": 75
+            },
+            {
+              "upTo": 10000,
+              "amount": 120
+            },
+            {
+              "upTo": 12000,
+              "amount": 150
+            },
+            {
+              "upTo": 15000,
+              "amount": 180
+            },
+            {
+              "upTo": 20000,
+              "amount": 195
+            },
+            {
+              "upTo": null,
+              "amount": 208
+            }
+          ]
+        }
+      ],
+      "exempt": "Armed forces are exempt; the Act does not cover the Lai, Mara and Chakma autonomous district areas.",
+      "source": "https://www.vayasyaseva.com/en-in/professional-tax/mizoram",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Nagaland",
+      "rules": [
+        {
+          "from": null,
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "month",
+          "deduct": "monthly",
+          "slabs": [
+            {
+              "upTo": 3999,
+              "amount": 0
+            },
+            {
+              "upTo": 4999,
+              "amount": 35
+            },
+            {
+              "upTo": 6999,
+              "amount": 75
+            },
+            {
+              "upTo": 8999,
+              "amount": 110
+            },
+            {
+              "upTo": 11999,
+              "amount": 180
+            },
+            {
+              "upTo": null,
+              "amount": 208
+            }
+          ]
+        }
+      ],
+      "exempt": "Check the Act for exemptions.",
+      "source": "https://nagalandtax.nic.in/docs/Professional%20Tax%20%20Rate.pdf",
+      "checked": "secondary",
+      "question": ""
+    },
+    {
+      "state": "Puducherry",
+      "rules": [
+        {
+          "from": null,
+          "to": null,
+          "appliesTo": "all",
+          "salaryBasis": "halfYear",
+          "deduct": "halfYearly",
+          "deductMonths": [9, 3],
+          "slabs": [
+            {
+              "upTo": 99999,
+              "amount": 0
+            },
+            {
+              "upTo": 200000,
+              "amount": 250
+            },
+            {
+              "upTo": 300000,
+              "amount": 500
+            },
+            {
+              "upTo": 400000,
+              "amount": 750
+            },
+            {
+              "upTo": 500000,
+              "amount": 1000
+            },
+            {
+              "upTo": null,
+              "amount": 1250
+            }
+          ]
+        }
+      ],
+      "exempt": "Check the Act for exemptions. These are statutory maximums; each council fixes its own rate.",
+      "source": "https://pdymun.in/images/tax/28-PART-II%20No%2028%20dated%2017-5-2017.pdf",
+      "checked": "official",
+      "question": "Which council is the workplace in, what rate has it fixed, and in which months is it deducted? September and March are assumed."
+    }
+  ],
+  "noTax": [
+    "Jammu and Kashmir",
+    "Himachal Pradesh",
+    "Chandigarh",
+    "Uttarakhand",
+    "Haryana",
+    "Delhi",
+    "Rajasthan",
+    "Uttar Pradesh",
+    "Arunachal Pradesh",
+    "Odisha",
+    "Chhattisgarh",
+    "Dadra and Nagar Haveli and Daman and Diu",
+    "Goa",
+    "Lakshadweep",
+    "Andaman and Nicobar Islands",
+    "Ladakh"
+  ]
+}

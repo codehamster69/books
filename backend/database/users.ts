@@ -2,6 +2,7 @@ import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
 import { ForbiddenError, ValidationError } from 'fyo/utils/errors';
 import type { Knex } from 'knex';
 import type { Schema } from 'schemas/types';
+import { getImpliedDoctypes, isPayrollDoctype } from 'utils/payrollDoctypes';
 import type { FieldValueMap } from './types';
 
 /**
@@ -49,12 +50,12 @@ export const customRoleDoctypes = [
   'StockMovement',
   'Party',
   'Item',
+  'PayRun',
 ];
 
-/** Writing these also lets a role write their linked records. */
-const impliedDoctypes: Record<string, string[]> = {
-  Party: ['Address'],
-};
+/** What a custom role may write, with the records that go along with it. */
+const getWritable = (permissions: CustomRole) =>
+  new Set(permissions.doctypes.flatMap(getImpliedDoctypes));
 
 export interface UserSession {
   username: string;
@@ -102,6 +103,7 @@ export const settingsSingles = new Set([
   'InventorySettings',
   'POSSettings',
   'Defaults',
+  'PayrollSettings',
   'ERPNextSyncSettings',
 ]);
 
@@ -609,6 +611,22 @@ export function checkWrite(
   }
 }
 
+/** Throws when the role may not see what people earn. */
+export function checkRead(
+  { role, permissions }: UserSession,
+  schemaName: string
+): void {
+  if (!isPayrollDoctype(schemaName)) {
+    return;
+  }
+  const allowed = isBuiltInRole(role)
+    ? role === 'Admin' || role === 'Accountant'
+    : !!permissions && getWritable(permissions).has(schemaName);
+  if (!allowed) {
+    throw new ForbiddenError(`${role} users cannot see payroll.`);
+  }
+}
+
 /**
  * Throws when the role may not post to the ledger or update a posted
  * voucher's running state (what is outstanding, returned or delivered).
@@ -622,7 +640,7 @@ export function checkPosting(
   const allowed = isBuiltInRole(role)
     ? role === 'Admin' || role === 'Accountant'
     : !!permissions?.canSubmit &&
-      (!ledgerFor || permissions.doctypes.includes(ledgerFor));
+      (!ledgerFor || getWritable(permissions).has(ledgerFor));
   if (!allowed) {
     throw new ForbiddenError(`${role} users cannot post to the books.`);
   }
@@ -642,10 +660,7 @@ function checkCustomWrite(
   if (owner.name === 'NumberSeries' && permissions.doctypes.length) {
     return;
   }
-  const writable = new Set(
-    permissions.doctypes.flatMap((d) => [d, ...(impliedDoctypes[d] ?? [])])
-  );
-  if (!writable.has(owner.name)) {
+  if (!getWritable(permissions).has(owner.name)) {
     deny(`change ${owner.name}`);
   }
   if (permissions.canSubmit) {

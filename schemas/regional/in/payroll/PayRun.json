@@ -1,0 +1,85 @@
+{
+  "name": "PayRun",
+  "label": "Pay Run",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "month",
+      "label": "Month",
+      "fieldtype": "AutoComplete",
+      "required": true,
+      "placeholder": "Choose the month",
+      "section": "Default"
+    },
+    {
+      "fieldname": "date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "employees",
+      "label": "Employees",
+      "fieldtype": "Table",
+      "target": "PayRunEmployee",
+      "edit": true,
+      "section": "Employees"
+    },
+    {
+      "fieldname": "adjustments",
+      "label": "Bonus, Overtime and Other Changes",
+      "fieldtype": "Table",
+      "target": "PayRunAdjustment",
+      "edit": true,
+      "section": "Changes This Month"
+    },
+    {
+      "fieldname": "lines",
+      "label": "Pay Lines",
+      "fieldtype": "Table",
+      "target": "PayRunLine",
+      "readOnly": true,
+      "hidden": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "gross",
+      "label": "Gross Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
+    },
+    {
+      "fieldname": "deductions",
+      "label": "Taken from Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
+    },
+    {
+      "fieldname": "net",
+      "label": "Net Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
+    },
+    {
+      "fieldname": "employerCost",
+      "label": "PF, ESI and LWF Paid by the Business",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
+    },
+    {
+      "fieldname": "pfCharges",
+      "label": "PF Insurance and Admin Charges",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
+    }
+  ],
+  "quickEditFields": ["month", "date", "net"],
+  "keywordFields": ["month"]
+}

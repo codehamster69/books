@@ -299,6 +299,7 @@ import type { CustomRole, Role, UserInfo } from 'backend/database/users';
 import Button from 'src/components/Button.vue';
 import LabeledInput from 'src/components/LabeledInput.vue';
 import Modal from 'src/components/Modal.vue';
+import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import {
   backendMessage,
@@ -332,7 +333,9 @@ export default defineComponent({
     return {
       session,
       roles: [...roles] as Role[],
-      customRoleDoctypes,
+      customRoleDoctypes: customRoleDoctypes.filter(
+        (name) => !!fyo.schemaMap[name]
+      ),
       customRoles: [] as CustomRole[],
       roleForm: emptyRole(),
       editingRole: null as CustomRole | null,

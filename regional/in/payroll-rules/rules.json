@@ -1,0 +1,88 @@
+{
+  "wages": { "maxExcludedPercent": 50 },
+  "pf": {
+    "ceilings": [
+      { "from": "2014-09-01", "amount": 15000 },
+      { "from": "2026-09-17", "amount": 25000 }
+    ],
+    "rate": 12,
+    "lowerRate": 10,
+    "epsRate": 8.33,
+    "edliRate": 0.5,
+    "adminRate": 0.5,
+    "adminMinimum": 500,
+    "epsEndAge": 58,
+    "dueDay": 15
+  },
+  "esi": {
+    "ceilings": [
+      { "from": "2017-01-01", "amount": 21000, "disability": 25000 }
+    ],
+    "employeeRate": 0.75,
+    "employerRate": 3.25,
+    "employeeExemptDailyWage": 176,
+    "periodStartMonths": [4, 10],
+    "dueDay": 15
+  },
+  "gratuity": {
+    "minYears": 5,
+    "daysPerYear": 15,
+    "daysPerMonth": 26,
+    "maximum": 2000000
+  },
+  "bonus": {
+    "eligibilityWage": 21000,
+    "calculationWage": 7000,
+    "minimumPercent": 8.33,
+    "maximumPercent": 20,
+    "minimumAmount": 100,
+    "minimumDays": 30
+  },
+  "incomeTax": [
+    {
+      "fromYear": 2026,
+      "cessPercent": 4,
+      "noPanPercent": 20,
+      "maxSection123": 150000,
+      "maxHomeLoanInterest": 200000,
+      "maxProfessionalTax": 2500,
+      "hraSalaryPercent": { "metro": 50, "other": 40 },
+      "New": {
+        "standardDeduction": 75000,
+        "slabs": [
+          { "upTo": 400000, "percent": 0 },
+          { "upTo": 800000, "percent": 5 },
+          { "upTo": 1200000, "percent": 10 },
+          { "upTo": 1600000, "percent": 15 },
+          { "upTo": 2000000, "percent": 20 },
+          { "upTo": 2400000, "percent": 25 },
+          { "upTo": null, "percent": 30 }
+        ],
+        "rebate": { "upToIncome": 1200000, "maximum": 60000, "marginal": true },
+        "surcharge": [
+          { "above": 5000000, "percent": 10 },
+          { "above": 10000000, "percent": 15 },
+          { "above": 20000000, "percent": 25 }
+        ]
+      },
+      "Old": {
+        "standardDeduction": 50000,
+        "slabs": [
+          { "upTo": 250000, "percent": 0 },
+          { "upTo": 500000, "percent": 5 },
+          { "upTo": 1000000, "percent": 20 },
+          { "upTo": null, "percent": 30 }
+        ],
+        "seniorNilUpTo": 300000,
+        "superSeniorNilUpTo": 500000,
+        "rebate": { "upToIncome": 500000, "maximum": 12500, "marginal": false },
+        "surcharge": [
+          { "above": 5000000, "percent": 10 },
+          { "above": 10000000, "percent": 15 },
+          { "above": 20000000, "percent": 25 },
+          { "above": 50000000, "percent": 37 }
+        ]
+      }
+    }
+  ]
+}

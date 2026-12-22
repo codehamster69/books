@@ -1,0 +1,40 @@
+{
+  "name": "PayRunLine",
+  "label": "Pay Line",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "target": "Employee"
+    },
+    {
+      "fieldname": "component",
+      "label": "Component",
+      "fieldtype": "Link",
+      "target": "SalaryComponent"
+    },
+    {
+      "fieldname": "type",
+      "label": "Type",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "wageKind",
+      "label": "For PF, ESI and Gratuity",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "taxTreatment",
+      "label": "For Income Tax",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency"
+    }
+  ],
+  "tableFields": ["employee", "component", "amount"]
+}

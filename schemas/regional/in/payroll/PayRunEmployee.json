@@ -1,0 +1,201 @@
+{
+  "name": "PayRunEmployee",
+  "label": "Employee Pay",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "target": "Employee",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "absentDays",
+      "label": "Unpaid Days",
+      "fieldtype": "Float",
+      "section": "Default"
+    },
+    {
+      "fieldname": "daysWorked",
+      "label": "Days Worked",
+      "fieldtype": "Float",
+      "section": "Default"
+    },
+    {
+      "fieldname": "paidLeave",
+      "label": "Paid Leave",
+      "fieldtype": "Float",
+      "section": "Default"
+    },
+    {
+      "fieldname": "overtimeHours",
+      "label": "Overtime Hours",
+      "fieldtype": "Float",
+      "section": "Default"
+    },
+    {
+      "fieldname": "paidDays",
+      "label": "Days Paid",
+      "fieldtype": "Float",
+      "readOnly": true,
+      "section": "Pay"
+    },
+    {
+      "fieldname": "gross",
+      "label": "Gross Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Pay"
+    },
+    {
+      "fieldname": "deductions",
+      "label": "Taken from Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Pay"
+    },
+    {
+      "fieldname": "net",
+      "label": "Net Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Pay"
+    },
+    {
+      "fieldname": "pf",
+      "label": "PF",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "esi",
+      "label": "ESI",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "professionalTax",
+      "label": "Professional Tax",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "lwf",
+      "label": "Labour Welfare Fund",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "tds",
+      "label": "Income Tax (TDS)",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "advance",
+      "label": "Advance Recovered",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "otherDeductions",
+      "label": "Other Deductions",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Taken from Pay"
+    },
+    {
+      "fieldname": "pfEmployer",
+      "label": "Employer PF",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Paid by the Business"
+    },
+    {
+      "fieldname": "pfPension",
+      "label": "Employer Pension (EPS)",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Paid by the Business"
+    },
+    {
+      "fieldname": "esiEmployer",
+      "label": "Employer ESI",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Paid by the Business"
+    },
+    {
+      "fieldname": "lwfEmployer",
+      "label": "Employer LWF",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Paid by the Business"
+    },
+    {
+      "fieldname": "fullWages",
+      "label": "Wages of a Full Month",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "wages",
+      "label": "Wages Earned",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "epfWages",
+      "label": "EPF Wages",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "epsWages",
+      "label": "EPS Wages",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "edliWages",
+      "label": "EDLI Wages",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "esiWages",
+      "label": "ESI Wages",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    },
+    {
+      "fieldname": "taxable",
+      "label": "Taxable Pay",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Worked Out On"
+    }
+  ],
+  "tableFields": [
+    "employee",
+    "absentDays",
+    "daysWorked",
+    "gross",
+    "deductions",
+    "net"
+  ]
+}

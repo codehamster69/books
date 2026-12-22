@@ -3,13 +3,14 @@ import { RawValueMap } from 'fyo/core/types';
 import { groupBy } from 'lodash';
 import { ModelNameEnum } from 'models/types';
 import { reports } from 'reports';
+import * as payrollReports from 'reports/Payroll';
 import { OptionField } from 'schemas/types';
 import { createFilters, routeFilters } from 'src/utils/filters';
 import { GetAllOptions } from 'utils/db/types';
 import { safeParseFloat } from 'utils/index';
 import { RouteLocationRaw } from 'vue-router';
 import { fuzzyMatch } from '.';
-import { can } from './session';
+import { can, canSee } from './session';
 import { isRetailSchema, showRetailFeatures } from './retailFeatures';
 import { getFormRoute, routeTo } from './ui';
 import { searchGroups } from '../../utils/types';
@@ -189,6 +190,13 @@ function getReportList(fyo: Fyo): SearchItem[] {
         return false;
       }
 
+      if (
+        r in payrollReports &&
+        !(fyo.schemaMap.PayRun && canSee(ModelNameEnum.PayRun))
+      ) {
+        return false;
+      }
+
       if (report.title.startsWith('GST') && !hasGstin) {
         return false;
       }
@@ -249,7 +257,7 @@ function getListViewList(fyo: Fyo): SearchItem[] {
 
   const standardLists = schemaNames
     .map((s) => fyo.schemaMap[s])
-    .filter((s) => s && !s.isChild && !s.isSingle)
+    .filter((s) => s && !s.isChild && !s.isSingle && canSee(s.name))
     .map(
       (s) =>
         ({
@@ -947,7 +955,11 @@ export class Search {
   _setSearchables() {
     for (const schemaName of Object.keys(this.fyo.schemaMap)) {
       const schema = this.fyo.schemaMap[schemaName];
-      if (!schema?.keywordFields?.length || this.searchables[schemaName]) {
+      if (
+        !schema?.keywordFields?.length ||
+        this.searchables[schemaName] ||
+        !canSee(schemaName)
+      ) {
         continue;
       }
 
