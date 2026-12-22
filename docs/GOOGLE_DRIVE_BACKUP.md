@@ -16,8 +16,9 @@ folder instead.
 - The app must stay **In production** (Google Auth Platform > Audience). In
   "Testing", every sign-in stops working after 7 days.
 - Home page `https://ledra.hokora.xyz`, privacy policy
-  `https://ledra.hokora.xyz/privacy`. Google asks for proof of owning the
-  domain through Search Console.
+  `https://ledra.hokora.xyz/privacy`. Search Console proves who owns the
+  site through `website/public/google2fd3cce40bdab5b5.html`: don't delete it,
+  or Google stops showing Ledra's name at sign-in.
 
 Keep this Google Cloud project for good: `drive.file` access belongs to the
 project, so a new one could not see backups made with the old one.
