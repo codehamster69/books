@@ -87,26 +87,6 @@ onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
         </Transition>
       </router-view>
     </div>
-
-    <!-- Show Sidebar Button -->
-    <button
-      v-show="!showSidebar"
-      class="
-        absolute
-        bottom-0
-        start-0
-        text-gray-600
-        dark:text-gray-400
-        btn
-        rtl-rotate-180
-        p-1
-        m-4
-      "
-      :title="t`Show sidebar`"
-      @click="() => toggleSidebar()"
-    >
-      <feather-icon name="chevrons-right" class="w-4 h-4" />
-    </button>
   </div>
 </template>
 <script lang="ts">

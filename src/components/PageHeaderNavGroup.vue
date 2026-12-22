@@ -1,5 +1,16 @@
 <template>
   <div class="flex items-center gap-1">
+    <!-- The way back to a hidden sidebar, at the top of every page -->
+    <button
+      v-if="!showSidebar"
+      class="btn nav-link"
+      data-testid="show-sidebar"
+      :title="t`Show menu`"
+      :aria-label="t`Show menu`"
+      @click="toggleSidebar(true)"
+    >
+      <feather-icon name="sidebar" class="w-4 h-4 rtl-rotate-180" />
+    </button>
     <SearchBar />
     <!-- Back Button -->
     <button
@@ -29,7 +40,8 @@ import { shortcutsKey } from 'src/utils/injectionKeys';
 import { ref, inject } from 'vue';
 import { defineComponent } from 'vue';
 import SearchBar from './SearchBar.vue';
-import { historyState } from 'src/utils/refs';
+import { historyState, showSidebar } from 'src/utils/refs';
+import { toggleSidebar } from 'src/utils/ui';
 
 const COMPONENT_NAME = 'PageHeaderNavGroup';
 
@@ -38,6 +50,8 @@ export default defineComponent({
   setup() {
     return {
       historyState,
+      showSidebar,
+      toggleSidebar,
       backlink: ref<HTMLButtonElement | null>(null),
       shortcuts: inject(shortcutsKey),
     };

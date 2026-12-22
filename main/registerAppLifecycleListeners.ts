@@ -3,6 +3,7 @@ import { app } from 'electron';
 import installExtension, { VUEJS3_DEVTOOLS } from 'electron-devtools-installer';
 import { Main } from '../main';
 import { rendererLog } from './helpers';
+import { setApplicationMenu } from './menu';
 import { emitMainProcessError } from 'backend/helpers';
 
 export default function registerAppLifecycleListeners(main: Main) {
@@ -48,6 +49,7 @@ export default function registerAppLifecycleListeners(main: Main) {
   });
 
   app.on('ready', () => {
+    setApplicationMenu(main);
     if (!main.isDevelopment) {
       main.registerAppProtocol();
     }

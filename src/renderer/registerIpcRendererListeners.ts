@@ -1,10 +1,16 @@
 import { handleError } from 'src/errorHandling';
 import { fyo } from 'src/initFyo';
 import { applyLanChanges } from 'src/utils/lan';
+import { about } from 'src/utils/refs';
 
 export default function registerIpcRendererListeners() {
   ipc.registerLanChangesListener((batch) => {
     applyLanChanges(fyo, batch).catch(() => undefined);
+  });
+
+  ipc.registerShowAboutListener((check) => {
+    about.open = true;
+    about.check = check;
   });
 
   ipc.registerMainProcessErrorListener(

@@ -1,7 +1,10 @@
-**Ledra** is GST-ready accounting for Indian businesses. This version adds payroll and the GST returns and company accounts that were still missing.
+**Ledra** is GST-ready accounting for Indian businesses. This version fixes the hidden menu and updating on a Mac. It also has everything from 0.41.0: payroll, and the GST returns and company accounts that were still missing.
 
 ## What's new
 
+- **Bring the menu back.** When you hide the side menu, a button at the top of every page brings it back.
+- **Version and updates.** Ledra shows its version at the bottom of the side menu and on the welcome screen. Click it to check for updates.
+- **Updating on a Mac.** Version 0.37 and older show an error about a code signature when they try to update. Download this version and drag it into Applications to replace the old one: your companies are kept. From now on Ledra tells you about a new version and opens the download page.
 - **Payroll.** Employees, monthly pay runs with PF, ESI, professional tax, labour welfare fund and income tax, payslips, PF and ESI files, the salary TDS return (Form 138, April to December) and payroll reports. Have your accountant check the first month's salaries, and check the PF and ESI files when you first upload them: we have not yet tried them on the portals.
 - **More GST returns.** GSTR-4 for composition dealers, GSTR-9C, and accepting or rejecting suppliers' bills for the Invoice Management System (IMS).
 - **Goods from abroad.** Enter the bill of entry to claim the IGST paid to customs, and add duty and freight to the cost of the goods.

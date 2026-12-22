@@ -8,3 +8,5 @@ export const historyState = reactive({
   forward: !!(history.state as HistoryState)?.forward,
   back: !!(history.state as HistoryState)?.back,
 });
+/** The About window; `check` makes it look for updates straight away. */
+export const about = reactive({ open: false, check: false });

@@ -10,7 +10,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { ConfigMap } from 'fyo/core/types';
 import config from 'utils/config';
 import type { DatabaseMethod } from 'utils/db/types';
-import type { BackendResponse } from 'utils/ipc/types';
+import type { BackendResponse, UpdateCheck } from 'utils/ipc/types';
 import type { LicenceStatus } from 'utils/licence';
 import type {
   EmailAttachment,
@@ -180,8 +180,11 @@ const ipc = {
     )) as boolean;
   },
 
-  async checkForUpdates() {
-    await ipcRenderer.invoke(IPC_ACTIONS.CHECK_FOR_UPDATES);
+  /** `manual`: the user asked, so there is always an answer to show. */
+  async checkForUpdates(manual = false) {
+    return (await ipcRenderer.invoke(IPC_ACTIONS.CHECK_FOR_UPDATES, manual)) as
+      | UpdateCheck
+      | undefined;
   },
 
   openLink(link: string) {
@@ -357,6 +360,12 @@ const ipc = {
   registerConsoleLogListener(listener: (...args: unknown[]) => void) {
     ipcRenderer.on(IPC_CHANNELS.CONSOLE_LOG, (_event, ...args: unknown[]) =>
       listener(...args)
+    );
+  },
+
+  registerShowAboutListener(listener: (check: boolean) => void) {
+    ipcRenderer.on(IPC_CHANNELS.SHOW_ABOUT, (_event, check: boolean) =>
+      listener(check)
     );
   },
 
