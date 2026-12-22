@@ -2,23 +2,27 @@
   <div>
     <!-- Title and Period Selector -->
     <div class="flex items-center justify-between">
-      <div class="font-semibold text-base dark:text-white">
-        {{ t`Cashflow` }}
+      <div class="font-semibold text-lg dark:text-white">
+        {{ t`Money in and out` }}
       </div>
 
       <!-- Chart Legend -->
       <div v-if="hasData" class="flex text-base gap-8">
         <div class="flex items-center gap-2">
           <span
-            class="w-3 h-3 rounded-sm inline-block bg-blue-500 dark:bg-blue-600"
+            class="w-4 h-1 rounded-full inline-block"
+            style="background: var(--money-in)"
           />
-          <span class="text-gray-900 dark:text-gray-25">{{ t`Inflow` }}</span>
+          <span class="text-gray-900 dark:text-gray-25">{{ t`Money in` }}</span>
         </div>
         <div class="flex items-center gap-2">
           <span
-            class="w-3 h-3 rounded-sm inline-block bg-pink-500 dark:bg-pink-600"
+            class="w-4 h-1 rounded-full inline-block"
+            style="background: var(--money-out)"
           />
-          <span class="text-gray-900 dark:text-gray-25">{{ t`Outflow` }}</span>
+          <span class="text-gray-900 dark:text-gray-25">{{
+            t`Money out`
+          }}</span>
         </div>
       </div>
       <div v-else class="w-16 h-5 bg-gray-200 dark:bg-gray-700 rounded" />
@@ -44,6 +48,7 @@
       :x-labels="chartData.xLabels"
       :format="chartData.format"
       :format-x="chartData.formatX"
+      :format-y="chartData.formatY"
       :y-max="chartData.yMax"
       :draw-labels="hasData"
       :show-tooltip="hasData"
@@ -55,7 +60,7 @@ import { AccountTypeEnum } from 'models/baseModels/Account/types';
 import { ModelNameEnum } from 'models/types';
 import LineChart from 'src/components/Charts/LineChart.vue';
 import { fyo } from 'src/initFyo';
-import { formatXLabels, getYMax } from 'src/utils/chart';
+import { formatXLabels, getAxisFormat, getYMax } from 'src/utils/chart';
 import { uicolors } from 'src/utils/colors';
 import { getDatesAndPeriodList } from 'src/utils/misc';
 import DashboardChartBase from './BaseDashboardChart.vue';
@@ -90,8 +95,8 @@ export default defineComponent({
     chartData() {
       let data = this.data;
       let colors = [
-        uicolors.blue[this.darkMode ? '600' : '500'],
-        uicolors.pink[this.darkMode ? '600' : '500'],
+        uicolors.brand[this.darkMode ? '400' : '500'],
+        uicolors.marigold['500'],
       ];
       if (!this.hasData) {
         data = dummyData;
@@ -115,6 +120,7 @@ export default defineComponent({
         format,
         yMax,
         formatX: formatXLabels,
+        formatY: getAxisFormat(),
         gridColor: this.darkMode ? 'rgba(200, 200, 200, 0.2)' : undefined,
         fontColor: this.darkMode ? uicolors.gray['400'] : undefined,
       };

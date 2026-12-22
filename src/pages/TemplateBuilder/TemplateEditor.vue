@@ -247,9 +247,9 @@ function getCompletionOption(
 
 .cm-button {
   background-image: none !important;
-  background-color: theme('colors.gray.200') !important;
-  color: theme('colors.gray.700') !important;
-  border: none !important;
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
 }
 
 .cm-textfield {

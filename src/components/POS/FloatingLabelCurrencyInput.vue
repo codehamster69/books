@@ -12,69 +12,30 @@
       class="
         block
         px-2.5
-        pb-2.5
-        pt-4
+        pb-1.5
+        pt-6
         w-full
         font-medium
         text-gray-900
         dark:text-gray-100
-        bg-gray-25
-        dark:bg-gray-850
-        rounded-lg
-        border border-gray-200
-        dark:border-gray-800
+        field-box
+        bg-transparent
         appearance-none
         focus:outline-none focus:ring-0
-        peer
       "
     />
+    <span class="absolute start-2.5 bottom-2 text-muted pointer-events-none">{{
+      currency ? fyo.currencySymbols[currency] : undefined
+    }}</span>
     <label
-      for="floating_outlined"
-      :class="size === 'large' ? 'text-xl' : 'text-md'"
       class="
         absolute
+        start-2.5
+        top-1.5
+        whitespace-nowrap
         font-medium
-        text-gray-500
-        duration-300
-        transform
-        -translate-y-4
-        scale-75
-        top-8
-        z-10
-        origin-[0]
-        bg-white2
-        px-2
-        peer-focus:px-2 peer-focus:text-blue-600
-        peer-placeholder-shown:scale-100
-        peer-placeholder-shown:-translate-y-1/2
-        peer-placeholder-shown:top-1/2
-        peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4
-        left-1
-      "
-      >{{ currency ? fyo.currencySymbols[currency] : undefined }}</label
-    >
-    <label
-      for="floating_outlined"
-      :class="size === 'large' ? 'text-xl' : 'text-md'"
-      class="
-        absolute
-        font-medium
-        text-gray-500
-        duration-300
-        transform
-        -translate-y-4
-        scale-75
-        top-1
-        z-10
-        origin-[0]
-        bg-white2
-        px-2
-        peer-focus:px-2 peer-focus:text-blue-600
-        peer-placeholder-shown:scale-100
-        peer-placeholder-shown:-translate-y-1/2
-        peer-placeholder-shown:top-1/2
-        peer-focus:top-2 peer-focus:scale-75 peer-focus:-translate-y-4
-        left-1
+        text-sm text-muted
+        pointer-events-none
       "
       >{{ df.label }}</label
     >

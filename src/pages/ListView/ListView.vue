@@ -1,6 +1,6 @@
 <template>
   <div class="flex flex-col">
-    <PageHeader :title="title">
+    <PageHeader :title="title" :explanation="explanation">
       <Button
         v-if="
           schemaName === 'Item' &&
@@ -24,8 +24,9 @@
             top-full
             mt-1
             bg-white
-            border border-gray-300
-            rounded
+            dark:bg-gray-850
+            border border-line
+            rounded-lg
             shadow-lg
             z-10
             w-40
@@ -34,7 +35,7 @@
           <div
             v-for="option in actionOptions"
             :key="option.value"
-            class="px-4 py-2 hover:bg-gray-100 cursor-pointer text-sm"
+            class="row-line px-4 py-2 cursor-pointer text-base"
             @click="createInvoice(option.value)"
           >
             {{ option.label }}
@@ -57,11 +58,10 @@
         ref="makeNewDocButton"
         :icon="true"
         type="primary"
-        :padding="false"
-        class="px-3"
         @click="handleMakeNewDoc"
       >
         <feather-icon name="plus" class="w-4 h-4" />
+        {{ createLabel }}
       </Button>
     </PageHeader>
     <List
@@ -70,6 +70,8 @@
       :list-config="listConfig"
       :filters="filters"
       :can-create="canCreate"
+      :create-label="createLabel"
+      :explanation="explanation"
       :is-selection-mode="isSelectionMode"
       class="flex-1 flex h-full"
       @open-doc="openDoc"
@@ -110,6 +112,7 @@ import {
   docsPathMap,
   getCreateFiltersFromListViewFilters,
 } from 'src/utils/misc';
+import { getListExplanation } from 'src/utils/plainWords';
 import { docsPathRef } from 'src/utils/refs';
 import { getFormRoute, routeTo } from 'src/utils/ui';
 import { QueryFilter } from 'utils/db/types';
@@ -172,6 +175,13 @@ export default defineComponent({
       }
 
       return fyo.schemaMap[this.schemaName]?.label ?? this.schemaName;
+    },
+    explanation(): string {
+      return getListExplanation(this.schemaName);
+    },
+    createLabel(): string {
+      const label = fyo.schemaMap[this.schemaName]?.label ?? '';
+      return this.t`New ${label}`;
     },
     fields(): Field[] {
       return fyo.schemaMap[this.schemaName]?.fields ?? [];

@@ -1,16 +1,8 @@
 <template>
   <div
-    class="
-      px-4
-      flex
-      justify-between
-      items-center
-      h-row-largest
-      flex-shrink-0
-      dark:bg-gray-875
-    "
+    class="px-4 flex justify-between items-center h-row-largest flex-shrink-0"
     :class="[
-      border ? 'border-b dark:border-gray-800' : '',
+      border ? 'border-b border-line' : '',
       platform !== 'Windows' ? 'window-drag' : '',
     ]"
   >
@@ -23,23 +15,19 @@
     </Transition>
 
     <div
-      class="flex items-center window-no-drag gap-4 me-auto"
+      class="flex items-center window-no-drag gap-3 me-auto min-w-0"
       :class="platform === 'Mac' && languageDirection === 'rtl' ? 'me-18' : ''"
     >
       <!-- Nav Group -->
       <PageHeaderNavGroup />
-      <h1
-        v-if="title"
-        class="
-          text-xl
-          font-semibold
-          select-none
-          whitespace-nowrap
-          dark:text-white
-        "
-      >
-        {{ title }}
-      </h1>
+      <div v-if="title" class="min-w-0 select-none dark:text-white">
+        <h1 class="text-xl font-semibold whitespace-nowrap leading-tight">
+          {{ title }}
+        </h1>
+        <p v-if="explanation" class="text-sm text-muted truncate">
+          {{ explanation }}
+        </p>
+      </div>
 
       <!-- Left Slot -->
       <div class="flex items-stretch window-no-drag gap-4">
@@ -66,6 +54,8 @@ export default defineComponent({
   components: { Transition, PageHeaderNavGroup },
   props: {
     title: { type: String, default: '' },
+    /** One plain sentence under the title saying what the page is for */
+    explanation: { type: String, default: '' },
     border: { type: Boolean, default: true },
     searchborder: { type: Boolean, default: true },
   },

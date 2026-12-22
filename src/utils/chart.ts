@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon';
+import { fyo } from 'src/initFyo';
 
 export function prefixFormat(value: number): string {
   /*
@@ -19,6 +20,27 @@ export function prefixFormat(value: number): string {
   const num = Math.round(value / Math.pow(10, three * 3));
   const suffix = ['', 'K', 'M', 'B', 'T', 'Q', 'P'][three];
   return `${num} ${suffix}`;
+}
+
+/** Axis labels in thousands, lakhs and crores, as read in India. */
+export function indianPrefixFormat(value: number): string {
+  const size = Math.abs(value);
+  const [divisor, suffix] =
+    size >= 1e7
+      ? [1e7, 'Cr']
+      : size >= 1e5
+      ? [1e5, 'L']
+      : size >= 1e3
+      ? [1e3, 'K']
+      : [1, ''];
+  const num = value / divisor;
+  const digits = suffix && Math.abs(num) < 10 ? 1 : 0;
+  return `${Number(num.toFixed(digits))} ${suffix}`.trim();
+}
+
+export function getAxisFormat(): (value: number) => string {
+  const isIndia = fyo.singles.SystemSettings?.countryCode === 'in';
+  return isIndia ? indianPrefixFormat : prefixFormat;
 }
 
 export function euclideanDistance(

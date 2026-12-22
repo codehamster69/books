@@ -2,7 +2,7 @@
   <div class="flex gap-2">
     <div
       class="w-1/2 overflow-y-auto custom-scroll custom-scroll-thumb2"
-      style="height: 81vh"
+      style="height: calc(100vh - 15rem)"
     >
       <Row
         :ratio="ratio"
@@ -15,7 +15,8 @@
           border
           rounded-t-md
           text-gray-600
-          dark:border-gray-800 dark:text-gray-400
+          border-line
+          dark:text-gray-400
         "
       >
         <div
@@ -44,8 +45,8 @@
           justify-center
           group
           h-row-mid
-          hover:bg-gray-25
-          dark:border-gray-800 dark:bg-gray-890
+          row-line
+          border-line
         "
         @click="handleChange(row)"
       >
@@ -62,7 +63,7 @@
 
     <div
       class="w-1/2 overflow-y-auto custom-scroll custom-scroll-thumb2"
-      style="height: calc(80vh - 20rem)"
+      style="height: calc(100vh - 15rem)"
     >
       <Row
         :ratio="ratio"
@@ -75,7 +76,8 @@
           border
           rounded-t-md
           text-gray-600
-          dark:border-gray-800 dark:text-gray-400
+          border-line
+          dark:text-gray-400
         "
       >
         <div
@@ -103,8 +105,8 @@
           justify-center
           group
           h-row-mid
-          hover:bg-gray-25
-          dark:bg-gray-890 dark:border-gray-800
+          row-line
+          border-line
         "
         @click="handleChange(row)"
       >
@@ -144,7 +146,7 @@ export default defineComponent({
   },
   computed: {
     ratio() {
-      return [1, 1, 1, 0.7];
+      return [2, 1.3, 0.6, 0.7];
     },
     tableFields() {
       const fields = [

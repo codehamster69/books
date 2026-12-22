@@ -22,7 +22,7 @@
       />
       <p
         v-if="schema.label && !(canShowBarcode || canShowExchangeRate)"
-        class="text-xl font-semibold items-center text-gray-600"
+        class="text-xl font-semibold items-center dark:text-gray-25"
       >
         {{ schema.label }}
       </p>
@@ -83,17 +83,11 @@
     <template #body>
       <FormHeader
         :form-title="title"
-        class="
-          sticky
-          top-0
-          bg-white
-          dark:bg-gray-890
-          border-b
-          dark:border-gray-800
-        "
+        class="sticky top-0 bg-white dark:bg-gray-875 border-b border-line"
       >
         <StatusPill v-if="hasDoc" :doc="doc" />
       </FormHeader>
+      <NextStep v-if="hasDoc" :doc="doc" />
 
       <!-- Section Container -->
       <div
@@ -108,9 +102,7 @@
           ref="section"
           class="p-4"
           :class="
-            idx !== 0 && activeGroup.size > 1
-              ? 'border-t dark:border-gray-800'
-              : ''
+            idx !== 0 && activeGroup.size > 1 ? 'border-t border-line' : ''
           "
           :show-title="activeGroup.size > 1 && n !== t`Default`"
           :title="n"
@@ -129,11 +121,11 @@
         class="
           mt-auto
           px-4
-          pb-4
           flex
-          gap-8
-          border-t
-          dark:border-gray-800
+          gap-6
+          overflow-x-auto
+          no-scrollbar
+          border-t border-line
           flex-shrink-0
           sticky
           bottom-0
@@ -144,15 +136,8 @@
         <div
           v-for="key of groupedFields.keys()"
           :key="key"
-          class="text-sm cursor-pointer"
-          :class="
-            key === activeTab
-              ? 'text-gray-900 dark:text-gray-25 font-semibold border-t-2 border-gray-800 dark:border-gray-100'
-              : 'text-gray-700 dark:text-gray-200 '
-          "
-          :style="{
-            paddingTop: key === activeTab ? 'calc(1rem - 2px)' : '1rem',
-          }"
+          class="tab text-base"
+          :class="{ 'is-active': key === activeTab }"
           @click="activeTab = key"
         >
           {{ key }}
@@ -196,6 +181,7 @@ import ExchangeRate from 'src/components/Controls/ExchangeRate.vue';
 import DropdownWithActions from 'src/components/DropdownWithActions.vue';
 import FormContainer from 'src/components/FormContainer.vue';
 import FormHeader from 'src/components/FormHeader.vue';
+import NextStep from 'src/components/NextStep.vue';
 import StatusPill from 'src/components/StatusPill.vue';
 import { getErrorMessage } from 'src/utils';
 import { onFormKeydown } from 'src/utils/formKeyboard';
@@ -233,6 +219,7 @@ export default defineComponent({
     LinkedEntries,
     RowEditForm,
     StatusPill,
+    NextStep,
   },
   provide() {
     return {

@@ -4,7 +4,7 @@
       {{ t`Invoices` }}
     </p>
 
-    <hr class="mt-2 dark:border-gray-800" />
+    <hr class="mt-2 border-line" />
 
     <div class="mt-4">
       <input
@@ -13,10 +13,11 @@
         placeholder="Search by Invoice Name"
         class="
           w-full
-          p-2
-          border
-          rounded-md
-          dark:bg-gray-800 dark:text-white
+          field-box
+          bg-transparent
+          px-3
+          py-2
+          dark:text-white
           focus:outline-none focus:ring-0
         "
         @keyup.enter="handleEnterKey"
@@ -24,21 +25,23 @@
     </div>
 
     <div class="flex justify-around items-center">
-      <Button
-        :background="false"
-        class="w-full h-full p-2 mt-2"
-        :class="{ 'dark:bg-gray-890 underline': savedInvoiceList }"
+      <button
+        type="button"
+        class="tab w-full h-full mt-2"
+        :class="{ 'is-active': savedInvoiceList }"
         @click="savedInvoiceList = true"
-        >Saved</Button
       >
+        Saved
+      </button>
 
-      <Button
-        :background="false"
-        class="w-full h-full p-2 mt-2"
-        :class="{ 'dark:bg-gray-890 underline': !savedInvoiceList }"
+      <button
+        type="button"
+        class="tab w-full h-full mt-2"
+        :class="{ 'is-active': !savedInvoiceList }"
         @click="savedInvoiceList = false"
-        >Submitted</Button
       >
+        Submitted
+      </button>
     </div>
 
     <Row
@@ -52,7 +55,8 @@
         w-full
         rounded-t-md
         text-gray-600
-        dark:border-gray-800 dark:text-gray-400
+        border-line
+        dark:text-gray-400
       "
     >
       <div
@@ -75,12 +79,11 @@
         :ratio="ratio"
         :border="true"
         class="
-          border-b border-l border-r
-          dark:border-gray-800 dark:bg-gray-890
+          row-line
+          border-b border-l border-r border-line
           flex
           group
           h-row-mid
-          hover:bg-gray-25
           items-center
           justify-center
           px-2
@@ -102,11 +105,12 @@
     <div class="row-start-6 grid grid-cols-2 gap-4 mt-4">
       <div class="col-span-2">
         <Button
-          class="w-full p-5 bg-red-500 dark:bg-red-700"
+          :background="false"
+          class="w-full p-5 border border-line rounded-xl"
           @click="$emit('toggleModal', 'SavedInvoice')"
         >
           <slot>
-            <p class="uppercase text-lg text-white font-semibold">
+            <p class="uppercase text-lg font-semibold">
               {{ t`Cancel` }}
             </p>
           </slot>

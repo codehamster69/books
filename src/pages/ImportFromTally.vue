@@ -83,14 +83,7 @@
                 type="date"
                 :value="toDate"
                 :disabled="busy || !mastersFile"
-                class="
-                  h-8
-                  rounded-md
-                  border
-                  px-2
-                  bg-transparent
-                  dark:border-gray-700 dark:text-gray-100
-                "
+                class="h-8 field-box px-3 bg-transparent dark:text-gray-100"
                 @input="setReconciliationDate"
               />
             </label>
@@ -236,11 +229,9 @@
           >
             {{ t`${report.missing.length} vouchers are missing from Ledra.` }}
           </p>
-          <div
-            class="mt-3 overflow-x-auto rounded-md border dark:border-gray-800"
-          >
+          <div class="mt-3 overflow-x-auto rounded-md border border-line">
             <table class="w-full whitespace-nowrap text-sm">
-              <thead class="bg-gray-100 dark:bg-gray-900">
+              <thead class="border-b border-line">
                 <tr>
                   <th scope="col" class="px-3 py-2 text-start">
                     {{ t`Ledger` }}
@@ -312,15 +303,7 @@
                   </td>
                 </tr>
               </tbody>
-              <tfoot
-                class="
-                  border-t
-                  bg-gray-100
-                  dark:border-gray-800 dark:bg-gray-900
-                  font-semibold
-                  tabular-nums
-                "
-              >
+              <tfoot class="border-t border-line font-semibold tabular-nums">
                 <tr>
                   <th scope="row" class="px-3 py-2 text-start">
                     {{ t`Total (all ledgers)` }}

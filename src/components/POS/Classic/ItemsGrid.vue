@@ -30,7 +30,7 @@
           border border-gray-300
           flex flex-col
           text-sm text-center
-          dark:border-gray-800
+          border-line
         "
         @click="handleChange(item as POSItem)"
         v-for="item in items as POSItem[]"
@@ -76,8 +76,8 @@
               "
               :class="
                 item.availableQty > 0
-                  ? 'bg-green-100 text-green-900'
-                  : 'bg-red-100 text-red-900'
+                  ? 'bg-white dark:bg-gray-850 border border-current text-green-700 dark:text-green-400'
+                  : 'bg-white dark:bg-gray-850 border border-current text-red-600 dark:text-red-400'
               "
             >
               {{ item.availableQty }}

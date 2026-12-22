@@ -4,8 +4,7 @@
       w-quick-edit
       bg-white
       dark:bg-gray-850
-      border-l
-      dark:border-gray-800
+      border-l border-line
       overflow-y-auto
       custom-scroll custom-scroll-thumb2
     "
@@ -42,14 +41,13 @@
         w-full
         overflow-y-auto
         custom-scroll custom-scroll-thumb2
-        border-t
-        dark:border-gray-800
+        border-t border-line
       "
     >
       <div
         v-for="sn of sequence"
         :key="sn"
-        class="border-b dark:border-gray-800 p-4 overflow-auto"
+        class="border-b border-line p-4 overflow-auto"
       >
         <!-- Header with count and schema label -->
         <div
@@ -79,13 +77,7 @@
         <!-- Entry list -->
         <div
           v-show="!entries[sn].collapsed"
-          class="
-            entry-container
-            rounded-md
-            border
-            dark:border-gray-800
-            overflow-hidden
-          "
+          class="entry-container rounded-md border border-line overflow-hidden"
         >
           <!-- Entry -->
           <div
@@ -97,9 +89,8 @@
               cursor-pointer
               border-b
               last:border-0
-              dark:border-gray-800
-              hover:bg-gray-50
-              dark:hover:bg-gray-875
+              border-line
+              row-line
             "
             @click="routeTo(sn, String(e.name))"
           >
@@ -205,7 +196,7 @@ import { Doc } from 'fyo/model/doc';
 import { isPesa } from 'fyo/utils';
 import { ModelNameEnum } from 'models/types';
 import Button from 'src/components/Button.vue';
-import { getBgTextColorClass } from 'src/utils/colors';
+import { getTextColorClass } from 'src/utils/colors';
 import { getLinkedEntries } from 'src/utils/doc';
 import { shortcutsKey } from 'src/utils/injectionKeys';
 import { getFormRoute, routeTo } from 'src/utils/ui';
@@ -253,7 +244,7 @@ export default defineComponent({
   },
   methods: {
     isPesa,
-    colorClass: getBgTextColorClass,
+    colorClass: getTextColorClass,
     async routeTo(schemaName: string, name: string) {
       const route = getFormRoute(schemaName, name);
       await routeTo(route);

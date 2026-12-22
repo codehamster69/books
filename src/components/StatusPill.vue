@@ -1,5 +1,10 @@
 <template>
-  <p v-if="showStatus" class="pill font-medium" :class="styleClass">
+  <p
+    v-if="showStatus"
+    class="pill font-semibold flex items-center gap-2"
+    :class="styleClass"
+  >
+    <span class="dot" aria-hidden="true" />
     {{ text }}
   </p>
 </template>
@@ -11,7 +16,7 @@ import { Party } from 'models/baseModels/Party/Party';
 import { LoyaltyProgram } from 'models/baseModels/LoyaltyProgram/LoyaltyProgram';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
-import { getBgTextColorClass } from 'src/utils/colors';
+import { getTextColorClass } from 'src/utils/colors';
 import { defineComponent } from 'vue';
 
 type Status = ReturnType<typeof getStatus>;
@@ -26,7 +31,7 @@ export default defineComponent({
   },
   computed: {
     styleClass(): string {
-      return getBgTextColorClass(this.color);
+      return getTextColorClass(this.color);
     },
     status(): Status {
       return getStatus(this.doc);

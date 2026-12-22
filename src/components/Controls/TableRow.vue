@@ -2,7 +2,7 @@
   <Row
     :ratio="ratio"
     class="w-full px-2 group flex items-center justify-center h-row-mid"
-    :class="readOnly ? '' : 'hover:bg-gray-25 dark:hover:bg-gray-900'"
+    :class="readOnly ? '' : 'row-line'"
   >
     <!-- Index or Remove button -->
     <div
@@ -20,8 +20,7 @@
             -ms-1
             cursor-pointer
             rounded
-            focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-blue-50
-            dark:focus:bg-gray-800
+            focus:outline-none focus:ring-2 focus:ring-brand-600
             transition
           "
           :button="true"
@@ -43,7 +42,7 @@
             items-center
             justify-center
             focus:outline-none
-            focus-visible:ring-2 focus-visible:ring-blue-500
+            focus-visible:ring-2 focus-visible:ring-brand-600
             rounded
           "
           tabindex="0"

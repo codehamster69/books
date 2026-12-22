@@ -7,8 +7,7 @@
     <!-- Loading Continer -->
     <div
       class="
-        border
-        dark:border-gray-800
+        border border-line
         text-gray-900
         dark:text-gray-100
         shadow-lg

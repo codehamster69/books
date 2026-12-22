@@ -1,14 +1,23 @@
 <template>
   <div
-    class="inline-block rounded-md px-2 py-1 truncate select-none"
+    class="
+      inline-flex
+      items-center
+      gap-2
+      truncate
+      select-none
+      font-medium
+      text-sm
+    "
     :class="colorClass"
   >
-    <slot></slot>
+    <span class="dot" aria-hidden="true" />
+    <span class="truncate"><slot></slot></span>
   </div>
 </template>
 
 <script>
-import { getBgTextColorClass } from 'src/utils/colors';
+import { getTextColorClass } from 'src/utils/colors';
 
 export default {
   name: 'Badge',
@@ -19,7 +28,7 @@ export default {
   },
   computed: {
     colorClass() {
-      return getBgTextColorClass(this.color);
+      return getTextColorClass(this.color);
     },
   },
 };

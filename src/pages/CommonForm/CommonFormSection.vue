@@ -31,7 +31,7 @@
         <Table
           v-if="field.fieldtype === 'Table'"
           ref="fields"
-          :show-label="true"
+          :show-label="!showTitle || field.label !== title"
           :border="true"
           :df="field"
           :value="tableValue(doc[field.fieldname])"

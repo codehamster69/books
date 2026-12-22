@@ -1,7 +1,7 @@
 <template>
   <Modal class="h-auto px-6 select-none" :set-close-listener="false">
     <p class="text-center font-semibold py-3">{{ t`Alert` }}</p>
-    <hr class="dark:border-gray-800" />
+    <hr class="border-line" />
     <p class="py-6">
       {{ t`Clicking continue will remove all the selected items.` }}
     </p>
@@ -9,25 +9,34 @@
     <div class="row-start-6 grid grid-cols-2 gap-4 mt-auto pb-6">
       <div class="flex col-span-2 gap-5">
         <Button
-          class="py-5 w-full bg-red-500 dark:bg-red-700"
+          :background="false"
+          class="py-5 w-full border border-line rounded-xl"
           @click="$emit('toggleModal', 'Alert')"
         >
           <slot>
-            <p class="uppercase text-lg text-white font-semibold">
+            <p class="uppercase text-lg font-semibold">
               {{ t`Cancel` }}
             </p>
           </slot>
         </Button>
 
         <Button
-          class="w-full py-5 bg-green-500 dark:bg-green-700"
+          :background="false"
+          class="
+            w-full
+            py-5
+            border border-line
+            rounded-xl
+            text-red-600
+            dark:text-red-400
+          "
           @click="
             routeTo('/list/SalesInvoice');
             $emit('toggleModal', 'Alert');
           "
         >
           <slot>
-            <p class="uppercase text-lg text-white font-semibold">
+            <p class="uppercase text-lg font-semibold">
               {{ t`Continue` }}
             </p>
           </slot>
@@ -35,11 +44,13 @@
       </div>
       <div class="col-span-2 flex justify-center mt-3">
         <Button
-          class="w-full py-5 bg-blue-500 dark:bg-blue-700"
+          :background="false"
+          type="primary"
+          class="w-full py-5 border rounded-xl"
           @click="$emit('saveAndContinue')"
         >
           <slot>
-            <p class="uppercase text-lg text-white font-semibold">
+            <p class="uppercase text-lg font-semibold">
               {{ t`Save and Continue` }}
             </p>
           </slot>

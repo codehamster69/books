@@ -1,5 +1,5 @@
 <template>
-  <div :class="level > 0 ? 'ms-2 ps-2 border-l dark:border-gray-800' : ''">
+  <div :class="level > 0 ? 'ms-2 ps-2 border-l border-line' : ''">
     <template v-for="r of rows" :key="r.key">
       <div
         class="
@@ -24,13 +24,9 @@
         <div
           v-else-if="Array.isArray(r.value)"
           class="
-            text-blue-600
-            dark:text-blue-100
-            bg-blue-100
-            dark:bg-blue-600
-            border-white
-            dark:border-blue-600
-            border
+            text-brand-600
+            dark:text-brand-400
+            border-current border
             tracking-tighter
             rounded
             text-xs
@@ -42,13 +38,9 @@
         <div
           v-else
           class="
-            text-pink-600
-            dark:text-pink-100
-            bg-pink-100
-            dark:bg-pink-600
-            border-white
-            dark:border-pink-600
-            border
+            text-gray-600
+            dark:text-gray-400
+            border-line border
             tracking-tighter
             rounded
             text-xs

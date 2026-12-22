@@ -6,11 +6,7 @@
     <div
       v-on-outside-click="closeDropdown"
       class="relative flex items-center justify-between"
-      :class="[
-        inputClasses,
-        containerClasses,
-        dropdownVisible ? 'dark:hover:bg-gray-850' : '',
-      ]"
+      :class="[inputClasses, containerClasses]"
     >
       <div
         class="w-full"
@@ -73,8 +69,7 @@
             w-60
             bg-white
             dark:bg-gray-850
-            border border-gray-300
-            dark:border-gray-700
+            border border-line
             cursor-pointer
             rounded-md
             shadow-lg
@@ -94,16 +89,11 @@
               @click.stop="selectOption(option)"
               @mousedown.prevent
               @mouseenter="highlightedIndex = index"
-              class="
-                p-1.5
-                rounded-md
-                hover:bg-gray-100
-                dark:hover:bg-gray-875
-                flex
-              "
+              class="p-1.5 rounded-md row-line flex"
               :class="[
                 selectValue !== option.label ? 'pl-6' : 'pl-2',
-                index === highlightedIndex && 'bg-gray-100 dark:bg-gray-875',
+                index === highlightedIndex &&
+                  'is-active text-accent font-medium',
               ]"
             >
               <svg

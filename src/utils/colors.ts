@@ -46,13 +46,7 @@ export function getColorClass(
 }
 
 export function getTextColorClass(color: string) {
-  return `text-${getValidColor(color)}-700 dark:text-${getValidColor(
-    color
-  )}-200`;
-}
-
-export function getBgTextColorClass(color: string) {
-  const bg = getBgColorClass(color);
-  const text = getTextColorClass(color);
-  return [bg, text].join(' ');
+  const valid = getValidColor(color);
+  // Dark enough on white and bright enough on black to read as a colour
+  return `text-${valid}-700 dark:text-${valid}-${valid === 'red' ? 400 : 500}`;
 }

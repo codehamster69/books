@@ -127,21 +127,9 @@
             }}</span>
           </template>
         </div>
-        <div class="flex justify-between border-t dark:border-gray-800">
+        <div class="flex justify-between border-t border-line">
           <div
-            class="
-              text-base
-              border-t
-              dark:border-gray-800
-              p-2
-              flex
-              items-center
-              text-gray-600
-              dark:text-gray-500
-              cursor-pointer
-              hover:bg-gray-100
-              dark:hover:bg-gray-875
-            "
+            class="btn text-base p-2 flex items-center cursor-pointer"
             @click.stop="addNewFilter"
           >
             <feather-icon name="plus" class="w-4 h-4" />
@@ -151,17 +139,7 @@
           <div class="flex">
             <div
               v-if="filters.length"
-              class="
-                text-base
-                p-2
-                flex
-                items-center
-                text-gray-600
-                dark:text-gray-500
-                cursor-pointer
-                hover:bg-gray-100
-                dark:hover:bg-gray-875
-              "
+              class="btn text-base p-2 flex items-center cursor-pointer"
               @click="clearAllFilters"
             >
               <feather-icon name="trash-2" class="w-4 h-4" />
@@ -172,17 +150,12 @@
               v-if="filters.length"
               @click="applyFilters"
               class="
+                btn btn-primary
                 text-base
-                border-t
-                dark:border-gray-800
                 p-2
                 flex
                 items-center
-                text-gray-600
-                dark:text-gray-500
                 cursor-pointer
-                hover:bg-gray-100
-                dark:hover:bg-gray-875
               "
             >
               <feather-icon name="search" class="w-4 h-4" />

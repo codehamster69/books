@@ -2,14 +2,12 @@
   <div>
     <!-- Search Bar Button -->
     <Button
-      class="px-3 py-2 rounded-r-none dark:bg-gray-900"
-      :padding="false"
+      :icon="true"
+      :title="t`Search (Ctrl+K)`"
+      :aria-label="t`Search`"
       @click="open"
     >
-      <feather-icon
-        name="search"
-        class="w-4 h-4 text-gray-700 dark:text-gray-300"
-      />
+      <feather-icon name="search" class="w-4 h-4" />
     </Button>
   </div>
 
@@ -30,8 +28,7 @@
           spellcheck="false"
           :placeholder="t`Type to search...`"
           class="
-            bg-gray-100
-            dark:bg-gray-800
+            bg-transparent
             text-2xl
             focus:outline-none
             w-full
@@ -47,7 +44,7 @@
           @keydown.esc.stop.prevent="close"
         />
       </div>
-      <hr v-if="suggestions.length" class="dark:border-gray-800" />
+      <hr v-if="suggestions.length" class="border-line" />
 
       <!-- Search List -->
       <div
@@ -58,12 +55,8 @@
           v-for="(si, i) in suggestions"
           :key="`${i}-${si.label}`"
           :data-index="`search-suggestion-${i}`"
-          class="hover:bg-gray-50 dark:hover:bg-gray-875 cursor-pointer"
-          :class="
-            idx === i
-              ? 'border-gray-700 dark:border-gray-200 bg-gray-50 dark:bg-gray-875 border-s-4'
-              : ''
-          "
+          class="row-line cursor-pointer"
+          :class="{ 'is-active': idx === i }"
           @click="select(i)"
         >
           <!-- Search List Item -->
@@ -75,10 +68,9 @@
               <p
                 :class="
                   idx === i
-                    ? 'text-gray-900 dark:text-gray-100'
+                    ? 'text-accent font-semibold'
                     : 'text-gray-700 dark:text-gray-400'
                 "
-                :style="idx === i ? 'margin-left: -4px' : ''"
               >
                 {{ si.label }}
               </p>
@@ -89,25 +81,19 @@
                 {{ si.more.filter(Boolean).join(', ') }}
               </p>
             </div>
-            <p
-              class="text-sm text-end justify-self-end"
-              :class="`text-${groupColorMap[si.group]}-500`"
-            >
+            <p class="text-sm text-end justify-self-end text-muted">
               {{
                 si.group === 'Docs' ? si.schemaLabel : groupLabelMap[si.group]
               }}
             </p>
           </div>
 
-          <hr
-            v-if="i !== suggestions.length - 1"
-            class="dark:border-gray-800"
-          />
+          <hr v-if="i !== suggestions.length - 1" class="border-line" />
         </div>
       </div>
 
       <!-- Footer -->
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
       <div class="m-1 flex justify-between flex-col gap-2 text-sm select-none">
         <!-- Group Filters -->
         <div class="flex justify-between">
@@ -115,7 +101,7 @@
             <button
               v-for="g in searchGroups"
               :key="g"
-              class="border dark:border-gray-800 px-1 py-0.5 rounded-lg"
+              class="border border-line px-2 py-0.5 rounded-lg"
               :class="getGroupFilterButtonClass(g)"
               @click="searcher!.set(g, !searcher!.filters.groupFilters[g])"
             >
@@ -144,8 +130,8 @@
             <button
               v-for="s in ['skipTables', 'skipTransactions'] as const"
               :key="s"
-              class="border dark:border-gray-800 px-1 py-0.5 rounded-lg"
-              :class="{ 'bg-gray-200': searcher?.filters[s] }"
+              class="border border-line px-2 py-0.5 rounded-lg"
+              :class="{ 'border-brand-600 text-accent': searcher?.filters[s] }"
               @click="searcher?.set(s, !searcher?.filters[s])"
             >
               {{
@@ -155,9 +141,7 @@
           </div>
 
           <!-- Schema Name Filters -->
-          <div
-            class="flex mt-1 gap-1 text-blue-500 dark:text-blue-100 flex-wrap"
-          >
+          <div class="flex mt-1 gap-1 text-muted flex-wrap">
             <button
               v-for="sf in schemaFilters"
               :key="sf.value"
@@ -166,12 +150,11 @@
                 px-1
                 py-0.5
                 rounded-lg
-                border-blue-100
-                dark:border-blue-800
+                border-line
                 whitespace-nowrap
               "
               :class="{
-                'bg-blue-100 dark:bg-blue-800':
+                'border-brand-600 text-accent font-medium':
                   searcher?.filters.schemaFilters[sf.value],
               }"
               @click="
@@ -247,7 +230,6 @@
 <script lang="ts">
 import { isRetailSchema, showRetailFeatures } from 'src/utils/retailFeatures';
 import { fyo } from 'src/initFyo';
-import { getBgTextColorClass } from 'src/utils/colors';
 import { searcherKey, shortcutsKey } from 'src/utils/injectionKeys';
 import {
   SearchGroup,
@@ -313,22 +295,6 @@ export default defineComponent({
         .filter(Boolean) as SchemaFilters;
 
       return filters.sort((a, b) => a.index - b.index);
-    },
-    groupColorMap(): Record<SearchGroup, string> {
-      return {
-        Docs: 'blue',
-        Create: 'green',
-        List: 'teal',
-        Report: 'yellow',
-        Page: 'orange',
-        Recent: 'purple',
-      };
-    },
-    groupColorClassMap(): Record<SearchGroup, string> {
-      return searchGroups.reduce((map, g) => {
-        map[g] = getBgTextColorClass(this.groupColorMap[g]);
-        return map;
-      }, {} as Record<SearchGroup, string>);
     },
     suggestions(): SearchItems {
       if (!this.searcher) {
@@ -446,15 +412,9 @@ export default defineComponent({
         return '';
       }
 
-      const isOn = this.searcher.filters.groupFilters[g];
-      const color = this.groupColorMap[g];
-      if (isOn) {
-        return `${getBgTextColorClass(
-          color
-        )} border-${color}-100 dark:border-${color}-800`;
-      }
-
-      return `text-${color}-600 dark:text-${color}-400 border-${color}-100 dark:border-${color}-800`;
+      return this.searcher.filters.groupFilters[g]
+        ? 'border-brand-600 text-accent font-medium'
+        : 'border-line text-muted';
     },
   },
 });

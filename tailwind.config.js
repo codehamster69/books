@@ -16,15 +16,17 @@ module.exports = {
       lg: '1024px',
       xl: '1280px',
     },
+    // Sizes live in src/styles/index.css so that the app can use larger text
+    // than printed bills, whose layout depends on the original sizes.
     fontSize: {
-      xs: '11px',
-      sm: '12px',
-      base: '13px',
-      lg: '14px',
-      xl: '18px',
-      '2xl': '20px',
-      '3xl': '24px',
-      '4xl': '28px',
+      xs: 'var(--fs-xs)',
+      sm: 'var(--fs-sm)',
+      base: 'var(--fs-base)',
+      lg: 'var(--fs-lg)',
+      xl: 'var(--fs-xl)',
+      '2xl': 'var(--fs-2xl)',
+      '3xl': 'var(--fs-3xl)',
+      '4xl': 'var(--fs-4xl)',
     },
     extend: {
       maxHeight: {

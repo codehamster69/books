@@ -8,8 +8,7 @@
         w-full w-form
         shadow-lg
         rounded-lg
-        border
-        dark:border-gray-800
+        border border-line
         bg-white
         dark:bg-gray-875
         window-no-drag
@@ -36,7 +35,7 @@
         </p>
       </div>
 
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
 
       <div class="p-4 flex flex-col gap-4">
         <LabeledInput
@@ -65,18 +64,12 @@
         </p>
       </div>
 
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
 
       <div class="p-4 flex items-center justify-between">
         <button
           type="button"
-          class="
-            text-sm text-gray-600
-            dark:text-gray-400
-            hover:text-gray-900
-            dark:hover:text-gray-100
-            underline
-          "
+          class="link text-sm"
           data-testid="login-back"
           :disabled="loading"
           @click="$emit('back')"

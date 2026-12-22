@@ -71,7 +71,7 @@
               <tr v-for="line in lines" :key="line.name">
                 <td class="py-1">
                   <button
-                    class="underline"
+                    class="link"
                     @click="open(line.schemaName, line.name)"
                   >
                     {{ line.name }}
@@ -94,7 +94,7 @@
               </tr>
             </tbody>
             <tfoot>
-              <tr class="border-t dark:border-gray-800 font-semibold">
+              <tr class="border-t border-line font-semibold">
                 <td class="py-1" colspan="5">{{ t`Net gain / loss` }}</td>
                 <td
                   class="py-1 text-end"
@@ -132,7 +132,7 @@ import { routeTo } from 'src/utils/ui';
 import { computed, onMounted, ref } from 'vue';
 
 const inputClass =
-  'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900';
+  'h-8 field-box px-3 bg-transparent dark:text-gray-100 dark:bg-gray-900';
 
 const baseCurrency = fyo.singles.SystemSettings?.currency ?? 'INR';
 const date = ref(new Date().toISOString().slice(0, 10));

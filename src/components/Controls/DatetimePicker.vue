@@ -8,16 +8,13 @@
       >
         {{ `${months[viewMonth]}, ${viewYear}` }}
       </div>
-      <div v-else class="text-blue-500">
+      <div v-else class="text-accent">
         {{ datetimeString }}
       </div>
 
       <!-- Next and Previous Month Buttons -->
       <div class="flex items-center">
-        <button
-          class="font-mono text-gray-600 cursor-pointer"
-          @click="prevClicked"
-        >
+        <button class="btn font-mono cursor-pointer" @click="prevClicked">
           <FeatherIcon name="chevron-left" class="w-4 h-4" />
         </button>
         <button
@@ -31,10 +28,7 @@
           "
           @click="selectToday"
         />
-        <button
-          class="font-mono text-gray-600 cursor-pointer"
-          @click="nextClicked"
-        >
+        <button class="btn font-mono cursor-pointer" @click="nextClicked">
           <FeatherIcon name="chevron-right" class="w-4 h-4" />
         </button>
       </div>
@@ -75,7 +69,8 @@
               text-xs
               rounded-full
               cursor-pointer
-              hover:bg-gray-100
+              border border-transparent
+              hover:border-gray-400
             "
             :class="getDayClass(item)"
             @click="select(item)"
@@ -169,7 +164,7 @@
     <!-- Footer -->
     <div class="flex p-4 w-full justify-between">
       <button
-        class="text-xs text-gray-600 hover:text-gray-600"
+        class="btn text-xs px-2"
         @click="selectMonthYear = !selectMonthYear"
       >
         {{ selectMonthYear ? t`Hide Month/Year` : t`Show Month/Year` }}
@@ -177,7 +172,7 @@
 
       <button
         v-if="showClear"
-        class="text-xs text-gray-600 hover:text-gray-600 ms-auto"
+        class="btn text-xs px-2 ms-auto"
         @click="clearClicked"
       >
         {{ t`Clear` }}
@@ -352,9 +347,9 @@ export default defineComponent({
         dclass.push('font-semibold');
       }
       if (isSelected && this.modelValue != null) {
-        dclass.push('bg-gray-100', 'text-blue-500');
+        dclass.push('border-brand-600', 'text-accent', 'font-semibold');
       } else if (isToday && !isSelected) {
-        dclass.push('text-blue-500');
+        dclass.push('text-accent');
       }
       return dclass;
     },
@@ -364,7 +359,7 @@ export default defineComponent({
         dclass.push('font-semibold');
       }
       if (this.modelValue != null && item === this.month) {
-        dclass.push('text-blue-500');
+        dclass.push('text-accent');
       }
       return dclass;
     },
@@ -537,7 +532,8 @@ function getWeekdayList(startYear: number, startMonth: number): WeekListItem[] {
 }
 
 .date-selector-input {
-  @apply text-sm text-gray-900 p-1 border rounded w-full;
+  @apply text-sm text-gray-900 dark:text-gray-100 bg-transparent p-1 border rounded w-full focus:outline-none focus:border-brand-600;
+  border-color: var(--line);
 }
 
 input[type='number']::-webkit-inner-spin-button {

@@ -21,6 +21,7 @@
       :x-labels="chartData.xLabels"
       :format="chartData.format"
       :format-x="chartData.formatX"
+      :format-y="chartData.formatY"
       :y-max="chartData.yMax"
       :y-min="chartData.yMin"
     />
@@ -34,7 +35,12 @@
 <script lang="ts">
 import BarChart from 'src/components/Charts/BarChart.vue';
 import { fyo } from 'src/initFyo';
-import { formatXLabels, getYMax, getYMin } from 'src/utils/chart';
+import {
+  formatXLabels,
+  getAxisFormat,
+  getYMax,
+  getYMin,
+} from 'src/utils/chart';
 import { uicolors } from 'src/utils/colors';
 import { getDatesAndPeriodList } from 'src/utils/misc';
 import { getValueMapFromList } from 'utils';
@@ -69,8 +75,8 @@ export default defineComponent({
       const points = [this.data.map((d) => d.balance)];
       const colors = [
         {
-          positive: uicolors.blue[this.darkMode ? '600' : '500'],
-          negative: uicolors.pink[this.darkMode ? '600' : '500'],
+          positive: uicolors.brand[this.darkMode ? '400' : '500'],
+          negative: uicolors.marigold['500'],
         },
       ];
       const format = (value: number) => fyo.format(value ?? 0, 'Currency');
@@ -84,6 +90,7 @@ export default defineComponent({
         yMax,
         yMin,
         formatX: formatXLabels,
+        formatY: getAxisFormat(),
         gridColor: this.darkMode ? 'rgba(200, 200, 200, 0.2)' : undefined,
         fontColor: this.darkMode ? uicolors.gray['400'] : undefined,
         zeroLineColor: this.darkMode ? uicolors.gray['400'] : undefined,
