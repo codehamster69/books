@@ -54,7 +54,7 @@
         <section v-if="rows" class="py-5">
           <div class="flex flex-wrap gap-3">
             <button
-              class="text-start text-sm rounded-md border px-3 py-2"
+              class="btn border text-start text-sm px-3 py-2"
               :class="blockClass(null)"
               @click="filter = null"
             >
@@ -64,7 +64,7 @@
             <button
               v-for="s in summary"
               :key="s.status"
-              class="text-start text-sm rounded-md border px-3 py-2"
+              class="btn border text-start text-sm px-3 py-2"
               :class="blockClass(s.status)"
               @click="filter = s.status"
             >
@@ -86,11 +86,9 @@
               {{ t`Export CSV` }}
             </Button>
           </div>
-          <div
-            class="mt-3 overflow-x-auto rounded-md border dark:border-gray-800"
-          >
+          <div class="mt-3 overflow-x-auto rounded-md border border-line">
             <table class="w-full whitespace-nowrap text-sm">
-              <thead class="bg-gray-100 dark:bg-gray-900">
+              <thead class="border-b border-line">
                 <tr>
                   <th scope="col" class="px-3 py-2 text-start">
                     {{ t`Status` }}
@@ -195,8 +193,7 @@ import type {
   Gstr2bTaxes,
 } from '../../regional/in/gstr2b/parseGstr2b';
 
-const inputClass =
-  'h-8 rounded-md border px-2 bg-transparent dark:border-gray-700 dark:text-gray-100';
+const inputClass = 'h-8 field-box px-3 bg-transparent dark:text-gray-100';
 
 const file = shallowRef<Gstr2bFile>();
 const fileName = ref('');
@@ -236,9 +233,7 @@ function statusLabel(status: ReconciliationStatus) {
 }
 
 function blockClass(status: ReconciliationStatus | null) {
-  return filter.value === status
-    ? 'border-gray-900 dark:border-gray-100'
-    : 'dark:border-gray-800';
+  return filter.value === status ? 'btn-primary is-active' : 'border-line';
 }
 
 function tax(doc?: Gstr2bTaxes) {

@@ -14,14 +14,7 @@
         {{ t`Connect through` }}
         <select
           v-model="form.provider"
-          class="
-            h-8
-            rounded-md
-            border
-            px-2
-            bg-transparent
-            dark:border-gray-700 dark:text-gray-100
-          "
+          class="h-8 field-box px-3 bg-transparent dark:text-gray-100"
           data-testid="irp-provider"
         >
           <option value="adaequare">
@@ -80,13 +73,13 @@
             v-model="form.publicKey"
             rows="5"
             class="
-              rounded-md
-              border
-              p-2
+              field-box
+              px-3
+              py-2
               bg-transparent
               font-mono
               text-xs
-              dark:border-gray-700 dark:text-gray-100
+              dark:text-gray-100
             "
             placeholder="-----BEGIN PUBLIC KEY-----"
           />

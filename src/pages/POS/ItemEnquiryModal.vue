@@ -2,7 +2,7 @@
   <Modal class="h-auto w-96" :set-close-listener="false">
     <p class="text-center font-semibold py-3">{{ t`Item Enquiry` }}</p>
     <div class="px-10">
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
       <div class="flex flex-col gap-5 pt-8">
         <Link
           :df="{
@@ -75,12 +75,14 @@
       <div class="grid grid-cols-2 gap-4 mt-10 mb-4">
         <div class="col-span-2">
           <Button
-            class="w-full bg-green-500 dark:bg-green-700"
+            :background="false"
+            type="primary"
+            class="w-full border rounded-xl"
             style="padding: 1.35rem"
             @click="submitForm"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Submit` }}
               </p>
             </slot>
@@ -91,12 +93,13 @@
       <div class="grid grid-cols-2 gap-4 mb-6">
         <div class="col-span-2">
           <Button
-            class="w-full bg-red-500 dark:bg-red-700"
+            :background="false"
+            class="w-full border border-line rounded-xl"
             style="padding: 1.35rem"
             @click="closeModal"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Cancel` }}
               </p>
             </slot>

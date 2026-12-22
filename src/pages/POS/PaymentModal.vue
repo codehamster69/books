@@ -11,13 +11,14 @@
       />
       <div class="grid grid-cols-2 gap-6">
         <Button
+          :background="false"
           v-for="method in paymentMethods"
           :key="method"
-          class="w-full py-5 bg-teal-500"
+          class="w-full py-5 border-2 border-line rounded-xl"
           @click="setPaymentMethodAndAmount(method)"
         >
           <slot>
-            <p class="uppercase text-lg text-white font-semibold">
+            <p class="uppercase text-lg font-semibold">
               {{ t`${method}` }}
             </p>
           </slot>
@@ -144,15 +145,16 @@
       <div class="grid grid-cols-2 gap-4 bottom-8">
         <div class="col-span-1">
           <Button
-            class="w-full"
+            :background="false"
+            class="w-full border-2 border-line rounded-xl"
             :style="{
-              backgroundColor: fyo.singles.Defaults?.submitButtonColour,
+              borderColor: fyo.singles.Defaults?.submitButtonColour,
             }"
             style="padding: 1.35rem"
             @click="submitTransaction"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Submit` }}
               </p>
             </slot>
@@ -161,15 +163,16 @@
 
         <div class="col-span-1">
           <Button
-            class="w-full"
+            :background="false"
+            class="w-full border-2 border-line rounded-xl"
             :style="{
-              backgroundColor: fyo.singles.Defaults?.cancelButtonColour,
+              borderColor: fyo.singles.Defaults?.cancelButtonColour,
             }"
             style="padding: 1.35rem"
             @click="cancelTransaction"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Cancel` }}
               </p>
             </slot>
@@ -178,13 +181,17 @@
 
         <div class="col-span-1">
           <Button
-            class="w-full"
-            :style="{ backgroundColor: fyo.singles.Defaults?.payButtonColour }"
+            :background="false"
+            type="primary"
+            class="w-full border rounded-xl"
+            :style="{
+              borderColor: fyo.singles.Defaults?.payButtonColour,
+            }"
             style="padding: 1.35rem"
             @click="payTransaction"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Pay` }}
               </p>
             </slot>
@@ -193,15 +200,16 @@
 
         <div class="col-span-1">
           <Button
-            class="w-full"
+            :background="false"
+            class="w-full border-2 border-line rounded-xl"
             :style="{
-              backgroundColor: fyo.singles.Defaults?.payAndPrintButtonColour,
+              borderColor: fyo.singles.Defaults?.payAndPrintButtonColour,
             }"
             style="padding: 1.35rem"
             @click="payAndPrintTransaction"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Pay & Print` }}
               </p>
             </slot>

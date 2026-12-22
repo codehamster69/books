@@ -30,8 +30,8 @@
       <div
         class="
           pb-3
-          border border-gray-300
-          dark:border-gray-800
+          row-line
+          border border-line
           flex flex-col
           text-sm text-center
         "
@@ -79,8 +79,8 @@
               "
               :class="
                 item.availableQty > 0
-                  ? 'bg-green-100 text-green-900'
-                  : 'bg-red-100 text-red-900'
+                  ? 'bg-white dark:bg-gray-850 border border-current text-green-700 dark:text-green-400'
+                  : 'bg-white dark:bg-gray-850 border border-current text-red-600 dark:text-red-400'
               "
             >
               {{ item.availableQty }}

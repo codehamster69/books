@@ -1,15 +1,6 @@
 <template>
   <div
-    class="
-      py-2
-      h-full
-      flex
-      justify-between
-      flex-col
-      bg-gray-25
-      dark:bg-gray-900
-      relative
-    "
+    class="py-2 h-full flex justify-between flex-col dark:bg-gray-890 relative"
     :class="{
       'window-drag': platform !== 'Windows',
     }"
@@ -32,8 +23,9 @@
         <h6
           data-testid="company-name"
           class="
+            text-lg
             font-semibold
-            dark:text-gray-200
+            dark:text-gray-25
             whitespace-nowrap
             overflow-auto
             no-scrollbar
@@ -45,85 +37,71 @@
       </div>
 
       <!-- Sidebar Items: scroll on their own so the footer stays in view -->
-      <div
+      <nav
         data-testid="sidebar-items"
         class="window-no-drag flex-1 min-h-0 overflow-y-auto custom-scroll"
       >
         <div v-for="group in groups" :key="group.label">
-          <div
-            class="
-              px-4
-              flex
-              items-center
-              cursor-pointer
-              hover:bg-gray-100
-              dark:hover:bg-gray-875
-              h-10
-            "
+          <button
+            class="row-line w-full px-4 flex items-center gap-3 h-10 text-lg"
             :class="
-              isGroupActive(group) && !group.items
-                ? 'bg-gray-100 dark:bg-gray-875 border-s-4 border-gray-800 dark:border-gray-100'
-                : ''
+              isGroupActive(group)
+                ? group.items
+                  ? 'font-semibold dark:text-gray-25'
+                  : 'is-active text-accent font-semibold'
+                : 'text-gray-700 dark:text-gray-300'
             "
+            :aria-expanded="group.items ? !!isGroupActive(group) : undefined"
             @click="routeToSidebarItem(group)"
           >
-            <Icon
-              class="flex-shrink-0"
-              :name="group.icon"
-              :size="group.iconSize || '18'"
-              :height="group.iconHeight ?? 0"
-              :active="!!isGroupActive(group)"
-              :darkMode="darkMode"
-              :class="isGroupActive(group) && !group.items ? '-ms-1' : ''"
+            <feather-icon
+              :name="groupIcons[group.name] ?? 'circle'"
+              class="flex-shrink-0 w-5 h-5"
+              :class="isGroupActive(group) ? 'text-accent' : ''"
             />
-            <div
-              class="ms-2 text-lg text-gray-700"
-              :class="
-                isGroupActive(group) && !group.items
-                  ? 'text-gray-900 dark:text-gray-25'
-                  : 'dark:text-gray-300'
-              "
-            >
-              {{ group.label }}
-            </div>
-          </div>
+            <span class="truncate">{{ group.label }}</span>
+            <feather-icon
+              v-if="group.items"
+              name="chevron-down"
+              class="chevron ms-auto w-4 h-4 text-muted"
+              :class="isGroupActive(group) ? '' : 'chevron-closed'"
+            />
+          </button>
 
           <!-- Expanded Group -->
-          <div v-if="group.items && isGroupActive(group)">
-            <div
+          <div v-if="group.items && isGroupActive(group)" class="rise mb-2">
+            <button
               v-for="item in group.items"
               :key="item.label"
               class="
-                text-base
-                h-10
-                ps-10
-                cursor-pointer
-                flex
-                items-center
-                hover:bg-gray-100
-                dark:hover:bg-gray-875
+                row-line
+                w-full
+                text-base text-start
+                h-9
+                ps-12
+                pe-2
+                block
+                truncate
               "
               :class="
                 isItemActive(item)
-                  ? 'bg-gray-100 dark:bg-gray-875 text-gray-900 dark:text-gray-100 border-s-4 border-gray-800 dark:border-gray-100'
+                  ? 'is-active text-accent font-semibold'
                   : 'text-gray-700 dark:text-gray-400'
               "
               @click="routeToSidebarItem(item)"
             >
-              <p :style="isItemActive(item) ? 'margin-left: -4px' : ''">
-                {{ item.label }}
-              </p>
-            </div>
+              {{ item.label }}
+            </button>
           </div>
         </div>
-      </div>
+      </nav>
     </div>
 
     <!-- Report Issue and DB Switcher -->
-    <div class="window-no-drag flex flex-col gap-2 py-2 px-4 flex-shrink-0">
+    <div class="window-no-drag flex flex-col py-2 px-4 flex-shrink-0">
       <div
         v-if="user"
-        class="relative border dark:border-gray-800 rounded px-2 py-1 text-sm"
+        class="relative border border-line rounded-lg px-2 py-1 text-sm"
         data-testid="session-user"
       >
         <button
@@ -154,14 +132,30 @@
           "
         >
           <button
-            class="block w-full text-start px-2 py-1 dark:text-gray-200"
+            class="
+              row-line
+              block
+              w-full
+              text-start
+              px-3
+              py-2
+              dark:text-gray-200
+            "
             data-testid="change-password"
             @click="openChangePassword"
           >
             {{ t`Change password` }}
           </button>
           <button
-            class="block w-full text-start px-2 py-1 dark:text-gray-200"
+            class="
+              row-line
+              block
+              w-full
+              text-start
+              px-3
+              py-2
+              dark:text-gray-200
+            "
             data-testid="sign-out"
             @click="signOut"
           >
@@ -170,72 +164,31 @@
         </div>
       </div>
 
-      <button
-        class="
-          flex
-          text-sm text-gray-600
-          dark:text-gray-500
-          hover:text-gray-800
-          dark:hover:text-gray-400
-          gap-1
-          items-center
-        "
-        @click="openDocumentation"
-      >
+      <button class="footer-link" @click="openDocumentation">
         <feather-icon name="help-circle" class="h-4 w-4 flex-shrink-0" />
         <p>
           {{ t`Help` }}
         </p>
       </button>
 
-      <button
-        class="
-          flex
-          text-sm text-gray-600
-          dark:text-gray-500
-          hover:text-gray-800
-          dark:hover:text-gray-400
-          gap-1
-          items-center
-        "
-        @click="viewShortcuts = true"
-      >
+      <button class="footer-link" @click="viewShortcuts = true">
         <feather-icon name="command" class="h-4 w-4 flex-shrink-0" />
         <p>{{ t`Shortcuts` }}</p>
       </button>
 
       <button
         data-testid="change-db"
-        class="
-          flex
-          text-sm text-gray-600
-          dark:text-gray-500
-          hover:text-gray-800
-          dark:hover:text-gray-400
-          gap-1
-          items-center
-        "
+        class="footer-link"
         @click="$emit('change-db-file')"
       >
         <feather-icon name="database" class="h-4 w-4 flex-shrink-0" />
-        <p>{{ t`Change DB` }}</p>
+        <p>{{ t`Switch Company` }}</p>
       </button>
 
-      <button
-        class="
-          flex
-          text-sm text-gray-600
-          dark:text-gray-500
-          hover:text-gray-800
-          dark:hover:text-gray-400
-          gap-1
-          items-center
-        "
-        @click="() => reportIssue()"
-      >
+      <button class="footer-link" @click="() => reportIssue()">
         <feather-icon name="flag" class="h-4 w-4 flex-shrink-0" />
         <p>
-          {{ t`Report Issue` }}
+          {{ t`Report a Problem` }}
         </p>
       </button>
 
@@ -251,19 +204,8 @@
 
     <!-- Hide Sidebar Button -->
     <button
-      class="
-        absolute
-        bottom-0
-        end-0
-        text-gray-600
-        dark:text-gray-500
-        hover:bg-gray-100
-        dark:hover:bg-gray-875
-        rounded
-        p-1
-        m-4
-        rtl-rotate-180
-      "
+      class="absolute bottom-0 end-0 btn text-muted p-1 m-4 rtl-rotate-180"
+      :title="t`Hide menu`"
       @click="() => toggleSidebar()"
     >
       <feather-icon name="chevrons-left" class="w-4 h-4" />
@@ -296,11 +238,24 @@ import { defineComponent, inject } from 'vue';
 import router from '../router';
 import { session } from 'src/utils/session';
 import ChangePasswordModal from './ChangePasswordModal.vue';
-import Icon from './Icon.vue';
 import Modal from './Modal.vue';
 import ShortcutsHelper from './ShortcutsHelper.vue';
 
 const COMPONENT_NAME = 'Sidebar';
+const groupIcons: Record<string, string> = {
+  'get-started': 'check-circle',
+  dashboard: 'home',
+  sales: 'file-text',
+  purchases: 'shopping-bag',
+  'common-entries': 'users',
+  reports: 'bar-chart-2',
+  'quick-entry': 'mic',
+  inventory: 'package',
+  pos: 'shopping-cart',
+  gst: 'send',
+  tds: 'percent',
+  setup: 'settings',
+};
 const RETAIL_SETTINGS_EVENTS = [
   'sync:AccountingSettings',
   'sync:InventorySettings',
@@ -309,7 +264,6 @@ const RETAIL_SETTINGS_EVENTS = [
 export default defineComponent({
   components: {
     ChangePasswordModal,
-    Icon,
     Modal,
     ShortcutsHelper,
   },
@@ -321,6 +275,7 @@ export default defineComponent({
     return {
       languageDirection: inject(languageDirectionKey),
       shortcuts: inject(shortcutsKey),
+      groupIcons,
     };
   },
   data() {
@@ -482,3 +437,22 @@ export default defineComponent({
   },
 });
 </script>
+<style scoped>
+.chevron {
+  transition: transform 200ms var(--ease);
+}
+.chevron-closed {
+  transform: rotate(-90deg);
+}
+[dir='rtl'] .chevron-closed {
+  transform: rotate(90deg);
+}
+.footer-link {
+  @apply flex items-center gap-2 h-8 text-sm;
+  color: var(--muted);
+  transition: color 120ms ease-out;
+}
+.footer-link:hover {
+  color: var(--accent);
+}
+</style>

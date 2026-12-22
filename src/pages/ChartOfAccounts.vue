@@ -24,19 +24,18 @@
           class="
             py-2
             cursor-pointer
-            hover:bg-gray-50
-            dark:hover:bg-gray-890 dark:text-gray-25
+            row-line
+            dark:text-gray-25
             group
             flex
             items-center
-            border-b
-            dark:border-gray-800
+            border-b border-line
             flex-shrink-0
             pe-4
           "
           :class="[
             account.level !== 0 ? 'text-base' : 'text-lg',
-            isQuickEditOpen(account) ? 'bg-gray-200 dark:bg-gray-900' : '',
+            isQuickEditOpen(account) ? 'is-active text-accent font-medium' : '',
           ]"
           :style="getItemStyle(account.level)"
           @click="onClick(account)"
@@ -54,40 +53,20 @@
             <div class="ms-6 hidden group-hover:block">
               <button
                 v-if="account.isGroup"
-                class="
-                  text-xs text-gray-800
-                  dark:text-gray-400
-                  hover:text-gray-900
-                  dark:hover:text-gray-100
-                  focus:outline-none
-                "
+                class="btn text-xs px-2"
                 @click.stop="addAccount(account, 'addingAccount')"
               >
                 {{ t`Add Account` }}
               </button>
               <button
                 v-if="account.isGroup"
-                class="
-                  ms-3
-                  text-xs text-gray-800
-                  dark:text-gray-400
-                  hover:text-gray-900
-                  dark:hover:text-gray-100
-                  focus:outline-none
-                "
+                class="btn text-xs px-2 ms-3"
                 @click.stop="addAccount(account, 'addingGroupAccount')"
               >
                 {{ t`Add Group` }}
               </button>
               <button
-                class="
-                  ms-3
-                  text-xs text-gray-800
-                  dark:text-gray-400
-                  hover:text-gray-900
-                  dark:hover:text-gray-100
-                  focus:outline-none
-                "
+                class="btn text-xs px-2 ms-3 text-red-600 dark:text-red-400"
                 @click.stop="deleteAccount(account)"
               >
                 {{ account.isGroup ? t`Delete Group` : t`Delete Account` }}
@@ -110,11 +89,9 @@
           :key="account.name + '-adding-account'"
           class="
             px-4
-            border-b
-            dark:border-gray-800
+            border-b border-line
             cursor-pointer
-            hover:bg-gray-50
-            dark:hover:bg-gray-890
+            row-line
             group
             flex
             items-center
@@ -143,14 +120,7 @@
             />
             <button
               v-if="!insertingAccount"
-              class="
-                ms-4
-                text-xs text-gray-800
-                dark:text-gray-400
-                hover:text-gray-900
-                dark:hover:text-gray-100
-                focus:outline-none
-              "
+              class="btn btn-primary text-xs px-2 ms-4"
               @click="
                 (e) => createNewAccount(account, account.addingGroupAccount)
               "
@@ -159,14 +129,7 @@
             </button>
             <button
               v-if="!insertingAccount"
-              class="
-                ms-4
-                text-xs text-gray-800
-                dark:text-gray-400
-                hover:text-gray-900
-                dark:hover:text-gray-100
-                focus:outline-none
-              "
+              class="btn text-xs px-2 ms-4"
               @click="cancelAddingAccount(account)"
             >
               {{ t`Cancel` }}

@@ -78,8 +78,7 @@
             flex
             bg-white
             dark:bg-gray-890
-            border-t
-            dark:border-gray-800
+            border-t border-line
             mt-auto
             flex-shrink-0
           "
@@ -87,7 +86,7 @@
           <!-- Entry Type -->
           <FormControl
             :title="fields.type.label"
-            class="w-40 border-r dark:border-gray-800 flex-shrink-0"
+            class="w-40 border-r border-line flex-shrink-0"
             :df="fields.type"
             :border="false"
             :value="doc.get('type')"
@@ -98,7 +97,7 @@
           <Link
             v-if="doc.type"
             :title="displayDocField.label"
-            class="w-40 border-r dark:border-gray-800 flex-shrink-0"
+            class="w-40 border-r border-line flex-shrink-0"
             :df="displayDocField"
             :border="false"
             :value="displayDoc?.name"
@@ -146,13 +145,7 @@
 
       <!-- Template Panel -->
       <div
-        class="
-          border-l
-          dark:border-gray-800
-          bg-white
-          dark:bg-gray-890
-          flex flex-col
-        "
+        class="border-l border-line bg-white dark:bg-gray-890 flex flex-col"
         :style="templateDisplayStyles"
       >
         <!-- Template Editor -->
@@ -178,8 +171,7 @@
             dark:text-gray-400
             items-center
             mt-auto
-            border-t
-            dark:border-gray-800
+            border-t border-line
           "
         >
           <ShortcutKeys :keys="applyChangesShortcut" :simple="true" />
@@ -189,7 +181,7 @@
         <!-- Value Key Hints Container -->
         <div
           v-if="hints"
-          class="border-t dark:border-gray-800 flex-shrink-0"
+          class="border-t border-line flex-shrink-0"
           :class="templateChanged ? '' : 'mt-auto'"
         >
           <!-- Value Key Toggle -->
@@ -223,8 +215,7 @@
                 overflow-auto
                 custom-scroll custom-scroll-thumb1
                 p-2
-                border-t
-                dark:border-gray-800
+                border-t border-line
               "
               style="max-height: 30vh"
             >

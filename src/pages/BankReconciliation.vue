@@ -11,11 +11,10 @@
               :disabled="busy"
               class="
                 h-8
-                rounded-md
-                border
-                px-2
+                field-box
+                px-3
                 bg-transparent
-                dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900
+                dark:text-gray-100 dark:bg-gray-900
               "
               @change="onAccountChange"
             >
@@ -130,11 +129,10 @@
               :disabled="busy"
               class="
                 h-8
-                rounded-md
-                border
-                px-2
+                field-box
+                px-3
                 bg-transparent
-                dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900
+                dark:text-gray-100 dark:bg-gray-900
               "
               @change="onOpenStatement"
             >
@@ -168,7 +166,7 @@
               <tr
                 v-for="(line, i) in rows"
                 :key="i"
-                class="border-t dark:border-gray-800"
+                class="border-t border-line"
               >
                 <td class="py-1 pr-3 whitespace-nowrap">
                   {{ fyo.format(line.date, 'Date') }}
@@ -181,15 +179,12 @@
                 <td class="py-1 pl-3">
                   <template v-if="line.matchedName">
                     <button
-                      class="underline"
+                      class="link"
                       @click="openMatched(line.matchedType, line.matchedName)"
                     >
                       {{ line.matchedName }}
                     </button>
-                    <button
-                      class="ml-3 text-gray-600 dark:text-gray-400"
-                      @click="setMatch(i, '')"
-                    >
+                    <button class="btn ml-3 px-2" @click="setMatch(i, '')">
                       {{ t`Remove` }}
                     </button>
                   </template>
@@ -197,11 +192,10 @@
                     v-else
                     class="
                       h-7
-                      rounded-md
-                      border
-                      px-1
+                      field-box
+                      px-3
                       bg-transparent
-                      dark:border-gray-700 dark:text-gray-100 dark:bg-gray-900
+                      dark:text-gray-100 dark:bg-gray-900
                     "
                     @change="setMatch(i, ($event.target as HTMLSelectElement).value)"
                   >

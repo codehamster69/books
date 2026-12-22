@@ -8,7 +8,8 @@
       border
       rounded-t
       text-gray-600
-      dark:border-gray-800 dark:text-gray-400
+      border-line
+      dark:text-gray-400
     "
   >
     <div
@@ -24,20 +25,11 @@
     </div>
   </Row>
 
-  <div
-    class="overflow-auto custom-scroll custom-scroll-thumb1"
-    style="height: calc(90vh - 25rem)"
-  >
+  <div class="flex-1 min-h-0 overflow-auto custom-scroll custom-scroll-thumb1">
     <Row
       v-for="row in sinvDoc.items"
       :ratio="ratio"
-      class="
-        p-2
-        border
-        w-full
-        hover:bg-gray-25
-        dark:border-gray-800 dark:bg-gray-890
-      "
+      class="p-2 border w-full row-line border-line"
     >
       <ModernPOSSelectedItemRow
         :row="(row as SalesInvoiceItem)"

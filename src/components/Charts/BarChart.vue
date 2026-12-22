@@ -92,6 +92,11 @@
         :width="width"
         :height="rec.height"
         :fill="rec.color"
+        class="bar"
+        :style="{
+          transformOrigin: `0 ${z}px`,
+          animationDelay: `${rec.xi * 25}ms`,
+        }"
         clip-path="url(#positive-rect-clip)"
         @mouseenter="() => create(rec.xi, rec.yi)"
         @mousemove="update"
@@ -108,6 +113,11 @@
         :width="width"
         :height="rec.height"
         :fill="rec.color"
+        class="bar"
+        :style="{
+          transformOrigin: `0 ${z}px`,
+          animationDelay: `${rec.xi * 25}ms`,
+        }"
         clip-path="url(#negative-rect-clip)"
         @mouseenter="() => create(rec.xi, rec.yi)"
         @mousemove="update"
@@ -162,22 +172,22 @@ export default {
     pointsPadding: { type: Number, default: 40 },
     xLabelOffset: { type: Number, default: 20 },
     yLabelOffset: { type: Number, default: 0 },
-    gridColor: { type: String, default: 'rgba(0, 0, 0, 0.2)' },
+    gridColor: { type: String, default: 'rgba(0, 0, 0, 0.08)' },
     zeroLineColor: { type: String, default: 'rgba(0, 0, 0, 0.2)' },
     axisColor: { type: String, default: 'rgba(0, 0, 0, 0.5)' },
     axisThickness: { type: Number, default: 1 },
-    gridThickness: { type: Number, default: 0.5 },
+    gridThickness: { type: Number, default: 1 },
     yMin: { type: Number, default: null },
     yMax: { type: Number, default: null },
     format: { type: Function, default: (n) => n.toFixed(1) },
     formatY: { type: Function, default: prefixFormat },
     formatX: { type: Function, default: (v) => v },
     fontSize: { type: Number, default: 22 },
-    fontColor: { type: String, default: '#415668' },
+    fontColor: { type: String, default: '#5b6673' },
     bottom: { type: Number, default: 0 },
     width: { type: Number, default: 28 },
     left: { type: Number, default: 65 },
-    radius: { type: Number, default: 17 },
+    radius: { type: Number, default: 5 },
     extendGridX: { type: Number, default: -20 },
     tooltipDispDistThreshold: { type: Number, default: 20 },
     drawZeroLine: { type: Boolean, default: true },
@@ -366,6 +376,14 @@ export default {
 </script>
 
 <style scoped>
+.bar {
+  animation: grow-bar 450ms var(--ease) backwards;
+}
+@keyframes grow-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
 rect:hover {
   filter: brightness(105%);
 }

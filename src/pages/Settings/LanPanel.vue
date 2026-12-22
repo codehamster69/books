@@ -38,7 +38,7 @@
           <span class="font-mono" data-testid="lan-code">{{
             status.sharing.code
           }}</span>
-          <button class="text-sm hover:underline" @click="copyCode">
+          <button class="btn px-2 text-sm" @click="copyCode">
             {{ t`Copy` }}
           </button>
         </dd>
@@ -66,7 +66,7 @@
             <tr
               v-for="computer of status.sharing.computers"
               :key="computer.client"
-              class="border-b dark:border-gray-800 last:border-b-0"
+              class="border-b border-line last:border-b-0"
             >
               <td class="py-1 pe-4">{{ computer.name }}</td>
               <td class="py-1 pe-4">
@@ -102,16 +102,7 @@
             type="number"
             min="1024"
             max="65535"
-            class="
-              w-28
-              p-2
-              rounded
-              border
-              dark:border-gray-800
-              bg-transparent
-              outline-none
-              focus:border-gray-400
-            "
+            class="w-28 field-box px-3 py-2 bg-transparent outline-none"
           />
         </label>
         <Button type="primary" :disabled="busy">{{

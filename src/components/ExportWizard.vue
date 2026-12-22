@@ -2,7 +2,7 @@
   <div>
     <!-- Export Wizard Header -->
     <FormHeader :form-title="label" :form-sub-title="t`Export Wizard`" />
-    <hr class="dark:border-gray-800" />
+    <hr class="border-line" />
 
     <!-- Export Config -->
     <div class="grid grid-cols-3 p-4 gap-4">
@@ -31,7 +31,7 @@
         @change="(value: number) => (limit = value)"
       />
     </div>
-    <hr class="dark:border-gray-800" />
+    <hr class="border-line" />
 
     <!-- Fields Selection -->
     <div class="max-h-80 overflow-auto custom-scroll custom-scroll-thumb2">
@@ -40,7 +40,7 @@
         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-300">
           {{ fyo.schemaMap[schemaName]?.label ?? schemaName }}
         </h2>
-        <div class="grid grid-cols-3 border dark:border-gray-800 rounded mt-1">
+        <div class="grid grid-cols-3 border border-line rounded mt-1">
           <Check
             v-for="ef of fields"
             :key="ef.fieldname"
@@ -62,7 +62,7 @@
         <h2 class="text-sm font-semibold text-gray-800 dark:text-gray-300">
           {{ fyo.schemaMap[efs.target]?.label ?? schemaName }}
         </h2>
-        <div class="grid grid-cols-3 border dark:border-gray-800 rounded mt-1">
+        <div class="grid grid-cols-3 border border-line rounded mt-1">
           <Check
             v-for="ef of efs.fields"
             :key="ef.fieldname"
@@ -77,7 +77,7 @@
     </div>
 
     <!-- Export Button -->
-    <hr class="dark:border-gray-800" />
+    <hr class="border-line" />
     <div class="p-4 flex justify-between items-center">
       <p class="text-sm text-gray-600 dark:text-gray-400">
         {{ t`${numSelected} fields selected` }}

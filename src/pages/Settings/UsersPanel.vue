@@ -65,8 +65,7 @@
             class="
               text-start text-sm text-gray-600
               dark:text-gray-400
-              border-b
-              dark:border-gray-800
+              border-b border-line
             "
           >
             <th class="text-start py-2 font-normal">{{ t`Username` }}</th>
@@ -80,7 +79,7 @@
           <tr
             v-for="u of users"
             :key="u.username"
-            class="border-b dark:border-gray-800"
+            class="border-b border-line"
             :data-testid="`user-row-${u.username}`"
           >
             <td class="py-2">{{ u.username }}</td>
@@ -88,10 +87,10 @@
             <td class="py-2">{{ u.role }}</td>
             <td class="py-2">{{ u.active ? t`Yes` : t`No` }}</td>
             <td class="py-2 text-end whitespace-nowrap">
-              <button class="underline me-4" @click="openEdit(u)">
+              <button class="link me-4" @click="openEdit(u)">
                 {{ t`Edit` }}
               </button>
-              <button class="underline" @click="openReset(u)">
+              <button class="link" @click="openReset(u)">
                 {{ t`Reset password` }}
               </button>
             </td>
@@ -119,17 +118,17 @@
           <tr
             v-for="r of customRoles"
             :key="r.name"
-            class="border-b dark:border-gray-800"
+            class="border-b border-line"
           >
             <td class="py-2">{{ r.name }}</td>
             <td class="py-2 text-sm text-gray-600 dark:text-gray-400">
               {{ describeRole(r) }}
             </td>
             <td class="py-2 text-end whitespace-nowrap">
-              <button class="underline me-4" @click="openRole(r)">
+              <button class="link me-4" @click="openRole(r)">
                 {{ t`Edit` }}
               </button>
-              <button class="underline" @click="removeRole(r)">
+              <button class="link" @click="removeRole(r)">
                 {{ t`Delete` }}
               </button>
             </td>
@@ -229,14 +228,13 @@
               block
               w-full
               mt-1
-              px-2
+              px-3
               h-8
               text-base
-              rounded-md
-              border
+              field-box
               bg-transparent
               text-gray-900
-              dark:text-gray-25 dark:border-gray-800
+              dark:text-gray-25
             "
             data-testid="user-role"
           >

@@ -14,8 +14,7 @@
         <section
           class="
             py-4
-            border-t
-            dark:border-gray-800
+            border-t border-line
             flex flex-wrap
             items-end
             gap-4
@@ -61,7 +60,7 @@
           {{ error }}
         </p>
 
-        <section class="py-4 border-t dark:border-gray-800">
+        <section class="py-4 border-t border-line">
           <label class="flex flex-col gap-1 text-sm">
             {{ t`What was heard (you can also type or correct it)` }}
             <textarea
@@ -81,10 +80,7 @@
           </button>
         </section>
 
-        <section
-          v-if="draft"
-          class="py-4 border-t dark:border-gray-800 text-sm"
-        >
+        <section v-if="draft" class="py-4 border-t border-line text-sm">
           <h2 class="font-semibold">{{ t`Check the draft` }}</h2>
           <ul
             v-if="draft.warnings.length"
@@ -152,9 +148,7 @@
           <template v-else>
             <table class="mt-4 w-full">
               <thead>
-                <tr
-                  class="text-start text-gray-500 border-b dark:border-gray-800"
-                >
+                <tr class="text-start text-gray-500 border-b border-line">
                   <th class="text-start py-1 font-normal">{{ t`Item` }}</th>
                   <th class="text-end py-1 font-normal w-24">{{ t`Qty` }}</th>
                   <th class="text-end py-1 font-normal w-32">{{ t`Rate` }}</th>

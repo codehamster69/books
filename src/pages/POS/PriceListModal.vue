@@ -2,7 +2,7 @@
   <Modal class="h-auto w-96" :set-close-listener="false">
     <p class="text-center font-semibold py-3">{{ t`Apply Price List` }}</p>
     <div class="px-10">
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
       <div class="flex justify-center pt-10">
         <div class="flex justify-between w-full mb-20">
           <div class="w-full">
@@ -29,12 +29,14 @@
       <div class="row-start-6 grid grid-cols-2 gap-4 mt-auto mb-2">
         <div class="col-span-2">
           <Button
-            class="w-full bg-green-500 dark:bg-green-700"
+            :background="false"
+            type="primary"
+            class="w-full border rounded-xl"
             style="padding: 1.35rem"
             @click="setPriceList"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Save` }}
               </p>
             </slot>
@@ -45,12 +47,13 @@
       <div class="row-start-6 grid grid-cols-2 gap-4 mt-auto mb-8">
         <div class="col-span-2">
           <Button
-            class="w-full bg-red-500 dark:bg-red-700"
+            :background="false"
+            class="w-full border border-line rounded-xl"
             style="padding: 1.35rem"
             @click="cancelPriceList"
           >
             <slot>
-              <p class="uppercase text-lg text-white font-semibold">
+              <p class="uppercase text-lg font-semibold">
                 {{ t`Cancel` }}
               </p>
             </slot>

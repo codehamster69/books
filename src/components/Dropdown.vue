@@ -33,7 +33,7 @@
             max-h-64
             overflow-auto
             custom-scroll custom-scroll-thumb2
-            text-sm
+            text-base
           "
         >
           <div
@@ -72,18 +72,10 @@
               </div>
               <a
                 v-else
-                class="
-                  block
-                  p-2
-                  rounded-md
-                  mt-1
-                  first:mt-0
-                  cursor-pointer
-                  truncate
-                "
+                class="block px-3 py-2 row-line cursor-pointer truncate"
                 :class="
                   index === highlightedIndex
-                    ? 'bg-gray-100 dark:bg-gray-875'
+                    ? 'is-active text-accent font-medium'
                     : ''
                 "
                 @mouseenter="highlightedIndex = index"

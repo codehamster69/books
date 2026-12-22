@@ -19,7 +19,7 @@ Items can be tracked in batches with an expiry date. The **Batch Expiry** report
 
 ## Price lists
 
-**Common > Price List** holds prices. Party price lists let you give one customer or supplier their own rates.
+**Parties & Items > Price List** holds prices. Party price lists let you give one customer or supplier their own rates.
 
 ## Bills of materials and job work
 

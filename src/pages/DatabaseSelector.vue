@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex-1 flex justify-center items-center bg-gray-25 dark:bg-gray-900"
+    class="flex-1 flex justify-center items-center dark:bg-gray-890"
     :class="{
       'pointer-events-none': loadingDatabase,
       'window-drag': platform !== 'Windows',
@@ -9,10 +9,8 @@
     <div
       class="
         w-full w-form
-        shadow-lg
-        rounded-lg
-        border
-        dark:border-gray-800
+        rounded-2xl
+        border border-line
         relative
         bg-white
         dark:bg-gray-875
@@ -21,163 +19,125 @@
       style="height: 700px"
     >
       <!-- Welcome -->
-      <div class="px-4 py-4">
-        <h1 class="text-2xl font-semibold select-none dark:text-gray-25">
-          {{ t`Welcome to ${PRODUCT_NAME}` }}
-        </h1>
-        <p class="text-gray-600 dark:text-gray-400 text-base select-none">
-          {{
-            t`Create a new company or select an existing one from your computer`
-          }}
-        </p>
-      </div>
-
-      <hr class="dark:border-gray-800" />
-
-      <!-- New File (Blue Icon) -->
-      <div
-        data-testid="create-new-file"
-        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
-        :class="
-          creatingDemo
-            ? ''
-            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
-        "
-        @click="newDatabase"
-      >
-        <div class="w-8 h-8 rounded-full bg-blue-500 relative flex-center">
-          <feather-icon
-            name="plus"
-            class="text-white dark:text-gray-900 w-5 h-5"
+      <div class="px-6 pt-6 pb-4 flex items-center gap-4 select-none">
+        <svg
+          viewBox="0 0 120 94"
+          class="w-16 flex-shrink-0"
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            class="draw"
+            pathLength="1"
+            d="M57 20 C44 10 26 8 10 10 V74 C26 72 44 74 57 84 Z"
           />
-        </div>
-
+          <path
+            class="draw"
+            pathLength="1"
+            d="M63 20 C76 10 94 8 110 10 V74 C94 72 76 74 63 84 Z"
+          />
+          <path
+            class="draw"
+            pathLength="1"
+            style="animation-delay: 450ms"
+            stroke="var(--mark)"
+            stroke-width="8"
+            d="M22 44 L31 53 L46 34"
+          />
+        </svg>
         <div>
-          <p class="font-medium dark:text-gray-200">
-            {{ t`New Company` }}
-          </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
-            {{ t`Create a new company and store it on your computer` }}
+          <h1 class="text-3xl font-semibold leading-tight dark:text-gray-25">
+            {{ t`Welcome to ${PRODUCT_NAME}` }}
+          </h1>
+          <p class="text-muted text-base mt-1">
+            {{ t`Choose a company to open, or start a new one.` }}
           </p>
         </div>
       </div>
 
-      <!-- Existing File (Green Icon) -->
-      <div
-        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
-        :class="
-          creatingDemo
-            ? ''
-            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
-        "
-        @click="existingDatabase"
-      >
-        <div
-          class="
-            w-8
-            h-8
-            rounded-full
-            bg-green-500
-            dark:bg-green-600
-            relative
-            flex-center
-          "
+      <div class="px-6 pb-5 grid grid-cols-2 gap-3 rise">
+        <button
+          data-testid="create-new-file"
+          class="choice"
+          :disabled="creatingDemo"
+          @click="newDatabase"
+        >
+          <feather-icon name="plus" class="w-6 h-6 text-accent flex-shrink-0" />
+          <span>
+            <span class="block text-lg font-semibold dark:text-gray-25">
+              {{ t`New Company` }}
+            </span>
+            <span class="block text-sm text-muted">
+              {{ t`Start fresh books on this computer` }}
+            </span>
+          </span>
+        </button>
+        <button
+          class="choice"
+          :disabled="creatingDemo"
+          @click="existingDatabase"
         >
           <feather-icon
-            name="upload"
-            class="w-4 h-4 text-white dark:text-gray-900"
+            name="folder"
+            class="w-6 h-6 text-accent flex-shrink-0"
           />
-        </div>
-        <div>
-          <p class="font-medium dark:text-gray-200">
-            {{ t`Existing Company` }}
-          </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
-            {{ t`Load an existing company from your computer` }}
-          </p>
-        </div>
+          <span>
+            <span class="block text-lg font-semibold dark:text-gray-25">
+              {{ t`Existing Company` }}
+            </span>
+            <span class="block text-sm text-muted">
+              {{ t`Open a company file you already have` }}
+            </span>
+          </span>
+        </button>
+        <button
+          data-testid="shared-company"
+          class="choice"
+          :disabled="creatingDemo"
+          @click="openShared = true"
+        >
+          <feather-icon name="wifi" class="w-6 h-6 text-accent flex-shrink-0" />
+          <span>
+            <span class="block text-lg font-semibold dark:text-gray-25">
+              {{ t`Shared Company` }}
+            </span>
+            <span class="block text-sm text-muted">
+              {{ t`Open one from another computer in your office` }}
+            </span>
+          </span>
+        </button>
+        <button class="choice" :disabled="creatingDemo" @click="createDemo">
+          <feather-icon name="play" class="w-6 h-6 text-accent flex-shrink-0" />
+          <span>
+            <span class="block text-lg font-semibold dark:text-gray-25">
+              {{ creatingDemo ? t`Please Wait` : t`Create Demo` }}
+            </span>
+            <span class="block text-sm text-muted">
+              {{ t`Try ${PRODUCT_NAME} with made-up numbers` }}
+            </span>
+          </span>
+        </button>
       </div>
 
-      <!-- Shared over the LAN -->
-      <div
-        data-testid="shared-company"
-        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
-        :class="
-          creatingDemo
-            ? ''
-            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
-        "
-        @click="openShared = !creatingDemo"
+      <h2
+        v-if="files?.length"
+        class="px-6 pb-2 text-sm font-semibold text-muted select-none"
       >
-        <div
-          class="
-            w-8
-            h-8
-            rounded-full
-            bg-gray-600
-            dark:bg-gray-500
-            relative
-            flex-center
-          "
-        >
-          <feather-icon name="wifi" class="w-4 h-4 text-white" />
-        </div>
-        <div>
-          <p class="font-medium dark:text-gray-200">
-            {{ t`Shared Company` }}
-          </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
-            {{ t`Open a company shared from another computer in your office` }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Create Demo (Pink Icon) -->
-      <div
-        v-if="!files?.length"
-        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
-        :class="
-          creatingDemo
-            ? ''
-            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
-        "
-        @click="createDemo"
-      >
-        <div
-          class="
-            w-8
-            h-8
-            rounded-full
-            bg-pink-500
-            dark:bg-pink-600
-            relative
-            flex-center
-          "
-        >
-          <feather-icon name="monitor" class="w-4 h-4 text-white" />
-        </div>
-        <div>
-          <p class="font-medium dark:text-gray-200">
-            {{ t`Create Demo` }}
-          </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
-            {{ t`Create a demo company to try out ${PRODUCT_NAME}` }}
-          </p>
-        </div>
-      </div>
-      <hr class="dark:border-gray-800" />
+        {{ t`Your companies` }}
+      </h2>
+      <hr class="border-line" />
 
       <!-- File List -->
-      <div class="overflow-y-auto" style="max-height: 340px">
+      <div class="overflow-y-auto" style="max-height: 290px">
         <div
           v-for="(file, i) in files"
           :key="file.dbPath"
-          class="h-row-largest px-4 flex gap-4 items-center"
-          :class="
-            creatingDemo
-              ? ''
-              : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
-          "
+          class="h-row-largest px-6 flex gap-4 items-center"
+          :class="creatingDemo ? '' : 'row-line cursor-pointer'"
           :title="
             isShared(file.dbPath)
               ? t`${file.companyName} shared from another computer`
@@ -185,29 +145,11 @@
           "
           @click="selectFile(file)"
         >
-          <div
-            class="
-              w-8
-              h-8
-              rounded-full
-              flex
-              justify-center
-              items-center
-              bg-gray-200
-              dark:bg-gray-800
-              text-gray-500
-              font-semibold
-              flex-shrink-0
-              text-base
-            "
-          >
-            {{ i + 1 }}
-          </div>
           <div class="w-full">
             <div class="flex justify-between overflow-x-auto items-baseline">
-              <h2 class="font-medium dark:text-gray-200">
+              <h3 class="text-lg font-medium dark:text-gray-25">
                 {{ file.companyName }}
-              </h2>
+              </h3>
               <p
                 class="
                   whitespace-nowrap
@@ -235,26 +177,16 @@
             </p>
           </div>
           <button
-            class="
-              ms-auto
-              p-2
-              hover:bg-red-200
-              dark:hover:bg-red-900 dark:hover:bg-opacity-40
-              rounded-full
-              w-8
-              h-8
-              text-gray-600
-              dark:text-gray-400
-              hover:text-red-400
-              dark:hover:text-red-200
-            "
+            class="btn ms-auto p-2 text-red-600 dark:text-red-400"
+            :title="t`Delete ${file.companyName}`"
+            :aria-label="t`Delete ${file.companyName}`"
             @click.stop="() => deleteDb(i)"
           >
-            <feather-icon name="x" class="w-4 h-4" />
+            <feather-icon name="trash-2" class="w-4 h-4" />
           </button>
         </div>
       </div>
-      <hr v-if="files?.length" class="dark:border-gray-800" />
+      <hr v-if="files?.length" class="border-line" />
 
       <!-- Language Selector -->
       <div
@@ -285,28 +217,6 @@
           @click="openLicence = true"
         >
           {{ licenceText }}
-        </button>
-        <button
-          v-if="files?.length"
-          class="
-            text-sm
-            bg-gray-100
-            dark:bg-gray-890
-            hover:bg-gray-200
-            dark:hover:bg-gray-900
-            rounded
-            px-4
-            py-1.5
-            w-auto
-            h-8
-            no-scrollbar
-            overflow-x-auto
-            whitespace-nowrap
-          "
-          :disabled="creatingDemo"
-          @click="createDemo"
-        >
-          {{ creatingDemo ? t`Please Wait` : t`Create Demo` }}
         </button>
       </div>
     </div>
@@ -341,8 +251,7 @@
               class="
                 p-2
                 rounded
-                border
-                dark:border-gray-800
+                border border-line
                 bg-transparent
                 outline-none
                 focus:border-gray-400
@@ -359,8 +268,7 @@
               class="
                 p-2
                 rounded
-                border
-                dark:border-gray-800
+                border border-line
                 bg-transparent
                 outline-none
                 focus:border-gray-400
@@ -377,8 +285,7 @@
             class="
               p-2
               rounded
-              border
-              dark:border-gray-800
+              border border-line
               bg-transparent
               outline-none
               focus:border-gray-400
@@ -685,3 +592,27 @@ export default defineComponent({
   },
 });
 </script>
+<style scoped>
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem 1rem;
+  text-align: start;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: border-color 150ms ease-out, transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.choice:hover,
+.choice:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  transform: translateY(-2px);
+}
+.choice:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+</style>

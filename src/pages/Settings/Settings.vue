@@ -9,14 +9,7 @@
       <FormHeader
         :form-title="tabLabels[activeTab] ?? ''"
         :form-sub-title="t`Settings`"
-        class="
-          sticky
-          top-0
-          bg-white
-          dark:bg-gray-890
-          border-b
-          dark:border-gray-800
-        "
+        class="sticky top-0 bg-white dark:bg-gray-875 border-b border-line"
       >
       </FormHeader>
 
@@ -37,9 +30,7 @@
           ref="section"
           class="p-4"
           :class="
-            idx !== 0 && activeGroup.size > 1
-              ? 'border-t dark:border-gray-800'
-              : ''
+            idx !== 0 && activeGroup.size > 1 ? 'border-t border-line' : ''
           "
           :show-title="activeGroup.size > 1 && name !== t`Default`"
           :title="name"
@@ -48,7 +39,7 @@
           :errors="errors"
           @value-change="onValueChange"
         />
-        <section v-if="showBackups" class="p-4 border-t dark:border-gray-800">
+        <section v-if="showBackups" class="p-4 border-t border-line">
           <h3 class="font-semibold mb-3">{{ t`Backups` }}</h3>
           <div class="flex gap-2 mb-4">
             <Button
@@ -68,14 +59,7 @@
           <div
             v-for="backup in backups"
             :key="backup.name"
-            class="
-              flex
-              items-center
-              justify-between
-              py-2
-              border-t
-              dark:border-gray-800
-            "
+            class="flex items-center justify-between py-2 border-t border-line"
           >
             <div>
               <div>{{ backup.name }}</div>
@@ -99,30 +83,23 @@
         class="
           mt-auto
           px-4
-          pb-4
           flex
-          gap-8
-          border-t
-          dark:border-gray-800
+          gap-6
+          overflow-x-auto
+          no-scrollbar
+          border-t border-line
           flex-shrink-0
           sticky
           bottom-0
           bg-white
-          dark:bg-gray-890
+          dark:bg-gray-875
         "
       >
         <div
           v-for="key of tabs"
           :key="key"
-          class="text-sm cursor-pointer"
-          :class="
-            key === activeTab
-              ? 'text-gray-900 dark:text-gray-25 font-semibold border-t-2 border-gray-800 dark:border-gray-100'
-              : 'text-gray-700 dark:text-gray-200 '
-          "
-          :style="{
-            paddingTop: key === activeTab ? 'calc(1rem - 2px)' : '1rem',
-          }"
+          class="tab text-base"
+          :class="{ 'is-active': key === activeTab }"
           @click="activeTab = key"
         >
           {{ tabLabels[key] }}

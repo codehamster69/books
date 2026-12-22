@@ -3,10 +3,10 @@
     <PageHeader :title="t`Point of Sale`">
       <slot>
         <Button
-          class="bg-red-500 dark:bg-red-700"
+          class="text-red-600 dark:text-red-400"
           @click="toggleModal('ShiftClose')"
         >
-          <span class="font-medium text-white">{{ t`Close POS Shift ` }}</span>
+          <span class="font-medium">{{ t`Close POS Shift ` }}</span>
         </Button>
       </slot>
     </PageHeader>

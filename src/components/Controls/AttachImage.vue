@@ -4,8 +4,7 @@
       relative
       bg-white
       dark:bg-gray-900
-      border
-      dark:border-gray-800
+      border border-line
       flex-center
       overflow-hidden
       group
@@ -56,7 +55,7 @@
       style="background: rgba(0, 0, 0, 0.2); backdrop-filter: blur(2px)"
     >
       <button
-        class="bg-gray-100 dark:bg-gray-800 p-0.5 rounded mb-1"
+        class="btn bg-white dark:bg-gray-850 p-0.5 mb-1"
         @click="handleClick"
       >
         <FeatherIcon

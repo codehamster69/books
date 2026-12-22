@@ -16,15 +16,13 @@
         @click="onClick"
         :disabled="isReadOnly"
         class="
+          btn
+          border border-line
           w-full
           flex
           items-center
           justify-center
           p-2
-          rounded-md
-          bg-blue-300
-          hover:bg-blue-400 hover:shadow-md hover:-translate-y-[1px]
-          transition
         "
       >
         {{ df.label }}

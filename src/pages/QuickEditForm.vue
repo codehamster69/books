@@ -2,8 +2,7 @@
   <div
     data-form-keyboard
     class="
-      border-s
-      dark:border-gray-800
+      border-s border-line
       h-full
       overflow-auto
       w-quick-edit
@@ -54,7 +53,7 @@
     <!-- Name and image -->
     <div
       v-if="doc && (titleField || imageField)"
-      class="items-center border-b border-t dark:border-gray-800"
+      class="items-center border-b border-t border-line"
       :class="imageField ? 'grid' : 'flex justify-center'"
       :style="{
         height: `calc(var(--h-row-mid) * ${!!imageField ? '2 + 1px' : '1'})`,

@@ -43,8 +43,7 @@
           flex-shrink-0
           overflow-auto
           custom-scroll custom-scroll-thumb1
-          border-e
-          dark:border-gray-800
+          border-e border-line
           bg-white
           dark:bg-gray-890
         "
@@ -54,8 +53,7 @@
             p-4
             text-sm text-gray-600
             dark:text-gray-400
-            border-b
-            dark:border-gray-800
+            border-b border-line
           "
         >
           {{
@@ -66,7 +64,7 @@
           v-for="([name, fields], idx) in sections"
           :key="name + idx"
           class="p-4"
-          :class="idx !== 0 ? 'border-t dark:border-gray-800' : ''"
+          :class="idx !== 0 ? 'border-t border-line' : ''"
           :show-title="true"
           :title="sectionLabels[name] ?? name"
           :fields="fields"

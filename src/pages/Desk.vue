@@ -48,13 +48,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
       <!-- eslint-disable vue/require-explicit-emits -->
       <Sidebar
         v-show="showSidebar"
-        class="
-          flex-shrink-0
-          border-e
-          dark:border-gray-800
-          whitespace-nowrap
-          w-sidebar
-        "
+        class="flex-shrink-0 border-e border-line whitespace-nowrap w-sidebar"
         :dark-mode="darkMode"
         @change-db-file="$emit('change-db-file')"
         @sign-out="$emit('sign-out')"
@@ -76,7 +70,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
             :is="Component"
             :key="$route.path"
             :dark-mode="darkMode"
-            class="flex-1"
+            class="flex-1 page-in"
           />
         </keep-alive>
       </router-view>
@@ -103,14 +97,10 @@ onBeforeUnmount(() => window.removeEventListener('resize', fitSidebar));
         start-0
         text-gray-600
         dark:text-gray-400
-        hover:bg-gray-100
-        dark:hover:bg-gray-900
-        rounded
+        btn
         rtl-rotate-180
         p-1
         m-4
-        opacity-60
-        hover:opacity-100 hover:shadow-md
       "
       :title="t`Show sidebar`"
       @click="() => toggleSidebar()"

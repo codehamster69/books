@@ -34,6 +34,16 @@ export default defineComponent({
       const value = this.row[this.column.fieldname];
 
       if (isField(column)) {
+        // Most entries carry a date but no time of day; don't show 00:00:00
+        if (
+          column.fieldtype === 'Datetime' &&
+          value instanceof Date &&
+          !value.getHours() &&
+          !value.getMinutes()
+        ) {
+          return fyo.format(value, 'Date');
+        }
+
         return fyo.format(value, column);
       }
 

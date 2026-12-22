@@ -2,8 +2,7 @@
   <Row
     :ratio="ratio"
     class="
-      border
-      dark:border-gray-800
+      border border-line
       flex
       items-center
       mt-4
@@ -31,7 +30,7 @@
 
   <div
     class="overflow-y-auto custom-scroll custom-scroll-thumb2"
-    style="height: 70vh"
+    style="height: calc(100vh - 18rem)"
   >
     <Row
       v-if="items"
@@ -39,13 +38,12 @@
       :ratio="ratio"
       :border="true"
       class="
-        border-b border-l border-r
-        dark:border-gray-800
+        border-b border-l border-r border-line
         flex
         group
         h-row-mid
-        hover:bg-gray-25
-        dark:bg-gray-890
+        row-line
+        border-line
         items-center
         justify-center
         px-2
@@ -88,7 +86,7 @@ export default defineComponent({
   },
   computed: {
     ratio() {
-      return [1, 1, 1, 0.7];
+      return [2, 1.3, 0.6, 0.7];
     },
     tableFields() {
       const fields = [

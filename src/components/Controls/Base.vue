@@ -83,7 +83,7 @@ export default defineComponent({
       return 'text';
     },
     labelClasses(): string {
-      return 'text-gray-600 dark:text-gray-500 text-sm mb-1';
+      return 'text-muted text-sm mb-1';
     },
     inputClasses(): string[] {
       /**
@@ -139,7 +139,9 @@ export default defineComponent({
     },
     containerReadOnlyClasses(): string {
       if (!this.isReadOnly) {
-        return 'focus-within:bg-gray-100 dark:focus-within:bg-gray-850';
+        return this.border
+          ? ''
+          : 'focus-within:ring-1 focus-within:ring-brand-600';
       }
 
       return '';
@@ -149,13 +151,7 @@ export default defineComponent({
         return '';
       }
 
-      const border = 'border border-gray-200 dark:border-gray-800';
-      let background = 'bg-gray-25 dark:bg-gray-875';
-      if (this.isReadOnly) {
-        background = 'bg-gray-50 dark:bg-gray-850';
-      }
-
-      return border + ' ' + background;
+      return this.isReadOnly ? 'field-box field-box-readonly' : 'field-box';
     },
     inputPlaceholder(): string {
       return this.placeholder || this.df.placeholder || this.df.label;

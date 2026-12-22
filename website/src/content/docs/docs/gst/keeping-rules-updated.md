@@ -11,7 +11,7 @@ GST rules change often. Ledra keeps rates, limits and state codes as **dated dat
 
 GST reports show a line like **"GST rules checked against official sources up to <date>"**.
 
-If that date is more than **60 days** old, the dashboard and GST reports show a warning that the rules may be out of date. When you see it:
+If that date is more than **60 days** old, the Home screen and GST reports show a warning that the rules may be out of date. When you see it:
 
 1. **Update Ledra** to the latest version. Updates during your licence year include new compliance changes.
 2. Confirm any rate you doubt on the GST portal before you file.

@@ -82,23 +82,6 @@ export default defineComponent({
       const value = this.parse(this.value);
       return fyo.format(value, this.df, this.doc);
     },
-    borderClasses(): string {
-      if (!this.border) {
-        return '';
-      }
-
-      const border = 'border border-gray-200 dark:border-gray-800';
-      let background = 'bg-gray-25 dark:bg-gray-875';
-      if (this.isReadOnly) {
-        background = 'bg-gray-50 dark:bg-gray-850';
-      }
-
-      if (this.showInput) {
-        return background;
-      }
-
-      return border + ' ' + background;
-    },
   },
   methods: {
     onFocus(e: FocusEvent) {

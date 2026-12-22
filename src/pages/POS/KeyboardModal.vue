@@ -2,7 +2,7 @@
   <Modal class="h-auto" :set-close-listener="false">
     <div class="px-5" style="width: 30vw">
       <p class="text-center dark:text-gray-400 font-semibold py-3">Keyboard</p>
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
       <div class="mx-6 my-3">
         <component
           :is="selectedItemRow?.fieldMap[selectedItemField!].fieldtype"
@@ -32,250 +32,25 @@
             dark:text-gray-400
           "
         >
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('7')"
-          >
-            7
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('8')"
-          >
-            8
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('9')"
-          >
-            9
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="deleteLast()"
-          >
-            Del
-          </button>
+          <button :class="keyClass" @click="appendValue('7')">7</button>
+          <button :class="keyClass" @click="appendValue('8')">8</button>
+          <button :class="keyClass" @click="appendValue('9')">9</button>
+          <button :class="keyClass" @click="deleteLast()">Del</button>
 
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('4')"
-          >
-            4
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('5')"
-          >
-            5
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('6')"
-          >
-            6
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('-')"
-          >
-            -
-          </button>
+          <button :class="keyClass" @click="appendValue('4')">4</button>
+          <button :class="keyClass" @click="appendValue('5')">5</button>
+          <button :class="keyClass" @click="appendValue('6')">6</button>
+          <button :class="keyClass" @click="appendValue('-')">-</button>
 
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('1')"
-          >
-            1
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('2')"
-          >
-            2
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('3')"
-          >
-            3
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('+')"
-          >
-            +
-          </button>
+          <button :class="keyClass" @click="appendValue('1')">1</button>
+          <button :class="keyClass" @click="appendValue('2')">2</button>
+          <button :class="keyClass" @click="appendValue('3')">3</button>
+          <button :class="keyClass" @click="appendValue('+')">+</button>
 
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('.')"
-          >
-            •
-          </button>
-          <button
-            class="
-              py-2.5
-              bg-gray-100
-              text-2xl
-              border-transparent
-              rounded-lg
-              transition-colors
-              duration-200
-              hover:bg-gray-200
-              dark:bg-gray-875 dark:hover:bg-gray-900
-            "
-            @click="appendValue('0')"
-          >
-            0
-          </button>
+          <button :class="keyClass" @click="appendValue('.')">•</button>
+          <button :class="keyClass" @click="appendValue('0')">0</button>
           <div class="grid col-span-2">
-            <button
-              class="
-                py-2.5
-                bg-gray-100
-                text-2xl
-                border-transparent
-                rounded-lg
-                transition-colors
-                duration-200
-                hover:bg-gray-200
-                dark:bg-gray-875 dark:hover:bg-gray-900
-              "
-              @click="reset()"
-            >
-              Clear
-            </button>
+            <button :class="keyClass" @click="reset()">Clear</button>
           </div>
         </div>
       </div>
@@ -284,12 +59,14 @@
         <div class="grid row-start-6 grid-cols-2 gap-4 mt-auto mb-3">
           <div class="col-span-2">
             <Button
-              class="w-full bg-green-500 dark:bg-green-700"
+              :background="false"
+              type="primary"
+              class="w-full border rounded-xl"
               style="padding: 1.35rem"
               @click="saveSelectedItem()"
             >
               <slot>
-                <p class="uppercase text-lg text-white font-semibold">
+                <p class="uppercase text-lg font-semibold">
                   {{ t`Save` }}
                 </p>
               </slot>
@@ -300,12 +77,13 @@
         <div class="grid row-start-6 grid-cols-2 gap-4 mt-auto mb-8">
           <div class="col-span-2">
             <Button
-              class="w-full bg-red-500 dark:bg-red-700"
+              :background="false"
+              class="w-full border border-line rounded-xl"
               style="padding: 1.35rem"
               @click="closeKeyboardModal()"
             >
               <slot>
-                <p class="uppercase text-lg text-white font-semibold">
+                <p class="uppercase text-lg font-semibold">
                   {{ t`Cancel` }}
                 </p>
               </slot>
@@ -356,6 +134,7 @@ export default defineComponent({
   data() {
     return {
       selectedValue: '',
+      keyClass: 'btn border border-line rounded-xl py-2.5 text-2xl',
     };
   },
   watch: {

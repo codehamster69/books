@@ -1,33 +1,15 @@
 <template>
-  <div
-    class="
-      flex
-      items-center
-      bg-gray-50
-      dark:bg-gray-890 dark:border-gray-800
-      rounded-md
-      text-sm
-      p-1
-      border
-    "
-  >
-    <div
-      class="rate-container gap-2"
-      :class="
-        disabled
-          ? 'bg-gray-100 dark:bg-gray-850'
-          : 'bg-gray-25 dark:bg-gray-890'
-      "
-    >
+  <div class="flex items-center border-line rounded-md text-sm p-1 border">
+    <div class="rate-container gap-2">
       <input
         class="
           text-right
           dark:text-gray-400
           border-transparent
-          focus:border-gray-500 focus:outline-none
+          focus:border-brand-600 focus:outline-none
           dark:focus:ring-1
-          focus:ring-gray-600
-          bg-gray-50
+          focus:ring-brand-600
+          bg-transparent
           border
         "
         v-model="fromValue"
@@ -41,23 +23,16 @@
 
     <p class="mx-1 text-gray-600 dark:text-gray-400">=</p>
 
-    <div
-      class="rate-container gap-2"
-      :class="
-        disabled
-          ? 'bg-gray-100 dark:bg-gray-850'
-          : 'bg-gray-25 dark:bg-gray-890'
-      "
-    >
+    <div class="rate-container gap-2">
       <input
         class="
           text-right
           dark:text-gray-400
           border-transparent
-          focus:border-gray-500 focus:outline-none
+          focus:border-brand-600 focus:outline-none
           dark:focus:ring-1
-          focus:ring-gray-600
-          bg-gray-50
+          focus:ring-brand-600
+          bg-transparent
           border
         "
         type="number"
@@ -71,16 +46,7 @@
 
     <button
       v-if="!disabled"
-      class="
-        bg-green-100
-        dark:bg-green-600
-        px-2
-        ms-1
-        -me-0.5
-        h-full
-        border-s
-        dark:border-gray-800
-      "
+      class="btn px-2 ms-1 -me-0.5 h-full border-s border-line"
       @click="swap"
     >
       <feather-icon

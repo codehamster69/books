@@ -12,14 +12,7 @@
         </p>
 
         <section
-          class="
-            py-4
-            border-t
-            dark:border-gray-800
-            flex flex-wrap
-            items-center
-            gap-3
-          "
+          class="py-4 border-t border-line flex flex-wrap items-center gap-3"
           @dragover.prevent
           @drop.prevent="onDrop"
         >
@@ -48,7 +41,7 @@
           {{ error }}
         </p>
 
-        <section v-if="bill" class="py-4 border-t dark:border-gray-800">
+        <section v-if="bill" class="py-4 border-t border-line">
           <h2 class="font-semibold">
             {{ t`Check the details` }}
             <span class="ms-2 text-xs font-normal text-gray-500">{{
@@ -176,7 +169,7 @@
               p-3
               text-xs
               whitespace-pre-wrap
-              dark:border-gray-800
+              border-line
             "
             >{{ rawText || t`(no text)` }}</pre
           >

@@ -752,6 +752,7 @@ export async function getPathAndMakePDF(
 /** Full standalone HTML (with app CSS) for a print, as used for PDFs. */
 export function constructPrintDocument(innerHTML: string) {
   const html = document.createElement('html');
+  html.className = 'print-scale';
   const head = document.createElement('head');
   const body = document.createElement('body');
   const style = getAllCSSAsStyleElem();

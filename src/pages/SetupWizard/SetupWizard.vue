@@ -7,14 +7,7 @@
     <template #body>
       <FormHeader
         :form-title="t`Set up your organization`"
-        class="
-          sticky
-          top-0
-          bg-white
-          dark:bg-gray-890
-          border-b
-          dark:border-gray-800
-        "
+        class="sticky top-0 bg-white dark:bg-gray-875 border-b border-line"
       >
       </FormHeader>
 
@@ -29,9 +22,7 @@
           ref="section"
           class="p-4"
           :class="
-            idx !== 0 && activeGroup.size > 1
-              ? 'border-t dark:border-gray-800'
-              : ''
+            idx !== 0 && activeGroup.size > 1 ? 'border-t border-line' : ''
           "
           :show-title="activeGroup.size > 1 && name !== t`Default`"
           :title="name"
@@ -51,27 +42,23 @@
           flex
           items-center
           justify-between
-          border-t
-          dark:border-gray-800
+          border-t border-line
           flex-shrink-0
           sticky
           bottom-0
           bg-white
-          dark:bg-gray-890
+          dark:bg-gray-875
         "
       >
         <p v-if="loading" class="text-base text-gray-600 dark:text-gray-400">
           {{ t`Loading instance...` }}
         </p>
-        <Button
-          v-if="!loading"
-          class="w-24 border dark:border-gray-800"
-          @click="cancel"
-          >{{ t`Cancel` }}</Button
-        >
+        <Button v-if="!loading" class="w-24" @click="cancel">{{
+          t`Cancel`
+        }}</Button>
         <Button
           v-if="fyo.store.isDevelopment && !loading"
-          class="w-24 ml-auto mr-4 border dark:border-gray-800"
+          class="w-24 ml-auto mr-4 border border-line"
           :disabled="loading"
           @click="fill"
           >{{ t`Fill` }}</Button

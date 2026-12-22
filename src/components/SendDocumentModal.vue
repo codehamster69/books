@@ -38,14 +38,14 @@
             block
             w-full
             mt-1
-            p-2
+            px-3
+            py-2
             text-base
-            rounded-md
-            border
+            field-box
             bg-transparent
             text-gray-900
-            dark:text-gray-25 dark:border-gray-800
-            focus:outline-none focus:border-gray-500
+            dark:text-gray-25
+            focus:outline-none
           "
         />
       </label>

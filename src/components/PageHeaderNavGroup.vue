@@ -1,35 +1,27 @@
 <template>
-  <div class="flex">
+  <div class="flex items-center gap-1">
     <SearchBar />
     <!-- Back Button -->
-    <a
+    <button
       ref="backlink"
-      class="
-        nav-link
-        border-l border-r border-white
-        dark:border-gray-850 dark:bg-gray-900
-      "
-      :class="
-        historyState.back
-          ? 'text-gray-700 dark:text-gray-300 cursor-pointer'
-          : 'text-gray-400 dark:text-gray-700'
-      "
+      class="btn nav-link"
+      :disabled="!historyState.back"
+      :title="t`Go back`"
+      :aria-label="t`Go back`"
       @click="$router.back()"
     >
-      <feather-icon name="chevron-left" class="w-4 h-4" />
-    </a>
+      <feather-icon name="arrow-left" class="w-4 h-4 rtl-rotate-180" />
+    </button>
     <!-- Forward Button -->
-    <a
-      class="nav-link rounded-md rounded-l-none dark:bg-gray-900"
-      :class="
-        historyState.forward
-          ? 'text-gray-700 dark:text-gray-400 cursor-pointer'
-          : 'text-gray-400 dark:text-gray-700'
-      "
+    <button
+      v-if="historyState.forward"
+      class="btn nav-link"
+      :title="t`Go forward`"
+      :aria-label="t`Go forward`"
       @click="$router.forward()"
     >
-      <feather-icon name="chevron-right" class="w-4 h-4" />
-    </a>
+      <feather-icon name="arrow-right" class="w-4 h-4 rtl-rotate-180" />
+    </button>
   </div>
 </template>
 <script lang="ts">
@@ -46,7 +38,7 @@ export default defineComponent({
   setup() {
     return {
       historyState,
-      backlink: ref<HTMLAnchorElement | null>(null),
+      backlink: ref<HTMLButtonElement | null>(null),
       shortcuts: inject(shortcutsKey),
     };
   },
@@ -73,6 +65,10 @@ export default defineComponent({
 
 <style scoped>
 .nav-link {
-  @apply flex items-center bg-gray-200 px-3;
+  @apply flex items-center h-8 px-2;
+}
+.nav-link:disabled {
+  opacity: 0.3;
+  pointer-events: none;
 }
 </style>

@@ -10,12 +10,11 @@
         px-3
         h-8
         text-base
-        rounded-md
-        border
+        field-box
         bg-transparent
         text-gray-900
-        dark:text-gray-25 dark:border-gray-800
-        focus:outline-none focus:border-gray-500
+        dark:text-gray-25
+        focus:outline-none
         disabled:opacity-50
       "
       :type="type"

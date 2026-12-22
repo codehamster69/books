@@ -89,9 +89,9 @@
         class="
           col-span-5
           bg-white
-          border
+          border border-line
           rounded-md
-          dark:border-gray-800 dark:bg-gray-850
+          dark:bg-gray-850
         "
       >
         <div class="rounded-md p-4 col-span-5">
@@ -161,16 +161,19 @@
       </div>
 
       <div class="col-span-7">
-        <div class="flex flex-col gap-3" style="height: calc(100vh - 6rem)">
+        <div
+          class="flex flex-col gap-3"
+          style="height: calc(100vh - var(--h-row-largest) - 2rem)"
+        >
           <div
             class="
               p-4
               bg-white
-              border
+              border border-line
               rounded-md
-              grow
-              h-full
-              dark:border-gray-800 dark:bg-gray-850
+              flex flex-col flex-1
+              min-h-0
+              dark:bg-gray-850
             "
           >
             <!-- Customer Search -->
@@ -196,13 +199,7 @@
           </div>
 
           <div
-            class="
-              p-3
-              bg-white
-              border
-              rounded-md
-              dark:border-gray-800 dark:bg-gray-850
-            "
+            class="p-3 bg-white border border-line rounded-md dark:bg-gray-850"
           >
             <div class="w-full grid grid-cols-2 gap-y-2 gap-x-3">
               <div class="flex flex-col justify-end">
@@ -262,9 +259,10 @@
               <div class="w-full">
                 <div class="w-full flex gap-2">
                   <Button
-                    class="w-full"
+                    :background="false"
+                    class="w-full border-2 border-line rounded-xl"
                     :style="{
-                      backgroundColor:
+                      borderColor:
                         profile?.saveButtonColour ||
                         fyo.singles.Defaults?.saveButtonColour,
                     }"
@@ -272,15 +270,16 @@
                     @click="$emit('saveInvoiceAction')"
                   >
                     <slot>
-                      <p class="uppercase text-lg text-white font-semibold">
+                      <p class="uppercase text-lg font-semibold">
                         {{ t`Save` }}
                       </p>
                     </slot>
                   </Button>
                   <Button
-                    class="w-full"
+                    :background="false"
+                    class="w-full border-2 border-line rounded-xl"
                     :style="{
-                      backgroundColor:
+                      borderColor:
                         profile?.cancelButtonColour ||
                         fyo.singles.Defaults?.cancelButtonColour,
                     }"
@@ -288,7 +287,7 @@
                     @click="() => $emit('clearValues')"
                   >
                     <slot>
-                      <p class="uppercase text-lg text-white font-semibold">
+                      <p class="uppercase text-lg font-semibold">
                         {{ t`Cancel` }}
                       </p>
                     </slot>
@@ -299,9 +298,10 @@
                   :class="`${isReturnInvoiceEnabledReturn ? 'mt-2' : 'mt-4'}`"
                 >
                   <Button
-                    class="w-full"
+                    :background="false"
+                    class="w-full border-2 border-line rounded-xl"
                     :style="{
-                      backgroundColor:
+                      borderColor:
                         profile?.heldButtonColour ||
                         fyo.singles.Defaults?.heldButtonColour,
                     }"
@@ -309,17 +309,18 @@
                     @click="emitEvent('toggleModal', 'SavedInvoice', true)"
                   >
                     <slot>
-                      <p class="uppercase text-lg text-white font-semibold">
+                      <p class="uppercase text-lg font-semibold">
                         {{ t`held` }}
                       </p>
                     </slot>
                   </Button>
 
                   <Button
+                    :background="false"
                     v-if="isReturnInvoiceEnabledReturn"
-                    class="w-full py-5"
+                    class="w-full py-5 border-2 border-line rounded-xl"
                     :style="{
-                      backgroundColor:
+                      borderColor:
                         profile?.returnButtonColour ||
                         fyo.singles.Defaults?.returnButtonColour,
                     }"
@@ -328,16 +329,18 @@
                     "
                   >
                     <slot>
-                      <p class="uppercase text-lg text-white font-semibold">
+                      <p class="uppercase text-lg font-semibold">
                         {{ t`Return` }}
                       </p>
                     </slot>
                   </Button>
                   <Button
+                    :background="false"
+                    type="primary"
                     v-else
-                    class="w-full"
+                    class="w-full border rounded-xl"
                     :style="{
-                      backgroundColor:
+                      borderColor:
                         profile?.payButton ||
                         fyo.singles.Defaults?.payButtonColour,
                     }"
@@ -345,24 +348,26 @@
                     @click="emitEvent('handlePaymentAction')"
                   >
                     <slot>
-                      <p class="uppercase text-lg text-white font-semibold">
+                      <p class="uppercase text-lg font-semibold">
                         {{ t`Pay` }}
                       </p>
                     </slot>
                   </Button>
                 </div>
                 <Button
+                  :background="false"
+                  type="primary"
                   v-if="isReturnInvoiceEnabledReturn"
-                  class="w-full mt-2 py-5"
+                  class="w-full mt-2 py-5 border rounded-xl"
                   :style="{
-                    backgroundColor:
+                    borderColor:
                       profile?.payButtonColour ||
                       fyo.singles.Defaults?.payButtonColour,
                   }"
                   @click="emitEvent('handlePaymentAction')"
                 >
                   <slot>
-                    <p class="uppercase text-lg text-white font-semibold">
+                    <p class="uppercase text-lg font-semibold">
                       {{ t`Pay` }}
                     </p>
                   </slot>

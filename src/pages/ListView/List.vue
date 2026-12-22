@@ -7,10 +7,7 @@
         paddingRight: dataSlice.length > 13 ? 'var(--w-scrollbar)' : '',
       }"
     >
-      <div
-        v-if="!isSelectionMode"
-        class="w-8 text-end me-2 text-gray-700 dark:text-gray-400"
-      >
+      <div v-if="!isSelectionMode" class="w-8 text-end me-2 text-sm text-muted">
         #
       </div>
       <div v-else class="w-8 flex justify-end me-2">
@@ -26,7 +23,7 @@
         />
       </div>
       <Row
-        class="flex-1 text-gray-700 dark:text-gray-400 h-row-mid"
+        class="flex-1 text-sm text-muted h-row-mid"
         :column-count="columns.length"
         gap="1rem"
       >
@@ -46,11 +43,11 @@
             'pe-4': i === columns.length - 1,
           }"
         >
-          {{ column.label }}
+          {{ getColumnLabel(column) }}
         </div>
       </Row>
     </div>
-    <hr class="dark:border-gray-800" />
+    <hr class="border-line" />
 
     <!-- Data Rows -->
     <div
@@ -64,13 +61,13 @@
       <div v-for="(row, i) in dataSlice" :key="(row.name as string)">
         <!-- Row Content -->
         <div
-          class="flex hover:bg-gray-50 dark:hover:bg-gray-850 items-center"
+          class="flex row-line items-center"
           :data-list-row="i"
           :style="i === selectedRow ? selectedStyle : undefined"
         >
           <div
             v-if="!isSelectionMode"
-            class="w-8 text-end me-2 text-gray-700 dark:text-gray-400"
+            class="w-8 text-end me-2 text-sm text-muted"
           >
             {{ i + pageStart + 1 }}
           </div>
@@ -114,14 +111,14 @@
         </div>
         <hr
           v-if="!(i === dataSlice.length - 1 && i > 13)"
-          class="dark:border-gray-800"
+          class="border-line"
         />
       </div>
     </div>
 
     <!-- Pagination Footer -->
     <div v-if="data?.length" class="mt-auto">
-      <hr class="dark:border-gray-800" />
+      <hr class="border-line" />
       <Paginator
         :item-count="data.length"
         class="px-4"
@@ -132,19 +129,48 @@
     <!-- Empty State -->
     <div
       v-if="!data?.length"
-      class="flex flex-col items-center justify-center my-auto"
+      class="flex flex-col items-center justify-center my-auto rise"
     >
-      <img src="../../assets/img/list-empty-state.svg" alt="" class="w-24" />
-      <p class="my-3 text-gray-800 dark:text-gray-200">
-        {{ t`No entries found` }}
+      <svg
+        viewBox="0 0 120 90"
+        class="w-32"
+        fill="none"
+        stroke="var(--accent)"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          v-for="(d, i) in emptyPicture"
+          :key="d"
+          :d="d"
+          pathLength="1"
+          class="draw"
+          :stroke="i === emptyPicture.length - 1 ? 'var(--mark)' : undefined"
+          :style="{ animationDelay: `${i * 80}ms` }"
+        />
+      </svg>
+      <p class="mt-5 text-xl font-semibold dark:text-gray-25">
+        {{ t`Nothing here yet` }}
       </p>
-      <Button v-if="canCreate" type="primary" @click="$emit('makeNewDoc')">
-        {{ t`Make Entry` }}
+      <p v-if="explanation" class="mt-1 text-base text-muted">
+        {{ explanation }}
+      </p>
+      <Button
+        v-if="canCreate"
+        class="mt-5"
+        type="primary"
+        @click="$emit('makeNewDoc')"
+      >
+        <feather-icon name="plus" class="w-4 h-4" />
+        {{ createLabel }}
       </Button>
     </div>
   </div>
 </template>
 <script lang="ts">
+import { t } from 'fyo';
 import { ListViewSettings, RenderData } from 'fyo/model/types';
 import { cloneDeep } from 'lodash';
 import Button from 'src/components/Button.vue';
@@ -178,6 +204,8 @@ export default defineComponent({
     },
     schemaName: { type: String, required: true },
     canCreate: Boolean,
+    createLabel: { type: String, default: '' },
+    explanation: { type: String, default: '' },
     isSelectionMode: Boolean,
   },
   emits: ['openDoc', 'makeNewDoc', 'updatedData', 'selected-items-changed'],
@@ -190,6 +218,16 @@ export default defineComponent({
       selectedItems: [] as string[],
       selectedRow: -1,
       selectedStyle: selectedRowStyle,
+      // The open ledger from the app icon, its check mark drawn last
+      emptyPicture: [
+        'M58 20 C44 10 26 8 10 10 V74 C26 72 44 74 58 84 Z',
+        'M62 20 C76 10 94 8 110 10 V74 C94 72 76 74 62 84 Z',
+        'M22 30 H46',
+        'M74 30 H98',
+        'M22 43 H46',
+        'M74 43 H98',
+        'M24 59 L31 66 L45 53',
+      ],
     };
   },
   computed: {
@@ -262,6 +300,14 @@ export default defineComponent({
       this.statusMap[rowId] = status;
     },
     isNumeric,
+    /** Shorter words than the field labels, which are written for exports */
+    getColumnLabel({ fieldname, label }: { fieldname: string; label: string }) {
+      const labels: Record<string, string> = {
+        baseGrandTotal: t`Total`,
+        outstandingAmount: t`Balance Due`,
+      };
+      return labels[fieldname] ?? label;
+    },
     setPageIndices({ start, end }: { start: number; end: number }) {
       this.pageStart = start;
       this.pageEnd = end;

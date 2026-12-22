@@ -16,8 +16,7 @@
           items-center
           w-full
           gap-2
-          border-b
-          dark:border-gray-800
+          border-b border-line
           p-4
         "
       >

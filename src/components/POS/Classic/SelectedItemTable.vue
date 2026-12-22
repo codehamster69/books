@@ -2,8 +2,7 @@
   <Row
     :ratio="ratio"
     class="
-      border
-      dark:border-gray-800
+      border border-line
       rounded-t
       px-2
       text-gray-600
@@ -31,15 +30,18 @@
   </Row>
 
   <div
-    class="overflow-y-auto overflow-x-auto custom-scroll custom-scroll-thumb1"
-    style="height: 50vh"
+    class="
+      flex-1
+      min-h-0
+      overflow-y-auto overflow-x-auto
+      custom-scroll custom-scroll-thumb1
+    "
   >
     <Row
       v-for="row in sinvDoc.items"
       :ratio="ratio"
       class="
-        border
-        dark:border-gray-800
+        border border-line
         w-full
         px-2
         py-2
@@ -47,8 +49,8 @@
         flex
         items-center
         justify-center
-        hover:bg-gray-25
-        dark:bg-gray-890
+        row-line
+        border-line
       "
     >
       <SelectedItemRow
