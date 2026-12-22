@@ -181,6 +181,9 @@ function getReportList(fyo: Fyo): SearchItem[] {
 
   const hasGstin = !!fyo.singles?.AccountingSettings?.gstin;
   const hasInventory = !!fyo.singles?.AccountingSettings?.enableInventory;
+  const hasScheduleLine = !!fyo.schemaMap.Account?.fields.some(
+    (field) => field.fieldname === 'scheduleLine'
+  );
   const reportNames = Object.keys(reports) as (keyof typeof reports)[];
   return reportNames
     .filter((r) => {
@@ -190,6 +193,11 @@ function getReportList(fyo: Fyo): SearchItem[] {
       }
 
       if (report.title.startsWith('GST') && !hasGstin) {
+        return false;
+      }
+
+      // Schedule III is Indian company law.
+      if (r.startsWith('Schedule') && !hasScheduleLine) {
         return false;
       }
       return true;

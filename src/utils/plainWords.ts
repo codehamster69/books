@@ -39,6 +39,8 @@ export function getReportExplanation(reportClassName: string): string {
     DayBook: t`Everything that was entered, day by day`,
     ProfitAndLoss: t`What you earned, minus what you spent`,
     BalanceSheet: t`What your business owns and what it owes`,
+    ScheduleBalanceSheet: t`The Balance Sheet in the format companies must file`,
+    ScheduleProfitAndLoss: t`Profit and Loss in the format companies must file`,
     TrialBalance: t`The total of every account, to check that both sides match`,
     CashFlow: t`Where your cash came from and where it went`,
     FundsFlow: t`How money moved between long-term and daily use`,

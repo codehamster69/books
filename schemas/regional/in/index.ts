@@ -1,4 +1,5 @@
 import { SchemaStub } from '../../types';
+import Account from './Account.json';
 import AccountingSettings from './AccountingSettings.json';
 import Address from './Address.json';
 import BillOfEntry from './BillOfEntry.json';
@@ -21,6 +22,7 @@ import TdsChallan from './TdsChallan.json';
 import TdsChallanItem from './TdsChallanItem.json';
 
 export default [
+  Account,
   AccountingSettings,
   Address,
   BillOfEntry,
