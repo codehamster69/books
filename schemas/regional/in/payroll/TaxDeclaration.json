@@ -1,0 +1,118 @@
+{
+  "name": "TaxDeclaration",
+  "label": "Employee Tax Details",
+  "naming": "autoincrement",
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "target": "Employee",
+      "required": true,
+      "create": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "taxYear",
+      "label": "Tax Year",
+      "fieldtype": "AutoComplete",
+      "required": true,
+      "placeholder": "2026-27",
+      "section": "Default"
+    },
+    {
+      "fieldname": "regime",
+      "label": "Tax Regime",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "New",
+          "label": "New"
+        },
+        {
+          "value": "Old",
+          "label": "Old"
+        }
+      ],
+      "default": "New",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "earlierSalary",
+      "label": "Taxable Salary Not in Ledra",
+      "fieldtype": "Currency",
+      "section": "Earlier This Year"
+    },
+    {
+      "fieldname": "earlierTax",
+      "label": "Tax Already Deducted on It",
+      "fieldtype": "Currency",
+      "section": "Earlier This Year"
+    },
+    {
+      "fieldname": "otherIncome",
+      "label": "Other Income to Tax",
+      "fieldtype": "Currency",
+      "section": "Earlier This Year"
+    },
+    {
+      "fieldname": "rentPaid",
+      "label": "Rent Paid in the Year",
+      "fieldtype": "Currency",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "landlordPan",
+      "label": "PAN of Landlord",
+      "fieldtype": "Data",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "metro",
+      "label": "Lives in a 50% HRA City",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "savings",
+      "label": "Savings (Section 123, was 80C)",
+      "fieldtype": "Currency",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "healthInsurance",
+      "label": "Health Insurance (Section 126, was 80D)",
+      "fieldtype": "Currency",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "homeLoanInterest",
+      "label": "Home Loan Interest",
+      "fieldtype": "Currency",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "otherDeductions",
+      "label": "Other Deductions",
+      "fieldtype": "Currency",
+      "section": "Old Regime Savings"
+    },
+    {
+      "fieldname": "hasFixedTds",
+      "label": "Deduct a Fixed Amount",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Instead of the Calculation"
+    },
+    {
+      "fieldname": "fixedTds",
+      "label": "Tax Each Month",
+      "fieldtype": "Currency",
+      "section": "Instead of the Calculation"
+    }
+  ],
+  "quickEditFields": ["employee", "taxYear", "regime"],
+  "keywordFields": ["employee", "taxYear"]
+}

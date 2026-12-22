@@ -1,0 +1,22 @@
+{
+  "name": "EmployeeSalaryItem",
+  "label": "Salary Item",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "component",
+      "label": "Component",
+      "fieldtype": "Link",
+      "target": "SalaryComponent",
+      "required": true,
+      "create": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true
+    }
+  ],
+  "tableFields": ["component", "amount"]
+}

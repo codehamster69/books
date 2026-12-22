@@ -183,6 +183,22 @@ const routes: RouteRecordRaw[] = [
     props: { form: '143' },
   },
   {
+    path: '/salary-tds-return',
+    name: 'Salary TDS Return (Form 138)',
+    component: () => import('src/pages/Form140Export.vue'),
+    props: { form: '138' },
+  },
+  {
+    path: '/payslips',
+    name: 'Payslips',
+    component: () => import('src/pages/Payslips.vue'),
+  },
+  {
+    path: '/payroll-files',
+    name: 'PF, ESI and Tax',
+    component: () => import('src/pages/PayrollFiles.vue'),
+  },
+  {
     path: '/bank-reconciliation',
     name: 'Bank Reconciliation',
     component: BankReconciliation,

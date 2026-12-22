@@ -1,0 +1,63 @@
+{
+  "name": "SalaryPayment",
+  "label": "Salary Payment",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "payRun",
+      "label": "Pay Run",
+      "fieldtype": "Link",
+      "target": "PayRun",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "account",
+      "label": "Paid From",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "placeholder": "Bank or cash account",
+      "section": "Default"
+    },
+    {
+      "fieldname": "month",
+      "label": "For Month",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "reference",
+      "label": "Reference",
+      "fieldtype": "Data",
+      "section": "Default"
+    },
+    {
+      "fieldname": "employees",
+      "label": "Employees",
+      "fieldtype": "Table",
+      "target": "SalaryPaymentItem",
+      "required": true,
+      "edit": true,
+      "section": "Employees"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Paid",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Total"
+    }
+  ],
+  "quickEditFields": ["payRun", "date", "account", "total"],
+  "keywordFields": ["payRun", "reference"]
+}

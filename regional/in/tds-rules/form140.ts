@@ -192,23 +192,14 @@ export function personProblems(
   return problems;
 }
 
-/** Everything that would make FVU reject the file, in plain words. */
-export function getForm140Problems(
-  statement: Form140Statement
-): Form140Problem[] {
-  const problems: Form140Problem[] = [];
-  const add = (message: string, schemaName?: string, name?: string) =>
-    problems.push({ message, schemaName, name });
+/** What is missing about the company, whoever signs, and the last token. */
+export function getDeductorProblems(
+  statement: Form140Statement,
+  add: (message: string) => void
+) {
   const { deductor } = statement;
   const settings = 'Accounting Settings';
 
-  if (statement.taxYear < format.firstTaxYear) {
-    add(
-      `Form 140 starts with tax year ${format.firstTaxYear}-${
-        (format.firstTaxYear + 1) % 100
-      }. Earlier quarters are filed as Form 26Q.`
-    );
-  }
   if (!isValidTan(deductor.tan)) {
     add(`TAN "${deductor.tan}" is not valid. Set it in ${settings}.`);
   }
@@ -243,6 +234,23 @@ export function getForm140Problems(
   if (statement.previousToken && !/^[0-9]{15}$/.test(statement.previousToken)) {
     add('The previous statement token number has 15 digits.');
   }
+}
+
+/** Everything that would make FVU reject the file, in plain words. */
+export function getForm140Problems(
+  statement: Form140Statement
+): Form140Problem[] {
+  const problems: Form140Problem[] = [];
+  const add = (message: string, schemaName?: string, name?: string) =>
+    problems.push({ message, schemaName, name });
+  if (statement.taxYear < format.firstTaxYear) {
+    add(
+      `Form 140 starts with tax year ${format.firstTaxYear}-${
+        (format.firstTaxYear + 1) % 100
+      }. Earlier quarters are filed as Form 26Q.`
+    );
+  }
+  getDeductorProblems(statement, add);
 
   const deductees = statement.challans.flatMap((challan) => challan.deductees);
   if (!deductees.length) {
@@ -321,7 +329,12 @@ export function buildQuarterlyStatement(
   options: {
     fileType: string;
     formNumber: string;
-    detail: (deductee: Form140Deductee) => Record<number, string>;
+    /** Batch header fields only this form fills */
+    batch?: Record<number, string>;
+    detail: (
+      deductee: Form140Deductee,
+      challan: Form140Challan
+    ) => Record<number, string>;
   }
 ): string {
   const { deductor } = statement;
@@ -407,6 +420,7 @@ export function buildQuarterlyStatement(
     52: filedBefore ? 'Y' : 'N',
     59: responsible.pan.trim().toUpperCase(),
     69: deductor.gstin.trim().toUpperCase(),
+    ...options.batch,
   });
 
   statement.challans.forEach((challan, index) => {
@@ -433,7 +447,7 @@ export function buildQuarterlyStatement(
     });
     challan.deductees.forEach((deductee, number) => {
       record('DD', {
-        ...options.detail(deductee),
+        ...options.detail(deductee, challan),
         3: '1',
         4: String(number + 1),
         5: String(index + 1),

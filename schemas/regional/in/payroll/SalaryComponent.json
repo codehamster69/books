@@ -1,0 +1,103 @@
+{
+  "name": "SalaryComponent",
+  "label": "Salary Component",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Name",
+      "fieldtype": "Data",
+      "required": true,
+      "placeholder": "Night Allowance",
+      "section": "Default"
+    },
+    {
+      "fieldname": "type",
+      "label": "Type",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Earning",
+          "label": "Earning"
+        },
+        {
+          "value": "Deduction",
+          "label": "Deduction"
+        }
+      ],
+      "default": "Earning",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "wageKind",
+      "label": "For PF, ESI and Gratuity",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Wages",
+          "label": "Counts as wages"
+        },
+        {
+          "value": "Allowance",
+          "label": "Allowance, up to half of pay"
+        },
+        {
+          "value": "Not Wages",
+          "label": "Never counts"
+        }
+      ],
+      "default": "Wages",
+      "section": "Default"
+    },
+    {
+      "fieldname": "taxTreatment",
+      "label": "For Income Tax",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Basic",
+          "label": "Basic or DA"
+        },
+        {
+          "value": "HRA",
+          "label": "House rent allowance"
+        },
+        {
+          "value": "Taxable",
+          "label": "Taxable"
+        },
+        {
+          "value": "Not Taxed",
+          "label": "Not taxed"
+        }
+      ],
+      "default": "Taxable",
+      "section": "Default"
+    },
+    {
+      "fieldname": "dependsOnDays",
+      "label": "Reduce for Unpaid Days",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "account",
+      "label": "Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "create": true,
+      "placeholder": "Salary account",
+      "section": "Default"
+    }
+  ],
+  "quickEditFields": [
+    "type",
+    "wageKind",
+    "taxTreatment",
+    "dependsOnDays",
+    "account"
+  ],
+  "keywordFields": ["name"]
+}

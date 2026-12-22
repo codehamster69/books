@@ -25,6 +25,7 @@ import {
   addUser,
   authenticate,
   checkPosting,
+  checkRead,
   checkWrite,
   countUsers,
   createUserTable,
@@ -593,6 +594,9 @@ export class DatabaseManager extends DatabaseDemuxBase {
     }
 
     this.#assertSignedIn(method);
+    if (this.#hasUsers && this.#session) {
+      checkRead(this.#session, String(args[0] ?? ''));
+    }
 
     // @ts-ignore
     const result = (await this.db[method](...args)) as unknown;

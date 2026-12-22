@@ -174,7 +174,9 @@ export async function getRegionalModels(
   const { Gstr9cStatement } = await import(
     './regionalModels/in/Gstr9cStatement'
   );
+  const { payrollModels } = await import('./regionalModels/in/payroll');
   return {
+    ...payrollModels,
     Address,
     Party,
     PurchaseInvoice,

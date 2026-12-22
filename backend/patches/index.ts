@@ -9,6 +9,7 @@ import fixLedgerDateTime from './v0_21_0/fixLedgerDateTime';
 import fixItemHSNField from './fixItemHSNField';
 import createPaymentMethods from './createPaymentMethods';
 import removeERPNextIntegration from './removeERPNextIntegration';
+import createSalaryComponents from './createSalaryComponents';
 import showExistingRetailFeatures from './showExistingRetailFeatures';
 
 export default [
@@ -62,5 +63,10 @@ export default [
     name: 'showExistingRetailFeatures',
     version: '0.37.0',
     patch: showExistingRetailFeatures,
+  },
+  {
+    name: 'createSalaryComponents',
+    version: '0.41.0',
+    patch: createSalaryComponents,
   },
 ] as Patch[];

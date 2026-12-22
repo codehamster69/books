@@ -26,6 +26,7 @@ import {
   PendingSalesOrders,
 } from './PendingOrders/PendingOrders';
 import { OverdueBills } from './OverdueBills/OverdueBills';
+import * as payrollReports from './Payroll';
 import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
@@ -93,4 +94,5 @@ export const reports = {
   ItemProfit,
   PendingSalesOrders,
   PendingPurchaseOrders,
+  ...payrollReports,
 } as const;

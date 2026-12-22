@@ -19,7 +19,12 @@
     >
       <path class="draw" pathLength="1" d="M4 13 L10 19 L21 6" />
     </svg>
-    <p class="dark:text-gray-25">{{ step.text }}</p>
+    <div class="dark:text-gray-25">
+      <p>{{ step.text }}</p>
+      <p v-for="note in notes" :key="note" class="mt-1 text-attention">
+        {{ note }}
+      </p>
+    </div>
     <button
       v-if="step.action"
       class="link font-semibold ms-auto whitespace-nowrap"
@@ -36,6 +41,11 @@ import { Doc } from 'fyo/model/doc';
 import { DateTime } from 'luxon';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { getMakePaymentAction } from 'models/helpers';
+import { getUnpaidSalaries } from 'models/regionalModels/in/payroll/data';
+import {
+  makeSalaryPayment,
+  PayRun,
+} from 'models/regionalModels/in/payroll/PayRun';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { fyo } from 'src/initFyo';
@@ -56,7 +66,13 @@ const PAYABLE = [ModelNameEnum.SalesInvoice, ModelNameEnum.PurchaseInvoice];
 export default defineComponent({
   name: 'NextStep',
   props: { doc: { type: Doc, required: true } },
+  data: () => ({ salariesDue: false }),
   computed: {
+    notes(): string[] {
+      return this.doc instanceof PayRun && !this.doc.isSubmitted
+        ? this.doc.notes
+        : [];
+    },
     step(): Step | null {
       const doc = this.doc;
       if (doc.isCancelled) {
@@ -73,6 +89,22 @@ export default defineComponent({
         };
       }
 
+      if (doc.schemaName === ModelNameEnum.PayRun && doc.isSubmitted) {
+        if (this.salariesDue) {
+          return {
+            text: t`The salaries are in your books but not paid yet.`,
+            actionLabel: t`Pay salaries`,
+            action: () => makeSalaryPayment(doc, this.$router),
+          };
+        }
+        return {
+          text: t`The salaries are paid. Print the payslips, then pay PF, ESI and tax.`,
+          actionLabel: t`Pay PF, ESI and tax`,
+          action: () =>
+            this.$router.push(`/payroll-files?month=${doc.month as string}`),
+        };
+      }
+
       if (
         doc instanceof Invoice &&
         doc.isSubmitted &&
@@ -84,7 +116,24 @@ export default defineComponent({
       return null;
     },
   },
+  watch: {
+    doc: 'loadSalariesDue',
+    'doc.submitted'() {
+      // Just submitted, so nothing can be paid yet. A change of `doc` runs
+      // loadSalariesDue as well, which then has the last word.
+      this.salariesDue = !!this.doc.submitted;
+    },
+  },
+  async activated() {
+    await this.loadSalariesDue();
+  },
   methods: {
+    async loadSalariesDue() {
+      if (this.doc instanceof PayRun && this.doc.isSubmitted) {
+        const unpaid = await getUnpaidSalaries(fyo, String(this.doc.name));
+        this.salariesDue = [...unpaid.values()].some((amount) => amount > 0);
+      }
+    },
     getInvoiceStep(doc: Invoice): Step | null {
       if (doc.isReturn || doc.isReturned) {
         return null;

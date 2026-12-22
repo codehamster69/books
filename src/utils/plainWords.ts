@@ -28,6 +28,13 @@ export function getListExplanation(schemaName: string): string {
     FixedAsset: t`Things the business keeps and uses, such as machines and vehicles`,
     TaxBlockOpening: t`What your assets were worth for income tax when you started here`,
     RecurringVoucher: t`Entries Ledra makes for you again and again, such as rent`,
+    Employee: t`People who work for you, with their salary`,
+    PayRun: t`The salaries of each month, worked out for you`,
+    SalaryComponent: t`Parts of a salary, such as basic pay and allowances`,
+    SalaryPayment: t`Salaries you have paid out`,
+    PayrollDues: t`PF, ESI and tax you have paid for your staff`,
+    EmployeeAdvance: t`Money you gave staff early, taken back from their salary`,
+    TaxDeclaration: t`What each employee told you for their income tax`,
   };
 
   return sentences[schemaName] ?? '';
@@ -74,6 +81,12 @@ export function getReportExplanation(reportClassName: string): string {
     GSTR4: t`Yearly GST return for composition dealers`,
     GstCheck: t`Problems to fix before you file GST`,
     TdsDeductions: t`Tax you held back from payments to suppliers`,
+    SalaryRegister: t`What each person earned, what was cut and what they got`,
+    EmployerCost: t`What your staff cost you, with your share of PF and ESI`,
+    SalaryTaxStatement: t`What each person earned this year and the tax you held back`,
+    LeaveBalance: t`Paid leave each person has earned, taken and has left`,
+    StatutoryBonus: t`The yearly bonus the law asks you to pay`,
+    GratuityLiability: t`What you would owe people who have worked for you for years`,
     TcsCollections: t`Tax you collected from customers on top of the bill`,
   };
 

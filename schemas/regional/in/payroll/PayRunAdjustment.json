@@ -1,0 +1,34 @@
+{
+  "name": "PayRunAdjustment",
+  "label": "Extra Pay or Deduction",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "target": "Employee",
+      "required": true
+    },
+    {
+      "fieldname": "component",
+      "label": "Component",
+      "fieldtype": "Link",
+      "target": "SalaryComponent",
+      "required": true,
+      "create": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true
+    },
+    {
+      "fieldname": "note",
+      "label": "Note",
+      "fieldtype": "Data"
+    }
+  ],
+  "tableFields": ["employee", "component", "amount", "note"]
+}

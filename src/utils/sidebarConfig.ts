@@ -1,6 +1,6 @@
 import { t } from 'fyo';
 import { routeFilters } from 'src/utils/filters';
-import { can } from 'src/utils/session';
+import { can, canSee } from 'src/utils/session';
 import { fyo } from '../initFyo';
 import { isAssistEnabled } from './assist';
 import { canOpenPointOfSale, showRetailFeatures } from './retailFeatures';
@@ -76,6 +76,116 @@ function getTdsSidebar(): SidebarRoot[] {
           label: t`TCS Return (Form 143)`,
           name: 'tcs-return',
           route: '/tcs-return',
+        },
+      ],
+    },
+  ];
+}
+
+function getPayrollSidebar(): SidebarRoot[] {
+  if (!fyo.schemaMap.PayRun || !canSee('PayRun')) {
+    return [];
+  }
+
+  return [
+    {
+      label: t`Payroll`,
+      name: 'payroll',
+      icon: 'customer',
+      route: '/list/PayRun',
+      items: [
+        {
+          label: t`Pay Runs`,
+          name: 'pay-runs',
+          route: '/list/PayRun',
+          schemaName: 'PayRun',
+        },
+        {
+          label: t`Employees`,
+          name: 'employees',
+          route: '/list/Employee',
+          schemaName: 'Employee',
+        },
+        {
+          label: t`Payslips`,
+          name: 'payslips',
+          route: '/payslips',
+        },
+        {
+          label: t`PF, ESI and Tax`,
+          name: 'payroll-files',
+          route: '/payroll-files',
+        },
+        {
+          label: t`Salary Payments`,
+          name: 'salary-payments',
+          route: '/list/SalaryPayment',
+          schemaName: 'SalaryPayment',
+        },
+        {
+          label: t`PF, ESI and Tax Payments`,
+          name: 'payroll-dues',
+          route: '/list/PayrollDues',
+          schemaName: 'PayrollDues',
+        },
+        {
+          label: t`Employee Advances`,
+          name: 'employee-advances',
+          route: '/list/EmployeeAdvance',
+          schemaName: 'EmployeeAdvance',
+        },
+        {
+          label: t`Income Tax Details`,
+          name: 'tax-declarations',
+          route: '/list/TaxDeclaration',
+          schemaName: 'TaxDeclaration',
+        },
+        {
+          label: t`Salary TDS Return (Form 138)`,
+          name: 'salary-tds-return',
+          route: '/salary-tds-return',
+        },
+        {
+          label: t`Salary Register`,
+          name: 'salary-register',
+          route: '/report/SalaryRegister',
+        },
+        {
+          label: t`Employer Cost`,
+          name: 'employer-cost',
+          route: '/report/EmployerCost',
+        },
+        {
+          label: t`Salary Tax Statement`,
+          name: 'salary-tax',
+          route: '/report/SalaryTaxStatement',
+        },
+        {
+          label: t`Leave Balance`,
+          name: 'leave-balance',
+          route: '/report/LeaveBalance',
+        },
+        {
+          label: t`Yearly Bonus`,
+          name: 'statutory-bonus',
+          route: '/report/StatutoryBonus',
+        },
+        {
+          label: t`Gratuity Owed`,
+          name: 'gratuity',
+          route: '/report/GratuityLiability',
+        },
+        {
+          label: t`Salary Components`,
+          name: 'salary-components',
+          route: '/list/SalaryComponent',
+          schemaName: 'SalaryComponent',
+        },
+        {
+          label: t`Payroll Settings`,
+          name: 'payroll-settings',
+          route: '/settings?tab=PayrollSettings',
+          hidden: () => !can('settings'),
         },
       ],
     },
@@ -655,6 +765,7 @@ function getCompleteSidebar(): SidebarConfig {
     getPOSSidebar(),
     getRegionalSidebar(),
     getTdsSidebar(),
+    getPayrollSidebar(),
     {
       label: t`Setup`,
       name: 'setup',

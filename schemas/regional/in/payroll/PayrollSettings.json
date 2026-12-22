@@ -1,0 +1,189 @@
+{
+  "name": "PayrollSettings",
+  "label": "Payroll",
+  "isSingle": true,
+  "fields": [
+    {
+      "fieldname": "hasPf",
+      "label": "Registered for PF",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Registrations"
+    },
+    {
+      "fieldname": "pfCode",
+      "label": "PF Establishment Code",
+      "fieldtype": "Data",
+      "section": "Registrations"
+    },
+    {
+      "fieldname": "hasLowerPfRate",
+      "label": "10% PF Rate Applies",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Registrations"
+    },
+    {
+      "fieldname": "hasEsi",
+      "label": "Registered for ESI",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Registrations"
+    },
+    {
+      "fieldname": "esiCode",
+      "label": "ESI Employer Code",
+      "fieldtype": "Data",
+      "section": "Registrations"
+    },
+    {
+      "fieldname": "state",
+      "label": "State of Work",
+      "fieldtype": "AutoComplete",
+      "section": "State Taxes"
+    },
+    {
+      "fieldname": "deductPt",
+      "label": "Deduct Professional Tax",
+      "fieldtype": "Check",
+      "default": true,
+      "section": "State Taxes"
+    },
+    {
+      "fieldname": "hasLwf",
+      "label": "Pays Labour Welfare Fund",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "State Taxes"
+    },
+    {
+      "fieldname": "dayBasis",
+      "label": "Cut for One Unpaid Day",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Calendar",
+          "label": "Salary ÷ days in the month"
+        },
+        {
+          "value": "30",
+          "label": "Salary ÷ 30"
+        },
+        {
+          "value": "26",
+          "label": "Salary ÷ 26"
+        }
+      ],
+      "default": "Calendar",
+      "section": "Working Out Pay"
+    },
+    {
+      "fieldname": "hoursPerDay",
+      "label": "Working Hours a Day",
+      "fieldtype": "Float",
+      "default": 8,
+      "section": "Working Out Pay"
+    },
+    {
+      "fieldname": "bonusPercent",
+      "label": "Yearly Bonus Percent",
+      "fieldtype": "Float",
+      "default": 8.33,
+      "section": "Working Out Pay"
+    },
+    {
+      "fieldname": "minimumWage",
+      "label": "Minimum Wage a Month",
+      "fieldtype": "Currency",
+      "section": "Working Out Pay"
+    },
+    {
+      "fieldname": "salaryAccount",
+      "label": "Salary",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "employerPfAccount",
+      "label": "Employer PF",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "employerEsiAccount",
+      "label": "Employer ESI",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "employerLwfAccount",
+      "label": "Employer LWF",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "payableAccount",
+      "label": "Salary Payable",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "pfAccount",
+      "label": "PF Payable",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "esiAccount",
+      "label": "ESI Payable",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "ptAccount",
+      "label": "Professional Tax Payable",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "lwfAccount",
+      "label": "LWF Payable",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "tdsAccount",
+      "label": "TDS on Salary",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    },
+    {
+      "fieldname": "advanceAccount",
+      "label": "Employee Advances",
+      "fieldtype": "Link",
+      "target": "Account",
+      "placeholder": "Made when first used",
+      "section": "Accounts"
+    }
+  ]
+}
