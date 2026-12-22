@@ -2,7 +2,7 @@ name: Lint
 
 on:
   push:
-    branches: [$default-branch]
+    branches: [master]
     paths-ignore:
       - '**.md'
   pull_request:
@@ -21,23 +21,7 @@ jobs:
       - name: Checkout Books
         uses: actions/checkout@v4
 
-      - name: Setup node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: yarn
+      - uses: ./.github/actions/setup
 
-      - name: Set Yarn Classic
-        run: corepack enable
-
-      - name: Install Dependencies
-        run: yarn --frozen-lockfile
-
-      - name: Typecheck
-        run: yarn typecheck
-
-      - name: Lint
-        run: yarn lint
-
-      - name: Check Formatting
-        run: yarn prettier --check .
+      - name: Typecheck, lint and formatting
+        run: scripts/lint-ci.sh

@@ -8,7 +8,17 @@ const root = dirname; // redundant, but is meant to keep with the previous line
 const buildDirPath = path.join(root, 'dist_electron', 'build');
 const packageDirPath = path.join(root, 'dist_electron', 'bundled');
 
+// CI checks that every installer builds but throws the files away, so it skips
+// the slow compression. Releases (release.yml) never set this.
+const fastBuild = process.env.LEDRA_FAST_BUILD === '1';
+
 const appBuilderConfig = {
+  ...(fastBuild
+    ? {
+        compression: 'store',
+        deb: { compression: 'gz', fpm: ['--deb-compression-level', '1'] },
+      }
+    : {}),
   productName: 'Ledra',
   appId: 'io.github.codehamster69.ledra',
   artifactName: '${productName}-v${version}-${os}-${arch}.${ext}',
