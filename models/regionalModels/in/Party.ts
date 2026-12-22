@@ -33,10 +33,22 @@ export class Party extends BaseParty {
   gstType?: GSTType;
   pan?: string;
   tdsSection?: string;
+  msmeType?: string;
+  udyamNumber?: string;
+  msmeTrader?: boolean;
+  msmePaymentDays?: number;
   loyaltyProgram?: string;
 
   get isGstRegistered() {
     return registeredGstTypes.includes(this.gstType ?? '');
+  }
+
+  get isMsme() {
+    return (
+      this.role !== 'Customer' &&
+      !!this.msmeType &&
+      this.msmeType !== 'Not MSME'
+    );
   }
 
   // eslint-disable-next-line @typescript-eslint/require-await
@@ -54,6 +66,9 @@ export class Party extends BaseParty {
 
     if (this.pan) {
       this.pan = this.pan.trim().toUpperCase();
+    }
+    if (this.udyamNumber) {
+      this.udyamNumber = this.udyamNumber.trim().toUpperCase();
     }
   }
 
@@ -173,6 +188,19 @@ export class Party extends BaseParty {
 
   validations: ValidationMap = {
     ...this.validations,
+    udyamNumber: (value) => {
+      const udyam = String(value ?? '').trim();
+      if (udyam && !/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test(udyam)) {
+        throw new ValidationError(
+          t`Udyam Number ${udyam} must look like UDYAM-XX-00-0000000.`
+        );
+      }
+    },
+    msmePaymentDays: (value) => {
+      if (Number(value ?? 0) < 0) {
+        throw new ValidationError(t`Agreed payment days cannot be negative.`);
+      }
+    },
     pan: (value) => {
       if (value && !isValidPan(String(value))) {
         throw new ValidationError(
@@ -199,5 +227,9 @@ export class Party extends BaseParty {
       return this.role === 'Supplier';
     },
     loyaltyPoints: () => !this.loyaltyProgram || this.role === 'Supplier',
+    msmeType: () => this.role === 'Customer',
+    udyamNumber: () => !this.isMsme,
+    msmeTrader: () => !this.isMsme,
+    msmePaymentDays: () => !this.isMsme,
   };
 }

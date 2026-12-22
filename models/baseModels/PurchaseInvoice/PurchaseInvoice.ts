@@ -1,4 +1,6 @@
-import { Fyo } from 'fyo';
+import { Fyo, t } from 'fyo';
+import { ValidationError } from 'fyo/utils/errors';
+import { DateTime } from 'luxon';
 import { Action, ListViewSettings } from 'fyo/model/types';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { ModelNameEnum } from 'models/types';
@@ -9,8 +11,54 @@ import { createBatch } from 'models/inventory/helpers';
 
 export class PurchaseInvoice extends Invoice {
   items?: PurchaseInvoiceItem[];
+  billNo?: string;
+  billDate?: Date;
+
+  /** Set by importers: historic books may repeat a supplier's bill number. */
+  skipDuplicateBillCheck?: boolean;
+
+  /**
+   * Refuses a second bill with the same supplier invoice number from the same
+   * supplier in one financial year (April to March).
+   */
+  async validateDuplicateBill(): Promise<void> {
+    const normalize = (billNo?: string) => (billNo ?? '').trim().toLowerCase();
+    const billNo = normalize(this.billNo);
+    if (!billNo || this.isReturn || this.skipDuplicateBillCheck) {
+      return;
+    }
+
+    const getYear = (date: Date) =>
+      DateTime.fromJSDate(date).minus({ months: 3 }).year;
+    const year = getYear(new Date((this.billDate || this.date)!));
+
+    const bills = (await this.fyo.db.getAll(ModelNameEnum.PurchaseInvoice, {
+      fields: ['name', 'billNo', 'billDate', 'date', 'returnAgainst'],
+      filters: { party: this.party!, submitted: true, cancelled: false },
+    })) as {
+      name: string;
+      billNo?: string;
+      billDate?: Date;
+      date: Date;
+      returnAgainst?: string;
+    }[];
+    const other = bills.find(
+      (bill) =>
+        bill.name !== this.name &&
+        !bill.returnAgainst &&
+        normalize(bill.billNo) === billNo &&
+        getYear(bill.billDate || bill.date) === year
+    );
+    if (other) {
+      throw new ValidationError(
+        t`Supplier invoice ${this.billNo!.trim()} from ${this
+          .party!} is already entered in ${other.name} for this financial year.`
+      );
+    }
+  }
 
   async beforeSubmit(): Promise<void> {
+    await this.validateDuplicateBill();
     await super.beforeSubmit();
 
     if (this.isReturn) {

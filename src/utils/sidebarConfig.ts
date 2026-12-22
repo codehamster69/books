@@ -321,6 +321,12 @@ function getReportSidebar() {
         route: '/report/OutstandingPayables',
       },
       {
+        label: t`MSME Dues`,
+        name: 'msme-dues',
+        route: '/report/MsmeDues',
+        hidden: () => fyo.singles.SystemSettings?.countryCode !== 'in',
+      },
+      {
         label: t`Overdue Bills and Interest`,
         name: 'overdue-bills',
         route: '/report/OverdueBills',

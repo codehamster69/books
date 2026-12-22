@@ -76,6 +76,51 @@
       "placeholder": "TDS Section",
       "fieldtype": "AutoComplete",
       "section": "Billing"
+    },
+    {
+      "fieldname": "msmeType",
+      "label": "MSME Type",
+      "fieldtype": "Select",
+      "default": "Not MSME",
+      "options": [
+        {
+          "value": "Not MSME",
+          "label": "Not MSME"
+        },
+        {
+          "value": "Micro",
+          "label": "Micro"
+        },
+        {
+          "value": "Small",
+          "label": "Small"
+        },
+        {
+          "value": "Medium",
+          "label": "Medium"
+        }
+      ],
+      "section": "MSME"
+    },
+    {
+      "fieldname": "udyamNumber",
+      "label": "Udyam Number",
+      "fieldtype": "Data",
+      "placeholder": "UDYAM-XX-00-0000000",
+      "section": "MSME"
+    },
+    {
+      "fieldname": "msmeTrader",
+      "label": "Trader (Udyam for wholesale/retail trade)",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "MSME"
+    },
+    {
+      "fieldname": "msmePaymentDays",
+      "label": "Agreed payment days (written agreement)",
+      "fieldtype": "Int",
+      "section": "MSME"
     }
   ],
   "quickEditFields": [
