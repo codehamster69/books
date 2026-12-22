@@ -249,6 +249,13 @@ function getQuickEntrySidebar(): SidebarRoot {
   };
 }
 
+// The Schedule III Line field comes with the Indian regional schemas.
+function hasScheduleThree(): boolean {
+  return !!fyo.schemaMap.Account?.fields.some(
+    (field) => field.fieldname === 'scheduleLine'
+  );
+}
+
 function getReportSidebar() {
   return {
     label: t`Reports`,
@@ -282,6 +289,18 @@ function getReportSidebar() {
         label: t`Balance Sheet`,
         name: 'balance-sheet',
         route: '/report/BalanceSheet',
+      },
+      {
+        label: t`Balance Sheet (Schedule III)`,
+        name: 'balance-sheet-schedule-iii',
+        route: '/report/ScheduleBalanceSheet',
+        hidden: () => !hasScheduleThree(),
+      },
+      {
+        label: t`Profit and Loss (Schedule III)`,
+        name: 'profit-and-loss-schedule-iii',
+        route: '/report/ScheduleProfitAndLoss',
+        hidden: () => !hasScheduleThree(),
       },
       {
         label: t`Trial Balance`,

@@ -29,6 +29,10 @@ import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
 import { SalesmanCommission } from './SalesmanCommission/SalesmanCommission';
+import {
+  ScheduleBalanceSheet,
+  ScheduleProfitAndLoss,
+} from './ScheduleIII/ScheduleIII';
 import { CashFlow } from './CashFlow/CashFlow';
 import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { FundsFlowReport } from './FundsFlow/FundsFlow';
@@ -48,6 +52,8 @@ export const reports = {
   DayBook,
   ProfitAndLoss,
   BalanceSheet,
+  ScheduleBalanceSheet,
+  ScheduleProfitAndLoss,
   TrialBalance,
   CashFlow,
   RatioAnalysis,

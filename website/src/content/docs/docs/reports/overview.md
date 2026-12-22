@@ -13,6 +13,7 @@ Open **Reports** in the sidebar. Every report has dates and filters at the top, 
 | **Day Book** | All vouchers, day by day. |
 | **Profit And Loss** | Income minus expenses for a period. |
 | **Balance Sheet** | What you own and owe at a date, with monthly or other columns. |
+| **Balance Sheet / Profit and Loss (Schedule III)** | The company format with notes, for India. See [Schedule III](/docs/reports/schedule-iii/). |
 | **Trial Balance** | Opening, debit, credit and closing balance for every account. |
 | **Cash Flow** | Cash in and out, from operating, investing and financing activities. |
 | **Funds Flow** | Sources and application of funds, and working capital changes. |
