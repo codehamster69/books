@@ -483,10 +483,7 @@ export function buildForm140(statement: Form140Statement): string {
   });
 }
 
+/** FVU 1.2 gives no result for long names or names with an underscore. */
 export function getForm140FileName(statement: Form140Statement) {
-  return `${statement.deductor.tan.trim().toUpperCase()}_${
-    format.formNumber
-  }_Q${statement.quarter}_${statement.taxYear}-${String(
-    statement.taxYear + 1
-  ).slice(2)}.txt`;
+  return `${format.formNumber}Q${statement.quarter}.txt`;
 }
