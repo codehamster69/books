@@ -85,11 +85,13 @@ function reveal(stored: string) {
     : value;
 }
 
+/** Names Ledra to Google; public by design. See docs/GOOGLE_DRIVE_BACKUP.md */
+const GOOGLE_CLIENT_ID =
+  '863662918321-kntnotpjqhe1e8q9ueribv95oani001h.apps.googleusercontent.com';
+
 function googleClient(): GoogleClient | null {
-  const id = process.env.LEDRA_GOOGLE_CLIENT_ID;
-  return id
-    ? { id, secret: process.env.LEDRA_GOOGLE_CLIENT_SECRET || undefined }
-    : null;
+  const secret = process.env.LEDRA_GOOGLE_CLIENT_SECRET;
+  return secret ? { id: GOOGLE_CLIENT_ID, secret } : null;
 }
 
 export class OffsiteBackups {

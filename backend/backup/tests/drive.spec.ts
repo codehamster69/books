@@ -281,7 +281,7 @@ test('google sign-in', async (t) => {
 test('google access tokens are reused, renewed, and may be revoked', async (t) => {
   let calls = 0;
   let revoked = false;
-  const token = accessTokens({ id: 'client' }, 'r', (() => {
+  const token = accessTokens({ id: 'client', secret: 's' }, 'r', (() => {
     calls++;
     return Promise.resolve(
       revoked

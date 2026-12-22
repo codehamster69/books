@@ -13,8 +13,8 @@ export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 export interface GoogleClient {
   id: string;
-  /** Google gives desktop apps one too, but it is not confidential. */
-  secret?: string;
+  /** Google insists on one, though a desktop app cannot keep it secret. */
+  secret: string;
 }
 
 /** The user removed Ledra's access, so only signing in again helps. */
@@ -47,7 +47,7 @@ async function requestToken(
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         client_id: client.id,
-        ...(client.secret && { client_secret: client.secret }),
+        client_secret: client.secret,
         ...values,
       }).toString(),
     });

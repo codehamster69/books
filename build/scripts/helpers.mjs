@@ -23,13 +23,12 @@ export function getMainProcessCommonConfig(root) {
     plugins: [excludeRendererUI, excludeVendorFromSourceMap],
     write: true,
     // Empty unless set when building: see main/contactMothership.ts and
-    // main/offsite.ts (Google Drive backup is hidden without a client id).
+    // main/offsite.ts (Google Drive backup is hidden without the client secret).
     define: Object.fromEntries(
       [
         'LEDRA_ERROR_LOG_URL',
         'LEDRA_TELEMETRY_URL',
         'LEDRA_LOG_TOKEN',
-        'LEDRA_GOOGLE_CLIENT_ID',
         'LEDRA_GOOGLE_CLIENT_SECRET',
       ].map((key) => [
         `process.env.${key}`,
