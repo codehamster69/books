@@ -50,8 +50,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Built on Intel too: GitHub often has no Apple-silicon runner free.
+          # Every native module ships ready-made for both kinds of Mac.
           - name: mac-arm64
-            os: macos-15
+            os: macos-15-intel
             args: --mac dmg zip --arm64
           - name: mac-x64
             os: macos-15-intel

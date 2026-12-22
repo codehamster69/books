@@ -8,6 +8,24 @@ const root = dirname; // redundant, but is meant to keep with the previous line
 const buildDirPath = path.join(root, 'dist_electron', 'build');
 const packageDirPath = path.join(root, 'dist_electron', 'bundled');
 
+/**
+ * Packages used only by the window (or by nothing: the Node halves of
+ * transformers.js and pdf.js). Vite has already put what the window needs in
+ * src/, so a second copy would only add about 500 MB to the app.
+ */
+const bundledPackages = [
+  '@huggingface',
+  '@img',
+  '@napi-rs',
+  '@tesseract.js-data',
+  'onnxruntime-node',
+  'onnxruntime-web',
+  'pdfjs-dist',
+  'sharp',
+  'tesseract.js',
+  'tesseract.js-core',
+];
+
 const appBuilderConfig = {
   productName: 'Ledra',
   appId: 'io.github.codehamster69.ledra',
@@ -27,7 +45,10 @@ const appBuilderConfig = {
     // LICENSE, NOTICE and third-party notices as plain files beside the app.
     { from: 'dist_electron/build/src/legal', to: '../legal' },
   ],
-  files: '**',
+  files: [
+    '**',
+    ...bundledPackages.map((name) => `!**/node_modules/${name}/**`),
+  ],
   extends: null,
   directories: {
     output: packageDirPath,
