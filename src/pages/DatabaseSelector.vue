@@ -230,6 +230,13 @@
       >
         <LanguageSelector v-show="!creatingDemo" class="text-sm w-28" />
         <button
+          class="link text-sm text-muted mx-2 flex-shrink-0"
+          data-testid="about"
+          @click="about.open = true"
+        >
+          {{ t`Version ${appVersion}` }}
+        </button>
+        <button
           v-if="licenceText"
           class="
             text-sm text-gray-600
@@ -410,6 +417,7 @@ import { licence, licenceSummary, refreshLicence } from 'src/utils/licence';
 import { fyo } from 'src/initFyo';
 import { showDialog } from 'src/utils/interactive';
 import { updateConfigFiles } from 'src/utils/misc';
+import { about } from 'src/utils/refs';
 import { deleteDb, getSavePath, getSelectedFilePath } from 'src/utils/ui';
 import type { ConfigFilesWithModified } from 'utils/types';
 import { isLanPath } from 'utils/lanPath';
@@ -428,6 +436,9 @@ export default defineComponent({
     RestoreBackup,
   },
   emits: ['file-selected', 'new-database'],
+  setup() {
+    return { about };
+  },
   data() {
     return {
       PRODUCT_NAME,
@@ -465,6 +476,9 @@ export default defineComponent({
     };
   },
   computed: {
+    appVersion(): string {
+      return fyo.store.appVersion;
+    },
     licenceText(): string {
       const status = this.licence.status;
       return status && status.state !== 'unenforced'

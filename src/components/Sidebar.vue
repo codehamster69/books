@@ -34,6 +34,24 @@
         >
           {{ companyName }}
         </h6>
+        <button
+          class="
+            btn
+            text-muted
+            window-no-drag
+            flex flex-shrink-0
+            items-center
+            h-8
+            px-2
+            -me-2
+          "
+          data-testid="hide-sidebar"
+          :title="t`Hide menu`"
+          :aria-label="t`Hide menu`"
+          @click="() => toggleSidebar(false)"
+        >
+          <feather-icon name="sidebar" class="w-4 h-4 rtl-rotate-180" />
+        </button>
       </div>
 
       <!-- Sidebar Items: scroll on their own so the footer stays in view -->
@@ -192,9 +210,14 @@
         </p>
       </button>
 
-      <button class="footer-link" data-testid="about" @click="showAbout = true">
+      <button
+        class="footer-link"
+        data-testid="about"
+        @click="about.open = true"
+      >
         <feather-icon name="info" class="h-4 w-4 flex-shrink-0" />
         <p>{{ t`About` }}</p>
+        <p class="ms-auto" data-testid="app-version">{{ appVersion }}</p>
       </button>
 
       <p
@@ -206,17 +229,6 @@
         dev mode
       </p>
     </div>
-
-    <!-- Hide Sidebar Button -->
-    <button
-      class="absolute bottom-0 end-0 btn text-muted p-1 m-4 rtl-rotate-180"
-      :title="t`Hide menu`"
-      @click="() => toggleSidebar()"
-    >
-      <feather-icon name="chevrons-left" class="w-4 h-4" />
-    </button>
-
-    <AboutModal :open="showAbout" @close="showAbout = false" />
 
     <ChangePasswordModal
       :open="showChangePassword"
@@ -237,6 +249,7 @@ import {
   showRetailFeatures,
 } from 'src/utils/retailFeatures';
 import { getSidebarConfig } from 'src/utils/sidebarConfig';
+import { about } from 'src/utils/refs';
 import { SidebarConfig, SidebarItem, SidebarRoot } from 'src/utils/types';
 import { voucherShortcuts, VoucherShortcut } from 'src/utils/shortcutRegistry';
 import { getFormRoute, routeTo, toggleSidebar } from 'src/utils/ui';
@@ -244,7 +257,6 @@ import { DOCS_URL } from 'utils/brand';
 import { defineComponent, inject } from 'vue';
 import router from '../router';
 import { session } from 'src/utils/session';
-import AboutModal from './AboutModal.vue';
 import ChangePasswordModal from './ChangePasswordModal.vue';
 import Modal from './Modal.vue';
 import ShortcutsHelper from './ShortcutsHelper.vue';
@@ -272,7 +284,6 @@ const RETAIL_SETTINGS_EVENTS = [
 
 export default defineComponent({
   components: {
-    AboutModal,
     ChangePasswordModal,
     Modal,
     ShortcutsHelper,
@@ -286,6 +297,7 @@ export default defineComponent({
       languageDirection: inject(languageDirectionKey),
       shortcuts: inject(shortcutsKey),
       groupIcons,
+      about,
     };
   },
   data() {
@@ -299,7 +311,6 @@ export default defineComponent({
       showDevMode: false,
       showUserMenu: false,
       showChangePassword: false,
-      showAbout: false,
     } as {
       companyName: string;
       groups: SidebarConfig;
@@ -310,7 +321,6 @@ export default defineComponent({
       showDevMode: boolean;
       showUserMenu: boolean;
       showChangePassword: boolean;
-      showAbout: boolean;
     };
   },
   computed: {

@@ -7,7 +7,6 @@ import {
   ipcMain,
   shell,
 } from 'electron';
-import { autoUpdater } from 'electron-updater';
 import { constants } from 'fs';
 import fs from 'fs-extra';
 import os from 'os';
@@ -70,6 +69,7 @@ import {
 } from '../utils/licence/keys';
 import { getMachineId, systemTrialStores } from './trialStores';
 import { lookupGstinOnline } from './gstinLookup';
+import { checkForUpdates } from './updates';
 
 async function fetchTrialToken(machineId: string) {
   const controller = new AbortController();
@@ -440,21 +440,14 @@ export default function registerIpcMainActionListeners(main: Main) {
     await sendError(bodyJson, main);
   });
 
-  ipcMain.handle(IPC_ACTIONS.CHECK_FOR_UPDATES, async () => {
-    if (main.isDevelopment || main.checkedForUpdate) {
+  ipcMain.handle(IPC_ACTIONS.CHECK_FOR_UPDATES, async (_, manual: boolean) => {
+    // The automatic check runs once each time Ledra is started.
+    if (!manual && (main.isDevelopment || main.checkedForUpdate)) {
       return;
     }
 
-    try {
-      await autoUpdater.checkForUpdates();
-    } catch (error) {
-      if (isNetworkError(error as Error)) {
-        return;
-      }
-
-      emitMainProcessError(error);
-    }
     main.checkedForUpdate = true;
+    return await checkForUpdates(main, manual);
   });
 
   ipcMain.handle(IPC_ACTIONS.GET_LANGUAGE_MAP, async (_, code: string) => {

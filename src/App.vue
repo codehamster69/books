@@ -104,6 +104,8 @@
       </div>
     </dialog>
 
+    <AboutModal />
+
     <!-- Render target for toasts -->
     <div
       id="toast-container"
@@ -118,6 +120,7 @@ import { ModelNameEnum } from 'models/types';
 import { PRODUCT_NAME } from 'utils/brand';
 import { systemLanguageRef } from 'src/utils/refs';
 import { defineComponent, provide, ref, Ref } from 'vue';
+import AboutModal from './components/AboutModal.vue';
 import Button from './components/Button.vue';
 import FeatherIcon from './components/FeatherIcon.vue';
 import WindowsTitleBar from './components/WindowsTitleBar.vue';
@@ -157,6 +160,7 @@ enum Screen {
 export default defineComponent({
   name: 'App',
   components: {
+    AboutModal,
     Button,
     Desk,
     SetupWizard,
@@ -274,7 +278,8 @@ export default defineComponent({
       this.activeScreen = Screen.Desk;
       await this.setDeskRoute();
       await fyo.telemetry.start(true);
-      await ipc.checkForUpdates();
+      // Not awaited: a slow connection must not hold up opening the company
+      void ipc.checkForUpdates();
       this.dbPath = filePath;
       this.companyName = (await fyo.getValue(
         ModelNameEnum.AccountingSettings,

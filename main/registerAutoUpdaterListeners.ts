@@ -11,16 +11,34 @@ export default function registerAutoUpdaterListeners(main: Main) {
   autoUpdater.allowPrerelease = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
-  autoUpdater.on('error', (error) => {
-    if (!main.checkedForUpdate) {
-      main.checkedForUpdate = true;
-    }
-
-    if (isNetworkError(error)) {
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
+  autoUpdater.on('error', async (error) => {
+    // checkForUpdates deals with a check that failed. What is left is an
+    // update that could not be downloaded or installed.
+    if (main.isCheckingForUpdate) {
       return;
     }
 
-    emitMainProcessError(error);
+    const offline = isNetworkError(error);
+    if (offline && main.updateCheck === 'automatic') {
+      return;
+    }
+
+    if (!offline) {
+      emitMainProcessError(error, { notifyUser: false });
+    }
+
+    const option = await dialog.showMessageBox({
+      type: 'warning',
+      title: 'Update Not Installed',
+      message: `${PRODUCT_NAME} could not update itself`,
+      detail:
+        'You can keep working in this version. To update, download the new version and install it over this one. Your companies are kept.',
+      buttons: ['Download', 'Later'],
+    });
+    if (option.response === 0) {
+      await shell.openExternal(DOWNLOAD_URL);
+    }
   });
 
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
@@ -32,6 +50,11 @@ export default function registerAutoUpdaterListeners(main: Main) {
     // refuses to swap in an update that isn't. Send people to the download
     // page instead of downloading an update that can't be installed.
     if (process.platform === 'darwin') {
+      // The About window that asked shows the answer itself.
+      if (main.updateCheck === 'manual') {
+        return;
+      }
+
       const option = await dialog.showMessageBox({
         type: 'info',
         title: 'Update Available',
@@ -65,7 +88,8 @@ export default function registerAutoUpdaterListeners(main: Main) {
       return;
     }
 
-    await autoUpdater.downloadUpdate();
+    // A failure also arrives as an 'error' event, handled above.
+    await autoUpdater.downloadUpdate().catch(() => undefined);
   });
 
   // eslint-disable-next-line @typescript-eslint/no-misused-promises

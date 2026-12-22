@@ -81,6 +81,7 @@ export enum IPC_CHANNELS {
   LOG_MAIN_PROCESS_ERROR = 'main-process-error',
   CONSOLE_LOG = 'console-log',
   LAN_CHANGES = 'lan-changes',
+  SHOW_ABOUT = 'show-about',
 }
 
 export enum DB_CONN_FAILURE {

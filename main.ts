@@ -34,6 +34,8 @@ export class Main {
 
   winURL = '';
   checkedForUpdate = false;
+  isCheckingForUpdate = false;
+  updateCheck: 'automatic' | 'manual' = 'automatic';
   mainWindow: BrowserWindow | null = null;
   offsite?: OffsiteBackups;
 
