@@ -73,6 +73,15 @@ export default defineComponent({
         };
       }
 
+      if (doc.schemaName === ModelNameEnum.PayRun && doc.isSubmitted) {
+        return {
+          text: t`The salaries are in your books. Pay them, then print the payslips.`,
+          actionLabel: t`Pay PF, ESI and tax`,
+          action: () =>
+            this.$router.push(`/payroll-files?month=${doc.month as string}`),
+        };
+      }
+
       if (
         doc instanceof Invoice &&
         doc.isSubmitted &&

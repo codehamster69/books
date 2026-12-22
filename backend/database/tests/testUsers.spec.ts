@@ -416,4 +416,54 @@ test('custom roles: an Admin chooses what a role may do', async (t) => {
   );
 });
 
+test('payroll is seen only by those who run it', async (t) => {
+  await fyo.db.saveRole({
+    name: 'Payroll Clerk',
+    doctypes: ['PayRun'],
+    canSubmit: true,
+    reports: false,
+  });
+  for (const [username, role] of [
+    ['clerk', 'Payroll Clerk'],
+    ['looker', 'Viewer'],
+  ]) {
+    await fyo.db.addUser({ username, password: 'secret1', role });
+  }
+
+  for (const username of ['looker', 'bill']) {
+    await fyo.db.logout();
+    await fyo.db.login(username, 'secret1');
+    for (const schemaName of ['Employee', 'PayRunEmployee', 'PayRunLine']) {
+      await rejects(
+        t,
+        fyo.db.getAllRaw(schemaName),
+        /cannot see payroll/,
+        `${username} cannot read ${schemaName}`
+      );
+    }
+  }
+
+  await fyo.db.logout();
+  await fyo.db.login('clerk', 'secret1');
+  await fyo.doc
+    .getNewDoc(ModelNameEnum.Employee, {
+      name: 'Asha',
+      dateOfJoining: '2026-01-01',
+    })
+    .sync();
+  t.equal((await fyo.db.getAllRaw(ModelNameEnum.Employee)).length, 1);
+  await manager.callBespoke('postLedgerEntries', 'PayRun', '1', [], {
+    reverse: false,
+  });
+  t.pass('may post a pay run');
+  await rejects(
+    t,
+    manager.callBespoke('postLedgerEntries', 'JournalEntry', '1', []),
+    /cannot post/,
+    'but not a journal entry'
+  );
+  await fyo.db.logout();
+  await fyo.db.login('admin', 'secret1');
+});
+
 closeTestFyo(fyo, __filename);

@@ -209,6 +209,7 @@ export default defineComponent({
         ModelNameEnum.InventorySettings,
         ModelNameEnum.Defaults,
         ModelNameEnum.POSSettings,
+        ModelNameEnum.PayrollSettings,
         ModelNameEnum.PrintSettings,
         ModelNameEnum.SystemSettings,
       ].some((s) => this.fyo.singles[s]?.canSave);
@@ -248,6 +249,7 @@ export default defineComponent({
         [ModelNameEnum.InventorySettings]: this.t`Inventory`,
         [ModelNameEnum.Defaults]: this.t`Defaults`,
         [ModelNameEnum.POSSettings]: this.t`POS Settings`,
+        [ModelNameEnum.PayrollSettings]: this.t`Payroll`,
         [ModelNameEnum.SystemSettings]: this.t`System`,
       };
     },
@@ -263,10 +265,16 @@ export default defineComponent({
         ModelNameEnum.InventorySettings,
         ModelNameEnum.Defaults,
         ModelNameEnum.POSSettings,
+        ModelNameEnum.PayrollSettings,
         ModelNameEnum.PrintSettings,
         ModelNameEnum.SystemSettings,
       ]
         .filter((s) => {
+          if (!this.fyo.schemaMap[s]) {
+            // Payroll comes with the Indian schemas.
+            return false;
+          }
+
           if (s === ModelNameEnum.InventorySettings && !enableInventory) {
             return false;
           }

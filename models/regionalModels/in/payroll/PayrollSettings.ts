@@ -4,6 +4,7 @@ import { FiltersMap, ListsMap, ValidationMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { Money } from 'pesa';
 import { payrollRules } from 'regional/in/payroll-rules';
+import { makePayrollAccounts, PayrollAccount } from './data';
 import { getStateOptions } from './states';
 
 /** How the business pays its staff, and what it is registered for. */
@@ -42,6 +43,30 @@ export class PayrollSettings extends Doc {
     hasLowerPfRate: () => !this.hasPf,
     esiCode: () => !this.hasEsi,
   };
+
+  /** An Admin saves these, so people who only run pay need not add accounts. */
+  async afterSync() {
+    await super.afterSync();
+    const keys: PayrollAccount[] = [
+      'salaryAccount',
+      'payableAccount',
+      'tdsAccount',
+      'advanceAccount',
+    ];
+    if (this.hasPf) {
+      keys.push('pfAccount', 'employerPfAccount');
+    }
+    if (this.hasEsi) {
+      keys.push('esiAccount', 'employerEsiAccount');
+    }
+    if (this.deductPt) {
+      keys.push('ptAccount');
+    }
+    if (this.hasLwf) {
+      keys.push('lwfAccount', 'employerLwfAccount');
+    }
+    await makePayrollAccounts(this.fyo, keys);
+  }
 
   static lists: ListsMap = { state: () => getStateOptions() };
 
