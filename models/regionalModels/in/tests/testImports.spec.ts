@@ -14,6 +14,10 @@ import {
   getGSTR3BData,
   getGSTR3BJson,
 } from 'reports/GoodsAndServiceTax/GSTR3B';
+import {
+  getGstr9cBooks,
+  getNetItcClaimed,
+} from 'reports/GoodsAndServiceTax/gstr9c';
 import { buildGstr9Json, getGstr9Data } from 'reports/GoodsAndServiceTax/gstr9';
 import { makeReversals } from 'reports/UnpaidCredit/UnpaidCredit';
 import test from 'tape';
@@ -490,6 +494,20 @@ test('credit lost for good is an expense and never comes back', async (t) => {
       })
     )
   );
+});
+
+test('the year agrees with the ledger in GSTR-9C', async (t) => {
+  const books = await getGstr9cBooks(fyo, 2026);
+  // 1,998 + design 90 + July's fans 180 - rule 42 10; the credit given back
+  // for late payment was claimed again.
+  t.equal(getNetItcClaimed(books.gstr9), 2258);
+  t.equal(
+    books.itcPerBooks,
+    2348,
+    'and 90 on the service from abroad billed without reverse charge'
+  );
+  const imported = books.expenses.find((expense) => expense.imported)!;
+  t.equal(imported.itcEligible, 1998);
 });
 
 test('a composition dealer claims no credit', async (t) => {

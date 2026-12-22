@@ -14,6 +14,8 @@ import type { Fyo } from 'fyo';
 import { t } from 'fyo';
 import { ModelNameEnum } from 'models/types';
 import { isZeroRated } from 'regional/in/gstSupply';
+import { customsDutyAccount } from 'regional/in/gstAccounts';
+import { getImportIgst } from 'regional/in/itc';
 import {
   AccountMeta,
   getAccountMeta,
@@ -24,7 +26,13 @@ import {
 import { gstPeriodFilter } from './BaseGSTR';
 import { GSTR2 } from './GSTR2';
 import { getGstr1Data, getGstr1Lines, loadItems } from './gstr1Json';
-import { getFinancialYear, getGstr9Data, Gstr9Data, sumItc } from './gstr9';
+import {
+  getFinancialYear,
+  getGstr9Data,
+  Gstr9Amounts,
+  Gstr9Data,
+  sumItc,
+} from './gstr9';
 
 export const FILING_LIMIT = 5_00_00_000;
 
@@ -315,12 +323,34 @@ export async function getGstr9cBooks(
       };
       const tax = total(taxes.cgst, taxes.sgst, taxes.igst);
       // Credit needs tax charged by a registered supplier, or reverse charge.
-      const eligible = line.kind === 'taxable' && (!!row.gstin || reverse);
+      const eligible =
+        line.kind === 'taxable' &&
+        (!!row.gstin || reverse) &&
+        !item.get('blockedCredit');
       expense.val = total(expense.val, line.taxable.float);
       expense.itcAmount = total(expense.itcAmount, tax);
       expense.itcEligible = total(expense.itcEligible, eligible ? tax : 0);
       expenses.set(key, expense);
     });
+  }
+
+  // Customs collects the IGST on goods from abroad, not the supplier.
+  for (const { igst, blocked } of await getImportIgst(fyo, fromDate, toDate)) {
+    let expense = [...expenses.values()].find(({ imported }) => imported);
+    if (!expense) {
+      const account = customsDutyAccount.name;
+      expense = {
+        account,
+        guess: 'IMPGDS',
+        imported: true,
+        val: 0,
+        itcAmount: 0,
+        itcEligible: 0,
+      };
+      expenses.set(account, expense);
+    }
+    expense.itcAmount = total(expense.itcAmount, igst.float);
+    expense.itcEligible = total(expense.itcEligible, blocked ? 0 : igst.float);
   }
 
   const gstAccounts = new Set(['CGST', 'SGST', 'IGST']);
@@ -338,11 +368,16 @@ export async function getGstr9cBooks(
   const discountAccount = fyo.singles.AccountingSettings?.discountAccount as
     | string
     | undefined;
+  const creditVouchers = new Set<string>([
+    ModelNameEnum.PurchaseInvoice,
+    ModelNameEnum.BillOfEntry,
+    ModelNameEnum.ItcReversal,
+  ]);
   let itcPerBooks = 0;
   let salesDiscount = 0;
   for (const entry of entries) {
     if (
-      entry.referenceType === String(ModelNameEnum.PurchaseInvoice) &&
+      creditVouchers.has(entry.referenceType) &&
       gstAccounts.has(entry.account)
     ) {
       itcPerBooks = total(itcPerBooks, net(entry));
@@ -389,18 +424,20 @@ export function parseAmount(text: string | undefined): number | undefined {
   return /^-?\d{1,13}(\.\d{1,2})?$/.test(value) ? Number(value) : undefined;
 }
 
-/**
- * GSTR-9 Table 7J, the net credit claimed. Ledra's GSTR-9 works out 6B, 6C,
- * 6D and 6F; when it gains 6E and the Table 7 reversals, take them in here.
- */
+/** GSTR-9 Table 7J, the net credit claimed: all of Table 6 less Table 7. */
 export function getNetItcClaimed(data: Gstr9Data): number {
   const amounts = [
     sumItc(data.itc),
     sumItc(data.itcRcmUnregistered),
     sumItc(data.itcRcmRegistered),
+    data.itcImportGoods.ip,
+    data.itcImportGoods.cg,
     data.itcImportServices,
+    data.itcReclaimed,
   ];
-  return total(...amounts.flatMap((a) => [a.iamt, a.camt, a.samt, a.csamt]));
+  const sum = (rows: Gstr9Amounts[]) =>
+    total(...rows.flatMap((a) => [a.iamt, a.camt, a.samt, a.csamt]));
+  return total(sum(amounts), -sum(Object.values(data.itcReversed)));
 }
 
 export function computeGstr9c(books: Gstr9cBooks, inputs: Gstr9cInputs) {
