@@ -1,4 +1,15 @@
-The first public release of **Ledra**, GST-ready accounting for Indian businesses.
+**Ledra** is GST-ready accounting for Indian businesses. This version closes security gaps, so please update, first on the computer that shares its books over an office network.
+
+## What's new
+
+- **A simpler look.** Home says in plain sentences who owes you and what is due, and each bill shows its next step.
+- **Backups outside your computer.** Copy your books automatically to Google Drive or a second folder, and restore them on a new computer.
+- **More GST covered.** Exports, SEZ supplies and reverse charge now carry through to GSTR-1, GSTR-3B, GSTR-9, e-invoices and e-way bills.
+- **Everyday work.** Recurring vouchers, a period lock, dues to MSME suppliers, fixed assets with depreciation, salesman commission and barcode labels.
+- **Safer sharing.** Stricter checks on who may post, stronger office network protection, and password resets that sign that person out everywhere. Only an Admin can now change print templates or restore a backup.
+- **Smaller download**, and the licence notices under **About**.
+
+**Check your stock entries:** earlier versions valued purchase receipts with GST included and posted goods returns the wrong way round. Receipts and returns entered before this version keep their old postings until you cancel them and enter them again. Ask your accountant before changing a period you have already filed.
 
 ## Which file do I need?
 

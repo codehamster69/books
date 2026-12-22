@@ -107,10 +107,9 @@ jobs:
 
   publish:
     needs: [google-secret, build]
-    # Runs even if one build was cancelled (GitHub's Apple-silicon runners are
-    # sometimes out of capacity); whatever built gets published, and the
-    # missing files can be added later with replace_files.
-    if: ${{ !cancelled() && inputs.publish && needs.google-secret.result == 'success' }}
+    # Only when every installer was built. If a build fails or is cancelled,
+    # re-run the failed jobs and this follows.
+    if: ${{ inputs.publish }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
