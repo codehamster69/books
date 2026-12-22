@@ -1,6 +1,6 @@
 <template>
-  <Modal class="h-auto w-96" :set-close-listener="false">
-    <p class="text-center font-semibold py-3">Apply Coupon Code</p>
+  <Modal class="h-auto w-96" @closemodal="cancelApplyCouponCode()">
+    <p class="text-center font-semibold py-3">{{ t`Apply Coupon Code` }}</p>
     <div class="px-10">
       <hr class="border-line" />
       <p v-if="appliedCoupons.length" class="text-xs m-2 text-gray-500">

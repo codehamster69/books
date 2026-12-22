@@ -618,6 +618,10 @@ export class Payment extends Transactional {
       },
     })) as { name: string; accountType: AccountTypeEnum }[];
 
+    // The counter's cash is used only by sales made there.
+    const till = this.fyo.singles.POSSettings?.cashAccount;
+    accounts.sort((a, b) => Number(a.name === till) - Number(b.name === till));
+
     return (this._accountsMap = accounts.reduce((acc, ac) => {
       acc[ac.accountType] ??= [];
       acc[ac.accountType]!.push(ac.name);

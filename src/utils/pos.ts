@@ -1,10 +1,11 @@
 import { Fyo, t } from 'fyo';
 import { ValidationError } from 'fyo/utils/errors';
-import { AccountTypeEnum } from 'models/baseModels/Account/types';
 import { Item } from 'models/baseModels/Item/Item';
 import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { SalesInvoiceItem } from 'models/baseModels/SalesInvoiceItem/SalesInvoiceItem';
 import { POSOpeningShift } from 'models/inventory/Point of Sale/POSOpeningShift';
+import { postShiftClosing } from 'models/inventory/Point of Sale/shiftCash';
+import { TDS_PAYMENT_METHOD } from 'models/regionalModels/in/PurchaseInvoice';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { ItemQtyMap, ItemSerialNumbers } from 'src/components/POS/types';
@@ -30,6 +31,16 @@ export async function getPOSOpeningShiftDoc(
     ModelNameEnum.POSOpeningShift,
     existingShiftDoc[0].name as string
   )) as POSOpeningShift;
+}
+
+/** Payment methods a cashier can take; TDS on a bill is not one of them. */
+export async function getCounterPaymentMethods(fyo: Fyo): Promise<string[]> {
+  const methods = await fyo.db.getAll(ModelNameEnum.PaymentMethod, {
+    fields: ['name'],
+  });
+  return methods
+    .map(({ name }) => name as string)
+    .filter((name) => name !== TDS_PAYMENT_METHOD);
 }
 
 export function getTotalQuantity(items: SalesInvoiceItem[]): number {
@@ -220,63 +231,14 @@ export async function transferPOSCashAndWriteOff(
   fyo: Fyo,
   posShiftDoc: POSClosingShift
 ) {
-  const expectedCashAmount = posShiftDoc.closingAmounts?.find(
+  const cash = posShiftDoc.closingAmounts?.find(
     (row) => row.paymentMethod === 'Cash'
-  )?.expectedAmount as Money;
-
-  if (expectedCashAmount.isZero()) {
-    return;
-  }
-
-  const closingCashAmount = posShiftDoc.closingAmounts?.find(
-    (row) => row.paymentMethod === 'Cash'
-  )?.closingAmount as Money;
-
-  const jvDoc = fyo.doc.getNewDoc(ModelNameEnum.JournalEntry, {
-    entryType: 'Journal Entry',
-  });
-
-  await jvDoc.append('accounts', {
-    account: AccountTypeEnum.Cash,
-    debit: closingCashAmount,
-  });
-
-  await jvDoc.append('accounts', {
-    account: fyo.singles.POSSettings?.cashAccount,
-    credit: closingCashAmount,
-  });
-
-  const differenceAmount = posShiftDoc?.closingAmounts?.find(
-    (row) => row.paymentMethod === 'Cash'
-  )?.differenceAmount as Money;
-
-  if (differenceAmount.isNegative()) {
-    await jvDoc.append('accounts', {
-      account: AccountTypeEnum.Cash,
-      debit: differenceAmount.abs(),
-      credit: fyo.pesa(0),
-    });
-    await jvDoc.append('accounts', {
-      account: fyo.singles.POSSettings?.writeOffAccount,
-      debit: fyo.pesa(0),
-      credit: differenceAmount.abs(),
-    });
-  }
-
-  if (!differenceAmount.isZero() && differenceAmount.isPositive()) {
-    await jvDoc.append('accounts', {
-      account: fyo.singles.POSSettings?.writeOffAccount,
-      debit: differenceAmount,
-      credit: fyo.pesa(0),
-    });
-    await jvDoc.append('accounts', {
-      account: AccountTypeEnum.Cash,
-      debit: fyo.pesa(0),
-      credit: differenceAmount,
-    });
-  }
-
-  await (await jvDoc.sync()).submit();
+  );
+  await postShiftClosing(
+    fyo,
+    cash?.expectedAmount ?? fyo.pesa(0),
+    cash?.closingAmount ?? fyo.pesa(0)
+  );
 }
 
 export function validateSerialNumberCount(

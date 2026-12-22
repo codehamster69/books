@@ -73,17 +73,20 @@
 import Button from 'src/components/Button.vue';
 import Modal from 'src/components/Modal.vue';
 import Table from 'src/components/Controls/Table.vue';
-import { AccountTypeEnum } from 'models/baseModels/Account/types';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { POSOpeningShift } from 'models/inventory/Point of Sale/POSOpeningShift';
+import {
+  ensureCounterCashAccount,
+  postShiftOpening,
+} from 'models/inventory/Point of Sale/shiftCash';
 import { computed } from 'vue';
 import { defineComponent } from 'vue';
 import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { t } from 'fyo';
 import { ValidationError } from 'fyo/utils/errors';
-import { getPOSOpeningShiftDoc } from 'src/utils/pos';
+import { getCounterPaymentMethods, getPOSOpeningShiftDoc } from 'src/utils/pos';
 
 export default defineComponent({
   name: 'OpenPOSShift',
@@ -104,9 +107,6 @@ export default defineComponent({
   computed: {
     getDefaultCashDenominations() {
       return this.fyo.singles.Defaults?.posCashDenominations;
-    },
-    posCashAccount() {
-      return fyo.singles.POSSettings?.cashAccount;
     },
     posOpeningCashAmount(): Money {
       return this.posShiftDoc?.openingCashAmount as Money;
@@ -146,11 +146,9 @@ export default defineComponent({
 
       this.posShiftDoc.openingAmounts = [];
 
-      const paymentMethods = (
-        (await this.fyo.db.getAll(ModelNameEnum.PaymentMethod, {
-          fields: ['name'],
-        })) as { name: string }[]
-      ).map((doc) => ({ paymentMethod: doc.name, amount: fyo.pesa(0) }));
+      const paymentMethods = (await getCounterPaymentMethods(this.fyo)).map(
+        (paymentMethod) => ({ paymentMethod, amount: fyo.pesa(0) })
+      );
 
       await this.posShiftDoc.set('openingAmounts', paymentMethods);
     },
@@ -187,6 +185,7 @@ export default defineComponent({
           );
         }
 
+        await ensureCounterCashAccount(this.fyo);
         await this.posShiftDoc?.setMultiple({
           isShiftOpen: true,
           openingDate: new Date(),
@@ -195,24 +194,11 @@ export default defineComponent({
         await this.posShiftDoc?.sync();
         await this.fyo.singles.POSSettings?.setAndSync('isShiftOpen', true);
 
-        if (!this.posShiftDoc?.openingCashAmount.isZero()) {
-          const jvDoc = fyo.doc.getNewDoc(ModelNameEnum.JournalEntry, {
-            entryType: 'Journal Entry',
-          });
-
-          await jvDoc.append('accounts', {
-            account: this.posCashAccount,
-            debit: this.posShiftDoc?.openingCashAmount as Money,
-            credit: this.fyo.pesa(0),
-          });
-
-          await jvDoc.append('accounts', {
-            account: AccountTypeEnum.Cash,
-            debit: this.fyo.pesa(0),
-            credit: this.posShiftDoc?.openingCashAmount as Money,
-          });
-
-          await (await jvDoc.sync()).submit();
+        if (this.posShiftDoc) {
+          await postShiftOpening(
+            this.fyo,
+            this.posShiftDoc.openingCashAmount as Money
+          );
         }
 
         this.$emit('toggleModal', 'ShiftOpen');

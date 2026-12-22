@@ -139,6 +139,7 @@ export default {
       highlightedIndex: -1,
       isFocused: false,
       isDropdownOpen: false,
+      isFiltered: false,
     };
   },
   computed: {
@@ -253,6 +254,7 @@ export default {
       if (typeof keyword === 'string') {
         this.setLinkValue(keyword, true);
       }
+      this.isFiltered = !!keyword;
 
       this.isLoading = true;
       const suggestions = await this.getSuggestions(keyword);
@@ -382,7 +384,11 @@ export default {
         this.isFocused &&
         (inForm ? isShown : this.isDropdownOpen)
       ) {
-        await selectHighlightedItem();
+        // Enter after typing takes the best match, like leaving the field does.
+        const best = this.isFiltered
+          ? this.suggestions.find((s) => !s.actionOnly)
+          : undefined;
+        await selectHighlightedItem(best);
         this.closeDropdown(e, toggleDropdown);
         return;
       }

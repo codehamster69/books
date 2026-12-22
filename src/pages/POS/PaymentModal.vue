@@ -1,6 +1,10 @@
 <template>
-  <Modal class="w-2/6 ml-auto mr-3.5" :set-close-listener="false">
-    <div v-if="sinvDoc.fieldMap" class="px-4 py-6 grid" style="height: 95vh">
+  <Modal
+    class="w-2/6 ml-auto mr-3.5"
+    style="min-width: 24rem"
+    @closemodal="cancelTransaction"
+  >
+    <div v-if="sinvDoc.fieldMap" class="px-4 py-6 flex flex-col gap-4">
       <Currency
         :df="fyo.fieldMap.PaymentFor.amount"
         :read-only="!transferAmount.isZero()"
@@ -9,12 +13,12 @@
         :value="paidAmount"
         @change="(amount:Money)=>  $emit('setPaidAmount', (amount as Money).float)"
       />
-      <div class="grid grid-cols-2 gap-6">
+      <div class="grid grid-cols-2 gap-3">
         <Button
           :background="false"
           v-for="method in paymentMethods"
           :key="method"
-          class="w-full py-5 border-2 border-line rounded-xl"
+          class="w-full py-4 border-2 border-line rounded-xl"
           @click="setPaymentMethodAndAmount(method)"
         >
           <slot>
@@ -25,7 +29,7 @@
         </Button>
       </div>
 
-      <div class="mt-8 grid grid-cols-2 gap-6">
+      <div v-show="!isPaymentMethodIsCash" class="grid grid-cols-2 gap-3">
         <Data
           v-show="!isPaymentMethodIsCash"
           :df="fyo.fieldMap.Payment.referenceId"
@@ -49,39 +53,7 @@
         />
       </div>
 
-      <div class="mt-14 grid grid-cols-2 gap-6">
-        <Currency
-          v-show="showPaidChange"
-          :df="{
-            label: t`Paid Change`,
-            fieldtype: 'Currency',
-            fieldname: 'paidChange',
-          }"
-          :read-only="true"
-          :show-label="true"
-          :border="true"
-          :text-right="true"
-          :value="paidChange"
-        />
-
-        <Currency
-          v-show="showBalanceAmount"
-          :df="{
-            label: t`Balance Amount`,
-            fieldtype: 'Currency',
-            fieldname: 'balanceAmount',
-          }"
-          :read-only="true"
-          :show-label="true"
-          :border="true"
-          :text-right="true"
-          :value="balanceAmount"
-        />
-      </div>
-
-      <div
-        class="mb-14 row-start-4 row-span-2 grid grid-cols-2 gap-x-6 gap-y-11"
-      >
+      <div class="grid grid-cols-2 gap-3">
         <Currency
           :df="sinvDoc.fieldMap.netTotal"
           :read-only="true"
@@ -105,6 +77,7 @@
         />
 
         <Currency
+          v-if="sinvDoc.isMultiCurrency"
           :df="sinvDoc.fieldMap.baseGrandTotal"
           :read-only="true"
           :show-label="true"
@@ -142,7 +115,40 @@
         />
       </div>
 
-      <div class="grid grid-cols-2 gap-4 bottom-8">
+      <div
+        v-if="showPaidChange || showBalanceAmount"
+        class="grid grid-cols-2 gap-3"
+      >
+        <Currency
+          v-show="showPaidChange"
+          :df="{
+            label: t`Paid Change`,
+            fieldtype: 'Currency',
+            fieldname: 'paidChange',
+          }"
+          :read-only="true"
+          :show-label="true"
+          :border="true"
+          :text-right="true"
+          :value="paidChange"
+        />
+
+        <Currency
+          v-show="showBalanceAmount"
+          :df="{
+            label: t`Balance Amount`,
+            fieldtype: 'Currency',
+            fieldname: 'balanceAmount',
+          }"
+          :read-only="true"
+          :show-label="true"
+          :border="true"
+          :text-right="true"
+          :value="balanceAmount"
+        />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
         <div class="col-span-1">
           <Button
             :background="false"
@@ -150,7 +156,7 @@
             :style="{
               borderColor: fyo.singles.Defaults?.submitButtonColour,
             }"
-            style="padding: 1.35rem"
+            style="padding: 1.1rem"
             @click="submitTransaction"
           >
             <slot>
@@ -168,7 +174,7 @@
             :style="{
               borderColor: fyo.singles.Defaults?.cancelButtonColour,
             }"
-            style="padding: 1.35rem"
+            style="padding: 1.1rem"
             @click="cancelTransaction"
           >
             <slot>
@@ -187,7 +193,7 @@
             :style="{
               borderColor: fyo.singles.Defaults?.payButtonColour,
             }"
-            style="padding: 1.35rem"
+            style="padding: 1.1rem"
             @click="payTransaction"
           >
             <slot>
@@ -205,7 +211,7 @@
             :style="{
               borderColor: fyo.singles.Defaults?.payAndPrintButtonColour,
             }"
-            style="padding: 1.35rem"
+            style="padding: 1.1rem"
             @click="payAndPrintTransaction"
           >
             <slot>
@@ -231,8 +237,8 @@ import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { defineComponent, inject } from 'vue';
 import { fyo } from 'src/initFyo';
 import { isPesa } from 'fyo/utils';
-import { ModelNameEnum } from 'models/types';
 import { showToast } from 'src/utils/interactive';
+import { getCounterPaymentMethods } from 'src/utils/pos';
 
 export default defineComponent({
   name: 'PaymentModal',
@@ -351,11 +357,7 @@ export default defineComponent({
       }
     },
     async setPaymentMethods() {
-      this.paymentMethods = (
-        (await this.fyo.db.getAll(ModelNameEnum.PaymentMethod, {
-          fields: ['name'],
-        })) as { name: string }[]
-      ).map((d) => d.name);
+      this.paymentMethods = await getCounterPaymentMethods(this.fyo);
     },
     submitTransaction() {
       if (!this.paymentMethod) {

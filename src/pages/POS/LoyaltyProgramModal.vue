@@ -1,6 +1,8 @@
 <template>
-  <Modal class="h-96 w-96" :set-close-listener="false">
-    <p class="text-center py-4 dark:text-gray-100">Redeem Loyalty Points</p>
+  <Modal class="h-96 w-96" @closemodal="cancelLoyaltyProgram">
+    <p class="text-center py-4 dark:text-gray-100">
+      {{ t`Redeem Loyalty Points` }}
+    </p>
 
     <hr class="border-line" />
 

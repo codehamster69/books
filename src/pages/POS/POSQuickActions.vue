@@ -225,7 +225,7 @@
         dark:text-white
       "
     >
-      Coupon Code
+      {{ t`Coupon Code` }}
     </span>
     <div
       v-if="appliedCouponsCount !== 0"
@@ -302,7 +302,7 @@
         duration-300
       "
     >
-      Price List
+      {{ t`Price List` }}
     </span>
   </div>
   <div
@@ -355,7 +355,7 @@
         duration-300
       "
     >
-      Item Enquiry
+      {{ t`Item Enquiry` }}
     </span>
   </div>
 </template>

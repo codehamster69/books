@@ -14,6 +14,7 @@ import {
   TargetField,
 } from 'schemas/types';
 import { generateCSV, parseCSV, unguardFormulas } from 'utils/csvParser';
+import { normaliseImported } from 'utils/importedValues';
 import { parseXLSX } from 'utils/xlsx';
 import { getValueMapFromList } from 'utils/index';
 
@@ -460,7 +461,12 @@ export class Importer {
     }
 
     try {
-      vmi.value = Converter.toDocValue(rawValue, tf, this.fyo);
+      const plain = normaliseImported(rawValue, tf.fieldtype);
+      if (plain === null && rawValue !== null) {
+        vmi.error = true;
+        return vmi;
+      }
+      vmi.value = Converter.toDocValue(plain, tf, this.fyo);
     } catch {
       vmi.error = true;
     }

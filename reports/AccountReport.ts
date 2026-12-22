@@ -21,7 +21,6 @@ import {
   ReportData,
   ReportDrillDown,
   ReportRow,
-  Tree,
   TreeNode,
   ValueMap,
 } from 'reports/types';
@@ -162,13 +161,7 @@ export abstract class AccountReport extends LedgerReport {
   }
 
   getTotalNode(rootNodes: AccountTreeNode[], name: string): AccountListNode {
-    const accountTree: Tree = {};
-    for (const rootNode of rootNodes) {
-      accountTree[rootNode.name] = rootNode;
-    }
-    const leafNodes = getListOfLeafNodes(accountTree) as AccountTreeNode[];
-
-    const totalMap = leafNodes.reduce((acc, node) => {
+    const totalMap = rootNodes.reduce((acc, node) => {
       for (const key of this._dateRanges!) {
         const bal = acc.get(key)?.balance ?? 0n;
         const val = node.valueMap?.get(key)?.balance ?? 0n;
@@ -329,26 +322,6 @@ export abstract class AccountReport extends LedgerReport {
     return this.accountMap;
   }
 
-  _getRangeMapKey(entry: LedgerEntry): DateRange | null {
-    const entryDate = DateTime.fromISO(
-      entry.date!.toISOString().split('T')[0]
-    ).toMillis();
-
-    for (const dr of this._dateRanges!) {
-      const toDate = dr.toDate.toMillis();
-      const fromDate = dr.fromDate.toMillis();
-
-      if (entryDate >= fromDate && entryDate < toDate) {
-        return dr;
-      }
-    }
-
-    return null;
-  }
-
-  // Fix arythmetic on dates when adding or substracting months. If the
-  // reference date was the last day in month, ensure that the resulting date is
-  // also the last day.
   _fixMonthsJump(refDate: DateTime, date: DateTime): DateTime {
     if (refDate.day == refDate.daysInMonth && date.day != date.daysInMonth) {
       return date.set({ day: date.daysInMonth });
@@ -628,8 +601,8 @@ function setValueMapOnAccountTreeNodes(
     }
 
     const valueMap = rangeGroupedMap.get(name)!;
-    accountTree[name].valueMap = valueMap;
-    accountTree[name].prune = false;
+    // Entries made on a group itself count along with those of its children.
+    addToAccountValues(accountTree[name], valueMap);
 
     /**
      * Set the update the parent account values recursively
@@ -653,21 +626,24 @@ function updateParentAccountWithChildValues(
   valueMap: ValueMap
 ): string {
   const parentAccount = accountTree[parentAccountName];
-  parentAccount.prune = false;
-  parentAccount.valueMap ??= new Map();
+  addToAccountValues(parentAccount, valueMap);
+  return parentAccount.parentAccount!;
+}
+
+function addToAccountValues(account: AccountTreeNode, valueMap: ValueMap) {
+  account.prune = false;
+  account.valueMap ??= new Map();
 
   for (const key of valueMap.keys()) {
-    const value = parentAccount.valueMap.get(key);
+    const value = account.valueMap.get(key);
     const childValue = valueMap.get(key);
     const map: Record<string, bigint> = {};
 
     for (const key of Object.keys(childValue!)) {
       map[key] = (value?.[key] ?? 0n) + (childValue?.[key] ?? 0n);
     }
-    parentAccount.valueMap.set(key, map);
+    account.valueMap.set(key, map);
   }
-
-  return parentAccount.parentAccount!;
 }
 
 function setChildrenOnAccountTreeNodes(accountTree: AccountTree) {
@@ -755,27 +731,4 @@ function pushToAccountList(
   for (const childNode of children) {
     pushToAccountList(childNode, accountList, childLevel);
   }
-}
-
-function getListOfLeafNodes(tree: Tree): TreeNode[] {
-  const nonGroupChildren: TreeNode[] = [];
-  for (const node of Object.values(tree)) {
-    if (!node) {
-      continue;
-    }
-
-    const groupChildren = node.children ?? [];
-
-    while (groupChildren.length) {
-      const child = groupChildren.shift()!;
-      if (!child?.children?.length) {
-        nonGroupChildren.push(child);
-        continue;
-      }
-
-      groupChildren.unshift(...(child.children ?? []));
-    }
-  }
-
-  return nonGroupChildren;
 }

@@ -314,7 +314,7 @@ function getValueFromCell(cell: ReportCell, displayPrecision: number) {
   const rawValue = cell.rawValue;
 
   if (rawValue instanceof Date) {
-    return rawValue.toISOString();
+    return localDay(rawValue);
   }
 
   if (typeof rawValue === 'number') {

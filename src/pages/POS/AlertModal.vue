@@ -1,5 +1,8 @@
 <template>
-  <Modal class="h-auto px-6 select-none" :set-close-listener="false">
+  <Modal
+    class="h-auto px-6 select-none"
+    @closemodal="$emit('toggleModal', 'Alert')"
+  >
     <p class="text-center font-semibold py-3">{{ t`Alert` }}</p>
     <hr class="border-line" />
     <p class="py-6">

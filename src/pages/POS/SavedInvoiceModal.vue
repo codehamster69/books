@@ -1,5 +1,8 @@
 <template>
-  <Modal class="h-auto w-auto p-5" :set-close-listener="false">
+  <Modal
+    class="h-auto w-auto p-5"
+    @closemodal="$emit('toggleModal', 'SavedInvoice')"
+  >
     <p class="text-center font-semibold dark:text-gray-400">
       {{ t`Invoices` }}
     </p>
@@ -10,7 +13,7 @@
       <input
         v-model="invoiceSearchTerm"
         type="text"
-        placeholder="Search by Invoice Name"
+        :placeholder="t`Search by Invoice Name`"
         class="
           w-full
           field-box
@@ -31,7 +34,7 @@
         :class="{ 'is-active': savedInvoiceList }"
         @click="savedInvoiceList = true"
       >
-        Saved
+        {{ t`Saved` }}
       </button>
 
       <button
@@ -40,7 +43,7 @@
         :class="{ 'is-active': !savedInvoiceList }"
         @click="savedInvoiceList = false"
       >
-        Submitted
+        {{ t`Submitted` }}
       </button>
     </div>
 
@@ -71,7 +74,7 @@
     <div
       v-if="filteredInvoices.length"
       class="overflow-y-auto custom-scroll custom-scroll-thumb2"
-      style="height: 65vh; width: 60vh"
+      style="height: 55vh; width: min(46rem, 80vw)"
     >
       <Row
         v-for="row in filteredInvoices"
@@ -158,7 +161,7 @@ export default defineComponent({
   },
   computed: {
     ratio() {
-      return [1, 1, 1, 0.8];
+      return [1, 1.6, 1, 1];
     },
     tableFields() {
       return [

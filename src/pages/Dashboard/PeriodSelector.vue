@@ -32,7 +32,7 @@
         @click="toggleDropdown()"
         @keydown.down="highlightItemDown"
         @keydown.up="highlightItemUp"
-        @keydown.enter="selectHighlightedItem"
+        @keydown.enter="selectHighlightedItem()"
       >
         {{ periodSelectorMap?.[value] ?? value }}
         <feather-icon name="chevron-down" class="ms-1 w-3 h-3" />

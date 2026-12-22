@@ -308,6 +308,9 @@ export default defineComponent({
   async mounted() {
     await this.setItems();
     await this.loadPOSProfile();
+    if (!this.sinvDoc.party) {
+      await this.setDefaultCustomer();
+    }
     this.itemVisibilityValue = await getItemVisibility(this.fyo);
   },
   async activated() {
@@ -315,7 +318,7 @@ export default defineComponent({
     validateIsPosSettingsSet(fyo);
     this.setCouponCodeDoc();
     this.setSinvDoc();
-    this.setDefaultCustomer();
+    await this.setDefaultCustomer();
     this.setShortcuts();
     this.addQuickQtyListeners();
 
@@ -505,12 +508,18 @@ export default defineComponent({
         return;
       }
 
-      this.sinvDoc.party = value;
-
       const party = await this.fyo.db.getAll(ModelNameEnum.Party, {
         fields: ['loyaltyProgram', 'loyaltyPoints'],
         filters: { name: value },
       });
+
+      if (party.length) {
+        // Also fills what follows from the customer, such as the place of
+        // supply and with it CGST and SGST or IGST.
+        await this.sinvDoc.set('party', value);
+      } else {
+        this.sinvDoc.party = value;
+      }
 
       const loyaltyProgramName = party[0]?.loyaltyProgram as string;
 
@@ -788,12 +797,13 @@ export default defineComponent({
     setPaymentMethod(method: string) {
       this.paymentMethod = method;
     },
-    setDefaultCustomer() {
+    async setDefaultCustomer() {
       this.defaultCustomer =
         this.posProfile?.posCustomer ??
         this.fyo.singles.Defaults?.posCustomer ??
         '';
-      this.sinvDoc.party = this.defaultCustomer;
+      this.sinvDoc.party = '';
+      await this.setCustomer(this.defaultCustomer);
     },
     setItemDiscounts() {
       this.itemDiscounts = getItemDiscounts(
@@ -1343,11 +1353,8 @@ export default defineComponent({
 
       this.paidAmount = fyo.pesa(0);
       this.transferAmount = fyo.pesa(0);
+      await this.setDefaultCustomer();
       await this.setItems();
-
-      if (!this.defaultCustomer) {
-        this.sinvDoc.party = '';
-      }
     },
     toggleModal(modal: ModalName, value?: boolean) {
       if (value) {
