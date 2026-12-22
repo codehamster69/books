@@ -355,7 +355,7 @@ test('Form 143 file from the books', async (t) => {
     ['PANNOTAVBL', '10', '1073', '5.0000', 'C'],
     'no PAN: higher rate flagged'
   );
-  t.equal(getForm143FileName(statement), 'BLRA12345E_143_Q1_2026-27.txt');
+  t.equal(getForm143FileName(statement), '143Q1.txt');
 });
 
 closeTestFyo(fyo, __filename);

@@ -7,6 +7,7 @@
 - **Goods from abroad.** Enter the bill of entry to claim the IGST paid to customs, and add duty and freight to the cost of the goods.
 - **GST credit you can't claim.** Tick it on the bill and it becomes part of the cost. Ledra also lists bills unpaid for 180 days, whose credit has to be given back.
 - **Accounts for companies.** Balance Sheet and Profit and Loss in the Schedule III format, and the combined figures of several companies.
+- **TDS and TCS files.** Return files for Forms 138, 140 and 143 now have short names, such as `138Q2.txt`, because the government's validator does not read the long names used before.
 
 These returns and statements follow the GST portal's own offline tools and published rules, but no chartered accountant has checked them yet. Compare the figures with your accountant before you file.
 

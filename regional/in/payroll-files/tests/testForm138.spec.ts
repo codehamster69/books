@@ -125,7 +125,7 @@ test('Form 138 records follow the official layout', (t) => {
       '',
     ]
   );
-  t.equal(getForm138FileName(statement), 'BLRS12345E_138_Q2_2026-27.txt');
+  t.equal(getForm138FileName(statement), '138Q2.txt');
   t.end();
 });
 

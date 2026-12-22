@@ -587,7 +587,7 @@ test('Form 140 file from the books', async (t) => {
   t.equal(noPan[7], 'PANNOTAVBL');
   t.equal(noPan[14], '1027', 'professional fees');
   t.equal(noPan[31], 'C', 'higher rate for no PAN is flagged');
-  t.equal(getForm140FileName(statement), 'BLRA12345E_140_Q1_2026-27.txt');
+  t.equal(getForm140FileName(statement), '140Q1.txt');
 
   const filed = getForm140Problems({ ...statement, previousToken: '123' });
   t.ok(

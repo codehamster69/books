@@ -32,7 +32,7 @@ After you pay, choose **Record payment** and enter the challan details.
 
 ## Salary TDS return (Form 138)
 
-Form 138 replaces the old **24Q** from tax year 2026-27. Open **Payroll > Salary TDS Return (Form 138)**, choose the quarter, fix anything listed, and save the file. Validate it with **Protean's File Validation Utility (FVU)** before you upload it.
+Form 138 replaces the old **24Q** from tax year 2026-27. Open **Payroll > Salary TDS Return (Form 138)**, choose the quarter, fix anything listed, and save the file. Validate it with **Protean's File Validation Utility (FVU)** before you upload it. Keep the short file name Ledra gives it, because the utility does not read long names.
 
 The government has not published the file layout for January to March yet, so Ledra cannot make that quarter's file.
 

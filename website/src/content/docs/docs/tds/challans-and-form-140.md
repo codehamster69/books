@@ -22,7 +22,7 @@ From the 2025 tax year, **Form 140** is the quarterly TDS statement that replace
 3. If you filed an earlier Form 140 for this tax year, enter its **token number**.
 4. Choose **Check**. Ledra lists anything to fix first, such as a missing PAN or an unpaid challan. If it says to open Accounting Settings, add your company's TDS details there.
 5. Choose **Save Form 140 file**.
-6. Validate the file with **Protean's File Validation Utility (FVU)**, then upload the result on the e-filing portal or at a TIN facilitation centre.
+6. Validate the file with **Protean's File Validation Utility (FVU)**, then upload the result on the e-filing portal or at a TIN facilitation centre. Keep the short file name Ledra gives it, because the utility does not read long names.
 
 :::note
 Ledra generates the file for validation and upload through the official utility. It is not a certified filing service, and does not upload for you.
