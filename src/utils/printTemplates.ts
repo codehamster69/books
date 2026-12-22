@@ -1,10 +1,12 @@
 import { Fyo, t } from 'fyo';
+import { DEFAULT_CURRENCY } from 'fyo/utils/consts';
 import { Doc } from 'fyo/model/doc';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
-import { FieldTypeEnum, Schema, TargetField } from 'schemas/types';
+import { Field, FieldTypeEnum, Schema, TargetField } from 'schemas/types';
 import { getValueMapFromList } from 'utils/index';
 import { TemplateFile } from 'utils/types';
+import { getAmountInWords } from './amountInWords';
 import { showToast } from './interactive';
 import { PrintValues } from './types';
 import {
@@ -126,8 +128,9 @@ export async function getPrintTemplatePropValues(
   }
 
   if (doc.schema.name == ModelNameEnum.Payment) {
-    (values.doc as PrintTemplateData).amountPaidInWords = getGrandTotalInWords(
-      (doc.amountPaid as Money)?.float
+    (values.doc as PrintTemplateData).amountPaidInWords = getAmountInWords(
+      (doc.amountPaid as Money)?.float,
+      getDocCurrency(doc)
     );
     (values.doc as PrintTemplateData).cheque = await getChequeValues(doc);
   }
@@ -189,8 +192,9 @@ export async function getPrintTemplatePropValues(
   }
   Object.assign(values.doc as PrintTemplateData, await getGstPrintValues(doc));
 
-  (values.doc as PrintTemplateData).grandTotalInWords = getGrandTotalInWords(
-    ((doc.grandTotal as Money) ?? (doc.amount as Money)).float
+  (values.doc as PrintTemplateData).grandTotalInWords = getAmountInWords(
+    ((doc.grandTotal as Money) ?? (doc.amount as Money)).float,
+    getDocCurrency(doc)
   );
 
   (values.doc as PrintTemplateData).date = getDate(doc.date as string);
@@ -224,7 +228,12 @@ async function setGstBillValues(
   const fyo = doc.fyo;
   const docValues = values.doc as PrintTemplateData;
   const printValues = values.print as PrintTemplateData;
-  const fmt = (n: number) => fyo.format(fyo.pesa(n), ModelNameEnum.Currency);
+  // Item figures are in the currency of the bill, like its grand total.
+  const currencyField = {
+    ...(doc.fieldMap?.grandTotal ?? {}),
+    fieldtype: 'Currency',
+  } as Field;
+  const fmt = (n: number) => fyo.format(fyo.pesa(n), currencyField, doc);
   const fmtLine = (line: GstLine) => ({
     hsnCode: line.hsnCode,
     gstRate: line.gstRate ? `${line.gstRate}%` : '',
@@ -247,7 +256,7 @@ async function setGstBillValues(
       const percent = (item.itemDiscountPercent as number | undefined) ?? 0;
       const amount = item.itemDiscountAmount as Money | undefined;
       if (item.setItemDiscountAmount && amount && !amount.isZero()) {
-        discounts.push(fyo.format(amount, ModelNameEnum.Currency));
+        discounts.push(fyo.format(amount, currencyField, doc));
       } else if (!item.setItemDiscountAmount && percent) {
         discounts.push(`${percent}%`);
       } else {
@@ -313,7 +322,8 @@ async function setGstBillValues(
 
   printValues.upiQr = '';
   const isSale = doc.schemaName === ModelNameEnum.SalesInvoice;
-  if (isSale && printSettings.showUpiQr && printSettings.upiId) {
+  const isInRupees = getDocCurrency(doc) === 'INR';
+  if (isSale && isInRupees && printSettings.showUpiQr && printSettings.upiId) {
     const outstanding = (doc.outstandingAmount as Money | undefined)?.float;
     const grandTotal = (doc.grandTotal as Money | undefined)?.float ?? 0;
     const amount =
@@ -482,110 +492,12 @@ async function getChequeValues(doc: Doc) {
   };
 }
 
-function getGrandTotalInWords(total: number) {
-  const formattedTotal = total.toFixed(2);
-
-  const [integerPart, decimalPart] = formattedTotal.split('.');
-
-  const ones = [
-    '',
-    t`One`,
-    t`Two`,
-    t`Three`,
-    t`Four`,
-    t`Five`,
-    t`Six`,
-    t`Seven`,
-    t`Eight`,
-    t`Nine`,
-  ];
-
-  const teens = [
-    t`Ten`,
-    t`Eleven`,
-    t`Twelve`,
-    t`Thirteen`,
-    t`Fourteen`,
-    t`Fifteen`,
-    t`Sixteen`,
-    t`Seventeen`,
-    t`Eighteen`,
-    t`Nineteen`,
-  ];
-
-  const tens = [
-    '',
-    '',
-    t`Twenty`,
-    t`Thirty`,
-    t`Forty`,
-    t`Fifty`,
-    t`Sixty`,
-    t`Seventy`,
-    t`Eighty`,
-    t`Ninety`,
-  ];
-
-  const scales = ['', t`Thousand`, t`Million`, t`Billion`];
-
-  function convertThreeDigitNumber(num: number) {
-    let result = '';
-
-    const hundredDigit = Math.floor(num / 100);
-    const remainder = num % 100;
-
-    if (hundredDigit > 0) {
-      result += ones[hundredDigit] + ` ${t`Hundred`}`;
-    }
-
-    if (remainder > 0) {
-      if (hundredDigit > 0) {
-        result += ` ${t`And`} `;
-      }
-
-      if (remainder < 10) {
-        result += ones[remainder];
-      } else if (remainder < 20) {
-        result += teens[remainder - 10];
-      } else {
-        const tensDigit = Math.floor(remainder / 10);
-        const onesDigit = remainder % 10;
-        result += tens[tensDigit];
-        if (onesDigit > 0) {
-          result += ' ' + ones[onesDigit];
-        }
-      }
-    }
-
-    return result;
-  }
-
-  let spelledOutInteger = '';
-  const integerGroups = integerPart.match(/(\d{1,3})(?=(\d{3})*$)/g) || [];
-  const groupCount = integerGroups.length;
-
-  integerGroups.forEach((group, index) => {
-    const groupValue = parseInt(group);
-
-    if (groupValue > 0) {
-      const groupText = convertThreeDigitNumber(groupValue);
-      const groupSuffix = scales[groupCount - index - 1];
-      spelledOutInteger +=
-        groupText + (groupSuffix ? ' ' + groupSuffix : '') + ' ';
-    }
-  });
-
-  spelledOutInteger = spelledOutInteger.trim() || t`Zero`;
-
-  let spelledOutDecimal = '';
-  const decimalCents = parseInt(decimalPart);
-
-  if (decimalCents !== 0) {
-    spelledOutDecimal =
-      ` ${t`and`} ` + convertThreeDigitNumber(decimalCents) + ` ${t`Paisa`}`;
-  }
-
-  return `${spelledOutInteger}${spelledOutDecimal} ${t`only`}`;
+function getDocCurrency(doc: Doc): string {
+  return (
+    (doc.currency as string | undefined) ||
+    doc.fyo.singles.SystemSettings?.currency ||
+    DEFAULT_CURRENCY
+  );
 }
 
 function showHSN(doc: Doc): boolean {

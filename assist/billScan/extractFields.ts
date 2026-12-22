@@ -65,6 +65,8 @@ export function findDates(text: string): string[] {
   const numeric = /\b(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\b/g;
   const named =
     /\b(\d{1,2})(?:st|nd|rd|th)?[\s./-]*([A-Za-z]{3,9})[\s.,/-]*(\d{4}|\d{2})\b/g;
+  const monthFirst =
+    /\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/g;
   const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
   const found: [number, string][] = [];
   for (const m of text.matchAll(numeric)) {
@@ -76,6 +78,13 @@ export function findDates(text: string): string[] {
   for (const m of text.matchAll(named)) {
     const month = MONTHS[m[2].slice(0, 3).toLowerCase()];
     const value = month ? validIso(m[3], month, m[1]) : '';
+    if (value) {
+      found.push([m.index ?? 0, value]);
+    }
+  }
+  for (const m of text.matchAll(monthFirst)) {
+    const month = MONTHS[m[1].slice(0, 3).toLowerCase()];
+    const value = month ? validIso(m[3], month, m[2]) : '';
     if (value) {
       found.push([m.index ?? 0, value]);
     }
@@ -97,6 +106,9 @@ export function findDates(text: string): string[] {
 
 const INVOICE_LABEL =
   /\b(?:tax\s+)?(?:invoice|inv|bill|voucher)\s*(?:no|number|num|#)\.?\s*[:.\-#]?\s*([A-Z0-9][A-Z0-9/\-_.]{0,24})/i;
+/** Ledra's own bills print a bare "Number" beside the invoice number. */
+const PLAIN_NUMBER_LABEL =
+  /^(?:bill\s+to\s+)?number\s*:?\s*([A-Z0-9][A-Z0-9/\-_.]{0,24})/i;
 const DATE_LABEL = /\b(?:invoice\s+|bill\s+|inv\.?\s+)?dated?\b/i;
 
 function lastAmount(line: string): number | null {
@@ -198,7 +210,7 @@ export function extractBillFields(text: string, ownGstin = ''): ExtractedBill {
 
   let invoiceNo = '';
   for (const line of lines) {
-    const match = INVOICE_LABEL.exec(line);
+    const match = INVOICE_LABEL.exec(line) ?? PLAIN_NUMBER_LABEL.exec(line);
     // Skip words that follow the label but are not numbers ("Invoice Date").
     if (match && /\d/.test(match[1])) {
       invoiceNo = match[1].replace(/[.\-]+$/, '');
