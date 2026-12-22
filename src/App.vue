@@ -134,6 +134,7 @@ import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
 import { makeRecurringVouchers } from './utils/recurring';
+import { remindAboutOffsite } from './utils/offsite';
 import { can, clearSession, setSession } from './utils/session';
 import { licence, licenceSummary, refreshLicence } from './utils/licence';
 import { showDialog, showToast } from './utils/interactive';
@@ -281,6 +282,9 @@ export default defineComponent({
       )) as string;
       await this.setSearcher();
       updateConfigFiles(fyo);
+      if (fyo.isElectron) {
+        await remindAboutOffsite(filePath).catch(() => undefined);
+      }
     },
     async checkAuditLog(
       filePath: string,

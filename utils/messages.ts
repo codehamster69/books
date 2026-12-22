@@ -45,6 +45,8 @@ export enum IPC_ACTIONS {
   BACK_UP_NOW = 'back-up-now',
   RESTORE_BACKUP = 'restore-backup',
   OPEN_BACKUP_FOLDER = 'open-backup-folder',
+  // Copies in Google Drive or a second folder
+  OFFSITE = 'offsite',
   DB_CALL = 'db-call',
   DB_BESPOKE = 'db-bespoke',
   DB_AUTH = 'db-auth',

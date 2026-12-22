@@ -43,6 +43,7 @@ import { initScheduler } from './initSheduler';
 import { LanManager } from './lan';
 import { isLanPath } from '../backend/lan/protocol';
 import { LicenceManager } from './licence';
+import { OffsiteBackups } from './offsite';
 import {
   EmailAttachment,
   EmailMessage,
@@ -266,47 +267,22 @@ export default function registerIpcMainActionListeners(main: Main) {
     return await (await getLicence()).remove();
   });
 
+  // Every company this computer can write to gets automatic copies, wherever
+  // the user keeps it (a data drive, a client's folder, a synced folder).
   databaseManager.canBackUpAutomatically = async (dbPath) => {
-    const folder = path.resolve(path.dirname(dbPath));
-    if (folder !== path.resolve(await getDefaultDatabaseFolder(main))) {
-      return false;
-    }
-
-    const realFolder = await fs.realpath(folder);
-    const realCompany = await fs.realpath(dbPath);
-    if (realFolder !== folder || path.dirname(realCompany) !== realFolder) {
-      return false;
-    }
-
-    const cloudRoots = [
-      process.env.OneDrive,
-      process.env.OneDriveConsumer,
-      process.env.OneDriveCommercial,
-      path.join(app.getPath('home'), 'Library', 'CloudStorage'),
-      path.join(app.getPath('home'), 'Library', 'Mobile Documents'),
-    ];
-    if (cloudRoots.some((root) => root && isInside(folder, root))) {
-      return false;
-    }
-
-    if (
-      process.platform === 'darwin' &&
-      isInside(folder, app.getPath('documents'))
-    ) {
-      const iCloudDocuments = path.join(
-        app.getPath('home'),
-        'Library',
-        'Mobile Documents',
-        'com~apple~CloudDocs',
-        'Documents'
-      );
-      if (await fs.pathExists(iCloudDocuments)) {
-        return false;
-      }
-    }
+    await fs.access(path.dirname(dbPath), constants.W_OK);
     return true;
   };
 
+  const offsite = new OffsiteBackups(main, () =>
+    getDefaultDatabaseFolder(main)
+  );
+  ipcMain.handle(
+    IPC_ACTIONS.OFFSITE,
+    async (_, method: string, ...args: unknown[]) =>
+      await getErrorHandledReponse(async () => await offsite.call(method, args))
+  );
+  main.offsite = offsite;
   ipcMain.handle(IPC_ACTIONS.LIST_BACKUPS, () => databaseManager.listBackups());
   ipcMain.handle(IPC_ACTIONS.BACK_UP_NOW, () => databaseManager.backUpNow());
   ipcMain.handle(
@@ -784,14 +760,4 @@ async function getDefaultDatabaseFolder(main: Main) {
 
   const legacy = path.join(root, LEGACY_PRODUCT_NAME);
   return (await fs.pathExists(legacy)) ? legacy : path.join(root, PRODUCT_NAME);
-}
-
-function isInside(folder: string, root: string) {
-  const relative = path.relative(root, folder);
-  return (
-    relative === '' ||
-    (relative !== '..' &&
-      !relative.startsWith('..' + path.sep) &&
-      !path.isAbsolute(relative))
-  );
 }

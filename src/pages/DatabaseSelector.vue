@@ -132,6 +132,40 @@
         </div>
       </div>
 
+      <!-- Restore from Backup -->
+      <div
+        data-testid="restore-company"
+        class="px-4 h-row-largest flex flex-row items-center gap-4 p-2"
+        :class="
+          creatingDemo
+            ? ''
+            : 'hover:bg-gray-50 dark:hover:bg-gray-890 cursor-pointer'
+        "
+        @click="openRestore = !creatingDemo"
+      >
+        <div
+          class="
+            w-8
+            h-8
+            rounded-full
+            bg-yellow-600
+            dark:bg-yellow-700
+            relative
+            flex-center
+          "
+        >
+          <feather-icon name="rotate-ccw" class="w-4 h-4 text-white" />
+        </div>
+        <div>
+          <p class="font-medium dark:text-gray-200">
+            {{ t`Restore from Backup` }}
+          </p>
+          <p class="text-sm text-gray-600 dark:text-gray-400">
+            {{ t`Bring back a company from Google Drive, a folder or a file` }}
+          </p>
+        </div>
+      </div>
+
       <!-- Create Demo (Pink Icon) -->
       <div
         v-if="!files?.length"
@@ -168,7 +202,7 @@
       <hr class="dark:border-gray-800" />
 
       <!-- File List -->
-      <div class="overflow-y-auto" style="max-height: 340px">
+      <div class="overflow-y-auto" style="max-height: 276px">
         <div
           v-for="(file, i) in files"
           :key="file.dbPath"
@@ -403,6 +437,9 @@
         </div>
       </form>
     </Modal>
+    <Modal :open-modal="openRestore" @closemodal="openRestore = false">
+      <RestoreBackup @close="openRestore = false" @restored="openRestored" />
+    </Modal>
     <Modal :open-modal="openLicence" @closemodal="openLicence = false">
       <div class="w-form">
         <h2 class="text-xl font-semibold px-4 pt-4 dark:text-gray-100">
@@ -468,6 +505,7 @@ import LanguageSelector from 'src/components/Controls/LanguageSelector.vue';
 import FeatherIcon from 'src/components/FeatherIcon.vue';
 import Loading from 'src/components/Loading.vue';
 import Modal from 'src/components/Modal.vue';
+import RestoreBackup from 'src/components/RestoreBackup.vue';
 import LicencePanel from 'src/components/LicencePanel.vue';
 import { licence, licenceSummary, refreshLicence } from 'src/utils/licence';
 import { fyo } from 'src/initFyo';
@@ -488,6 +526,7 @@ export default defineComponent({
     Modal,
     Button,
     LicencePanel,
+    RestoreBackup,
   },
   emits: ['file-selected', 'new-database'],
   data() {
@@ -496,6 +535,7 @@ export default defineComponent({
       openModal: false,
       openLicence: false,
       openShared: false,
+      openRestore: false,
       shared: { host: '', port: 47820, code: '', busy: false, error: '' },
       licence,
       baseCount: 100,
@@ -508,6 +548,7 @@ export default defineComponent({
       openModal: boolean;
       openLicence: boolean;
       openShared: boolean;
+      openRestore: boolean;
       shared: {
         host: string;
         port: number;
@@ -547,6 +588,10 @@ export default defineComponent({
   methods: {
     isShared(dbPath: string) {
       return isLanPath(dbPath);
+    },
+    openRestored(filePath: string) {
+      this.openRestore = false;
+      this.emitFileSelected(filePath);
     },
     async connectShared() {
       this.shared.busy = true;

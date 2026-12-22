@@ -22,11 +22,18 @@ export function getMainProcessCommonConfig(root) {
     external: ['knex', 'electron', 'better-sqlite3', 'electron-store'],
     plugins: [excludeRendererUI, excludeVendorFromSourceMap],
     write: true,
-    // Opt-in only: empty unless set when building, see main/contactMothership.ts
+    // Empty unless set when building: see main/contactMothership.ts and
+    // main/offsite.ts (Google Drive backup is hidden without the client secret).
     define: Object.fromEntries(
-      ['LEDRA_ERROR_LOG_URL', 'LEDRA_TELEMETRY_URL', 'LEDRA_LOG_TOKEN'].map(
-        (key) => [`process.env.${key}`, JSON.stringify(process.env[key] ?? '')]
-      )
+      [
+        'LEDRA_ERROR_LOG_URL',
+        'LEDRA_TELEMETRY_URL',
+        'LEDRA_LOG_TOKEN',
+        'LEDRA_GOOGLE_CLIENT_SECRET',
+      ].map((key) => [
+        `process.env.${key}`,
+        JSON.stringify(process.env[key] ?? ''),
+      ])
     ),
   };
 }

@@ -48,7 +48,10 @@ Print on plain paper first and compare. Printers differ; see [Cheques and PDCs](
 ## Other
 
 **Where is my data?**
-In a company file on your computer. See [Backups](/docs/security/backups/).
+In a company file on your computer. If you turn on backup, copies also go to the Google Drive or folder you choose. See [Backups](/docs/security/backups/).
+
+**What if my computer is lost or damaged?**
+If you had a backup outside that computer, install Ledra on another one and choose **Restore from Backup** on the start screen. Enter your licence key separately. See [Backups](/docs/security/backups/).
 
 **Are the Hindi, Gujarati, Marathi and Tamil translations perfect?**
 No. They are new and are being reviewed by native speakers. Please report wording that sounds wrong.
