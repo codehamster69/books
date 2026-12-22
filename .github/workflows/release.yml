@@ -34,7 +34,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A mistyped secret would ship a Google Drive button that never works.
+  google-secret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Google Drive secret
+        env:
+          SECRET: ${{ secrets.LEDRA_GOOGLE_CLIENT_SECRET }}
+        run: bash build/scripts/check-google-secret.sh
+
   build:
+    needs: google-secret
     strategy:
       fail-fast: false
       matrix:
@@ -93,11 +104,11 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: build
+    needs: [google-secret, build]
     # Runs even if one build was cancelled (GitHub's Apple-silicon runners are
     # sometimes out of capacity); whatever built gets published, and the
     # missing files can be added later with replace_files.
-    if: ${{ !cancelled() && inputs.publish }}
+    if: ${{ !cancelled() && inputs.publish && needs.google-secret.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
