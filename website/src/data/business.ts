@@ -24,7 +24,7 @@ export const BUSINESS = {
   gstRegistered: gstin !== '',
   hours: 'Monday to Saturday, 10 am to 6 pm IST, except public holidays',
   /** Policy pages: date of the last change. */
-  policyDate: '4 December 2026',
+  policyDate: '22 December 2026',
 };
 
 /** Price shown on the site; the server's PLANS must match (in paise). */

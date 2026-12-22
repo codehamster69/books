@@ -1,10 +1,10 @@
 # Ledra
 
-Free-forever, offline, private-by-default accounting software for Indian
+Offline, private-by-default accounting software for Indian
 businesses. It is a fork of [Frappe Books](https://github.com/frappe/books)
 (AGPL-3.0). See [NOTICE](./NOTICE) for attribution.
 
-- No accounts, no subscriptions, no paywalled features.
+- Official builds have a 30-day free trial, then need a licence key.
 - Works fully offline. Your data stays in a local SQLite file (`.books.db`).
 - No telemetry and no error reporting unless a build is explicitly configured
   with opt-in URLs (see `main/contactMothership.ts`). Official builds have none.
@@ -13,10 +13,10 @@ Docs and wiki: https://github.com/codehamster69/books/wiki
 
 ## Building from source
 
-Requires **Node.js 20.18.1** and Yarn 1.x.
+Requires **Node.js 24.23.0** and Yarn 1.x.
 
 ```bash
-nvm use 20.18.1      # or install Node 20.18.1 any other way
+nvm use 24.23.0      # or install Node 24.23.0 any other way
 yarn                 # install dependencies
 yarn dev             # run in development mode
 yarn build --nosign  # build and package for your platform without code signing

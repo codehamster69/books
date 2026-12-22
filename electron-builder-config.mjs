@@ -24,6 +24,8 @@ const appBuilderConfig = {
   extraResources: [
     { from: 'translations', to: '../translations' },
     { from: 'templates', to: '../templates' },
+    // LICENSE, NOTICE and third-party notices as plain files beside the app.
+    { from: 'dist_electron/build/src/legal', to: '../legal' },
   ],
   files: '**',
   extends: null,
