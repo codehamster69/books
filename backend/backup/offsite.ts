@@ -4,6 +4,7 @@
  * many are kept, and how a company is brought back from one.
  */
 import BetterSQLite3 from 'better-sqlite3';
+import { createHash } from 'crypto';
 import fs from 'fs-extra';
 import path from 'path';
 import { checkDatabaseFile } from '../database/backups';
@@ -13,7 +14,7 @@ export const ROOT_FOLDER = 'Ledra Backups';
 const DAYS_KEPT = 14;
 const MONTHS_KEPT = 12;
 
-// <company>_<UTC time>_<computer>.books.db.gz, or .enc with a password
+// <company>_<UTC time>_<origin>.books.db.gz, or .enc with a password
 const COPY_NAME =
   /_(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z_([\da-f]{6})\.books\.db\.(gz|enc)$/;
 
@@ -36,7 +37,8 @@ export interface BackupTarget {
 export interface OffsiteCopy extends StoredFile {
   company: string;
   date: string;
-  computer: string;
+  /** The company file it was made from; see copyOrigin */
+  origin: string;
   encrypted: boolean;
 }
 
@@ -78,6 +80,18 @@ export function readCompany(dbPath: string): Company | null {
   }
 }
 
+/**
+ * Marks copies by the company file they came from. A backup restored next to
+ * the original is the same company with other books, so each file keeps its
+ * own set of copies and neither can push out the other's.
+ */
+export function copyOrigin(computer: string, dbPath: string) {
+  return createHash('sha256')
+    .update(`${computer}\n${dbPath}`)
+    .digest('hex')
+    .slice(0, 6);
+}
+
 const folderSuffix = ({ id }: Company) => ` (${safeFileName(id)})`;
 
 export function parseCopy(file: StoredFile): OffsiteCopy | null {
@@ -85,12 +99,12 @@ export function parseCopy(file: StoredFile): OffsiteCopy | null {
   if (!match) {
     return null;
   }
-  const [, day, hour, minute, second, computer, kind] = match;
+  const [, day, hour, minute, second, origin, kind] = match;
   return {
     ...file,
     company: file.name.slice(0, match.index),
     date: `${day}T${hour}:${minute}:${second}Z`,
-    computer,
+    origin,
     encrypted: kind === 'enc',
   };
 }
@@ -133,20 +147,20 @@ export interface StoreOptions {
   /** Checked copy of the company file */
   snapshot: string;
   company: Company;
-  computer: string;
+  origin: string;
   password?: string;
   now?: Date;
 }
 
 /** Returns the name the copy is stored under. */
 export async function storeCopy(options: StoreOptions): Promise<string> {
-  const { target, snapshot, company, computer, password } = options;
+  const { target, snapshot, company, origin, password } = options;
   const stamp = (options.now ?? new Date())
     .toISOString()
     .replace(/\.\d+Z$/, 'Z')
     .replace(/:/g, '-');
   const title = safeFileName(company.name);
-  const name = `${title}_${stamp}_${computer}.books.db.${
+  const name = `${title}_${stamp}_${origin}.books.db.${
     password ? 'enc' : 'gz'
   }`;
 
@@ -163,9 +177,9 @@ export async function storeCopy(options: StoreOptions): Promise<string> {
     await fs.remove(archive);
   }
 
-  // Only after the new copy is safe, and never another computer's copies.
+  // Only after the new copy is safe, and only copies of the same file.
   const own = (await listCopies(target)).filter(
-    (copy) => inFolder(copy) && copy.computer === computer
+    (copy) => inFolder(copy) && copy.origin === origin
   );
   if (!own.some((copy) => copy.name === name)) {
     throw new Error('The backup was stored but cannot be found again.');
@@ -254,6 +268,7 @@ export async function runOffsite(
     }
 
     const hash = await hashFile(snapshot);
+    const origin = copyOrigin(options.computer, options.dbPath);
     const results: Record<string, RunResult> = {};
     for (const [key, target] of Object.entries(options.targets)) {
       try {
@@ -266,7 +281,13 @@ export async function runOffsite(
           hash,
           name: upToDate
             ? last.name
-            : await storeCopy({ ...options, target, snapshot, company }),
+            : await storeCopy({
+                ...options,
+                origin,
+                target,
+                snapshot,
+                company,
+              }),
         };
       } catch (error) {
         results[key] = { error: error as Error };

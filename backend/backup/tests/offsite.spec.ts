@@ -225,17 +225,17 @@ test('folder: store, skip unchanged, repair, restore', async (t) => {
   });
 });
 
-test('old copies go only after the new one, never another computer’s', async (t) => {
+test('old copies go only after the new one, never another file’s', async (t) => {
   await withFolder(async (root) => {
     const snapshot = path.join(root, 'snapshot.db');
     makeCompany(snapshot);
     const target = new FolderTarget(root);
-    const store = (computer: string, day: number, name = 'Asha Traders') =>
+    const store = (origin: string, day: number, name = 'Asha Traders') =>
       storeCopy({
         target,
         snapshot,
         company: { id: 'abc123', name },
-        computer,
+        origin,
         now: new Date(Date.UTC(2026, 10, day, 12)),
       });
 
@@ -244,8 +244,8 @@ test('old copies go only after the new one, never another computer’s', async (
       await store('aaaaaa', day, day > 9 ? 'Asha & Sons' : undefined);
     }
     const copies = await listCopies(target);
-    t.equal(copies.filter((c) => c.computer === 'aaaaaa').length, 14);
-    t.equal(copies.filter((c) => c.computer === 'bbbbbb').length, 1);
+    t.equal(copies.filter((c) => c.origin === 'aaaaaa').length, 14);
+    t.equal(copies.filter((c) => c.origin === 'bbbbbb').length, 1);
     t.equal(
       new Set(copies.map(({ folder }) => folder)).size,
       1,
@@ -265,9 +265,37 @@ test('old copies go only after the new one, never another computer’s', async (
       target: broken,
       snapshot,
       company: { id: 'abc123', name: 'Asha Traders' },
-      computer: 'aaaaaa',
+      origin: 'aaaaaa',
     }).catch((e: Error) => e.message);
     t.equal(error, 'disk full');
+  });
+});
+
+test('a copy restored next to the original never pushes out its backups', async (t) => {
+  await withFolder(async (root) => {
+    const target = new FolderTarget(path.join(root, 'place'));
+    await fs.ensureDir(path.join(root, 'place'));
+    const run = (dbPath: string) =>
+      runOffsite({
+        dbPath,
+        computer: '0a1b2c',
+        lastCopy: () => undefined,
+        targets: { place: target },
+        snapshot: snapshotDatabase,
+        workFolder: path.join(root, 'work'),
+      });
+
+    const original = path.join(root, 'Asha Traders.books.db');
+    const restored = path.join(root, 'Asha Traders (2).books.db');
+    makeCompany(original);
+    await fs.copy(original, restored);
+    addEntry(original);
+    const { place } = await run(original);
+    await run(restored);
+
+    const names = (await listCopies(target)).map(({ name }) => name);
+    t.equal(names.length, 2, 'both files have a copy from today');
+    t.ok('name' in place && names.includes(place.name));
   });
 });
 

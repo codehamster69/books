@@ -10,6 +10,7 @@ import SetupWizardSchema from 'schemas/app/SetupWizard.json';
 import { Schema } from 'schemas/types';
 import { fyo } from 'src/initFyo';
 import { QueryFilter } from 'utils/db/types';
+import { withConfigFile } from 'utils/configFiles';
 import { schemaTranslateables } from 'utils/translationHelpers';
 import type { LanguageMap } from 'utils/types';
 import { PeriodKey } from './types';
@@ -85,20 +86,9 @@ export function updateConfigFiles(fyo: Fyo): ConfigFile {
   const dbPath = fyo.db.dbPath!;
   const openCount = fyo.singles.Misc!.openCount as number;
 
-  const fileIndex = configFiles.findIndex((f) => f.id === id);
-  let newFile: ConfigFile = { id, companyName, dbPath, openCount };
-
-  if (fileIndex === -1) {
-    configFiles.push(newFile);
-  } else {
-    configFiles[fileIndex].companyName = companyName;
-    configFiles[fileIndex].dbPath = dbPath;
-    configFiles[fileIndex].openCount = openCount;
-    newFile = configFiles[fileIndex];
-  }
-
-  fyo.config.set('files', configFiles);
-  return newFile;
+  const file: ConfigFile = { id, companyName, dbPath, openCount };
+  fyo.config.set('files', withConfigFile(configFiles, file));
+  return file;
 }
 
 export const docsPathMap: Record<string, string | undefined> = {
