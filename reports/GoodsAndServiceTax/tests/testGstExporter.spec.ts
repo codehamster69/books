@@ -469,7 +469,7 @@ test('GSTR-1 and GSTR-2 match document calculations for 50 varied invoices witho
         supplyType: 'Regular',
         reverseCharge: 'N',
         invAmt: invoice.grandTotal!.float,
-        taxVal: invoice.netTotal!.float,
+        taxVal: taxable.float,
         rate: cgst.rate! + sgst.rate!,
         cgstAmt: cgst.amount!.float,
         sgstAmt: sgst.amount!.float,

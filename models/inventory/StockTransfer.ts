@@ -28,7 +28,12 @@ import {
   generateSerialNumbersForItem,
 } from './helpers';
 import { ReturnDocItem } from './types';
-import { getShipmentCOGSAmountFromSLEs } from 'reports/inventory/helpers';
+import {
+  getReturnCostKey,
+  getShipmentCOGSAmountFromSLEs,
+  getShippedCosts,
+  getStockRows,
+} from 'reports/inventory/helpers';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
 import { validateAgainstOrder } from 'models/baseModels/Order/fulfilment';
 import type { VoucherItemState } from 'utils/db/types';
@@ -187,6 +192,22 @@ export abstract class StockTransfer extends Transfer {
     }),
   };
 
+  /** Unit cost of returned goods when they were shipped */
+  _shippedCosts = new Map<string, number>();
+
+  async beforeSubmit(): Promise<void> {
+    if (this.isSales && this.returnAgainst) {
+      this._shippedCosts = await getShippedCosts(this.fyo, this.returnAgainst);
+    }
+    await super.beforeSubmit();
+  }
+
+  /** The rate a row's goods are valued at when they come in. */
+  _getStockRate(row: StockTransferItem): Money {
+    const cost = this._shippedCosts.get(getReturnCostKey(row.item, row.batch));
+    return cost === undefined ? row.rate! : this.fyo.pesa(cost);
+  }
+
   override _getTransferDetails() {
     return (this.items ?? []).map((row) => {
       let fromLocation = undefined;
@@ -200,7 +221,7 @@ export abstract class StockTransfer extends Transfer {
 
       return {
         item: row.item!,
-        rate: row.rate!,
+        rate: this._getStockRate(row),
         quantity: row.quantity!,
         batch: row.batch!,
         serialNumber: row.serialNumber!,
@@ -219,6 +240,9 @@ export abstract class StockTransfer extends Transfer {
     )) as string;
 
     const amount = await this.getPostingAmount();
+    if (amount.isZero()) {
+      return null;
+    }
     const posting = new LedgerPosting(this, this.fyo);
 
     if (this.isSales) {
@@ -253,12 +277,20 @@ export abstract class StockTransfer extends Transfer {
     return posting;
   }
 
+  /**
+   * Value of the goods moved, always positive: getPosting picks the sides.
+   * Tax is not part of it, since the invoice posts tax on its own.
+   */
   async getPostingAmount(): Promise<Money> {
-    if (!this.isSales) {
-      return this.grandTotal ?? this.fyo.pesa(0);
+    if (this.isSales && !this.isReturn) {
+      return await getShipmentCOGSAmountFromSLEs(this);
     }
 
-    return await getShipmentCOGSAmountFromSLEs(this);
+    return (await getStockRows(this)).reduce(
+      (sum, row) =>
+        sum.add(this._getStockRate(row).mul(Math.abs(row.quantity ?? 0))),
+      this.fyo.pesa(0)
+    );
   }
 
   async validateAccounts() {

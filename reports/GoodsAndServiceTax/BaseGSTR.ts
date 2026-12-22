@@ -35,8 +35,15 @@ import { GSTRRow, GSTRType, TransferType, TransferTypeEnum } from './types';
 
 /** Invoice value before GST, after discounts given before tax. */
 function getTaxableValue(entry: Invoice) {
-  const net = entry.netTotal ?? entry.fyo.pesa(0);
-  return entry.discountAfterTax ? net : net.sub(entry.getTotalDiscount());
+  const net = (entry.items ?? []).reduce(
+    (sum, item) => sum.add(entry.getItemTaxableAmount(item)),
+    entry.fyo.pesa(0)
+  );
+  if (entry.discountAfterTax) {
+    return net;
+  }
+  const discount = entry.getInvoiceDiscountAmount();
+  return net.sub(entry.isReturn ? discount.abs().neg() : discount);
 }
 
 export abstract class BaseGSTR extends Report {

@@ -619,7 +619,7 @@ test('Create Shipment then create return against it', async (t) => {
     if (ale.account === 'Stock In Hand') {
       t.equal(
         fyo.pesa(ale.debit as string).float,
-        shpmReturn.grandTotal?.float,
+        shpmReturn.grandTotal?.abs().float,
         `Shipment return amount debited from ${ale.account}`
       );
     }
@@ -627,7 +627,7 @@ test('Create Shipment then create return against it', async (t) => {
     if (ale.account === 'Cost of Goods Sold') {
       t.equal(
         fyo.pesa(ale.credit as string).float,
-        shpmReturn.grandTotal?.float,
+        shpmReturn.grandTotal?.abs().float,
         `Shipment return amount credited to ${ale.account}`
       );
     }
@@ -799,7 +799,7 @@ test('Create Purchase Reciept then create return against it', async (t) => {
     if (ale.account === 'Stock In Hand') {
       t.equal(
         fyo.pesa(ale.credit as string).float,
-        precReturn.grandTotal?.float,
+        precReturn.grandTotal?.abs().float,
         `Purchase Receipt return amount credited to ${ale.account}`
       );
     }
@@ -807,7 +807,7 @@ test('Create Purchase Reciept then create return against it', async (t) => {
     if (ale.account === 'Stock Received But Not Billed') {
       t.equal(
         fyo.pesa(ale.debit as string).float,
-        precReturn.grandTotal?.float,
+        precReturn.grandTotal?.abs().float,
         `Purchase Receipt return amount debited from ${ale.account}`
       );
     }

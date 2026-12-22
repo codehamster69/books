@@ -42,71 +42,125 @@ export async function getRawStockLedgerEntries(
   })) as RawStockLedgerEntry[];
 }
 
+type Queues = Record<Item, Record<Location, Record<Batch, StockQueue>>>;
+
+function getQueue(
+  queues: Queues,
+  item: Item,
+  location: Location,
+  batch: Batch
+) {
+  queues[item] ??= {};
+  queues[item][location] ??= {};
+  queues[item][location][batch] ??= new StockQueue();
+  return queues[item][location][batch];
+}
+
+async function getTrackedItems(fyo: Fyo, items: string[]) {
+  const rows = await fyo.db.getAllRaw(ModelNameEnum.Item, {
+    fields: ['name'],
+    filters: { name: ['in', items], trackItem: true },
+  });
+  return new Set(rows.map(({ name }) => String(name)));
+}
+
+/** Rows that move stock. Services and the like carry no stock value. */
+export async function getStockRows(stockTransfer: StockTransfer) {
+  const rows = (stockTransfer.items ?? []).filter(({ item }) => item);
+  const tracked = await getTrackedItems(
+    stockTransfer.fyo,
+    rows.map(({ item }) => item!)
+  );
+  return rows.filter(({ item }) => tracked.has(item!));
+}
+
+/** FIFO cost of the goods in a shipment that is about to be posted. */
 export async function getShipmentCOGSAmountFromSLEs(
   stockTransfer: StockTransfer
 ) {
   const fyo = stockTransfer.fyo;
   const date = stockTransfer.date ?? new Date();
-  const items = (stockTransfer.items ?? []).filter((i) => i.item);
+  const items = await getStockRows(stockTransfer);
   const itemNames = Array.from(new Set(items.map((i) => i.item))) as string[];
-
-  type Item = string;
-  type Batch = string;
-  type Location = string;
-  type Queues = Record<Item, Record<Location, Record<Batch, StockQueue>>>;
 
   const rawSles = await getRawStockLedgerEntries(fyo, {
     item: ['in', itemNames],
     date: ['<=', date.toISOString()],
   });
 
-  const q: Queues = {};
+  const queues: Queues = {};
   for (const sle of rawSles) {
-    const i = sle.item;
-    const l = sle.location;
-    const b = sle.batch ?? '-';
-
-    q[i] ??= {};
-    q[i][l] ??= {};
-    q[i][l][b] ??= new StockQueue();
-
-    const sq = q[i][l][b];
+    const queue = getQueue(queues, sle.item, sle.location, sle.batch ?? '-');
     if (sle.quantity > 0) {
-      const rate = fyo.pesa(sle.rate);
-      sq.inward(rate.float, sle.quantity);
+      queue.inward(fyo.pesa(sle.rate).float, sle.quantity);
     } else {
-      sq.outward(-sle.quantity);
+      queue.outward(-sle.quantity);
     }
   }
 
   let total = fyo.pesa(0);
   for (const item of items) {
-    const i = item.item ?? '-';
-    const l = item.location ?? '-';
-    const b = item.batch ?? '-';
-    const stAmount = item.amount ?? 0;
-
-    if (Object.keys(q).length === 0) {
-      total = total.add(stAmount);
-      continue;
-    }
-
-    const sq = q[i][l][b];
-
-    if (!sq) {
-      total = total.add(stAmount);
-    }
-
-    const stRate = item.rate?.float ?? 0;
-    const stQuantity = item.quantity ?? 0;
-
-    const rate = sq.outward(stQuantity) ?? stRate;
-    const amount = rate * stQuantity;
-
-    total = total.add(amount);
+    const quantity = item.quantity ?? 0;
+    const queue = getQueue(
+      queues,
+      item.item!,
+      item.location ?? '-',
+      item.batch ?? '-'
+    );
+    const rate = queue.outward(quantity) ?? item.rate?.float ?? 0;
+    total = total.add(rate * quantity);
   }
 
   return total;
+}
+
+export const getReturnCostKey = (item?: string, batch?: string | null) =>
+  `${item ?? ''}\u0000${batch ?? ''}`;
+
+/**
+ * What the goods in a shipment had cost, per unit, by item and batch. Goods
+ * a customer sends back come in at that cost, not at the selling price.
+ */
+export async function getShippedCosts(fyo: Fyo, shipment: string) {
+  const own = await getRawStockLedgerEntries(fyo, {
+    referenceType: ModelNameEnum.Shipment,
+    referenceName: shipment,
+  });
+  const costs = new Map<string, number>();
+  if (!own.length) {
+    return costs;
+  }
+
+  const rawSles = await getRawStockLedgerEntries(fyo, {
+    item: ['in', [...new Set(own.map(({ item }) => item))]],
+    date: ['<=', own[0].date],
+  });
+  const queues: Queues = {};
+  const totals = new Map<string, { quantity: number; value: number }>();
+  for (const sle of rawSles) {
+    const queue = getQueue(queues, sle.item, sle.location, sle.batch ?? '-');
+    const rate = fyo.pesa(sle.rate).float;
+    if (sle.quantity > 0) {
+      queue.inward(rate, sle.quantity);
+      continue;
+    }
+    const quantity = -sle.quantity;
+    const cost = queue.outward(quantity) ?? rate;
+    if (
+      sle.referenceName === shipment &&
+      sle.referenceType === ModelNameEnum.Shipment
+    ) {
+      const key = getReturnCostKey(sle.item, sle.batch);
+      const total = totals.get(key) ?? { quantity: 0, value: 0 };
+      total.quantity += quantity;
+      total.value += cost * quantity;
+      totals.set(key, total);
+    }
+  }
+  for (const [key, { quantity, value }] of totals) {
+    costs.set(key, value / quantity);
+  }
+  return costs;
 }
 
 export function getStockLedgerEntries(
