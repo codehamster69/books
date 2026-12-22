@@ -161,7 +161,9 @@ export async function getRegionalModels(
     './regionalModels/in/TaxBlockOpening'
   );
   const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
+  const { payrollModels } = await import('./regionalModels/in/payroll');
   return {
+    ...payrollModels,
     Address,
     Party,
     PurchaseInvoice,

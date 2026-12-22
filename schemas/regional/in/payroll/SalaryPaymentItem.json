@@ -1,0 +1,21 @@
+{
+  "name": "SalaryPaymentItem",
+  "label": "Salary Paid",
+  "isChild": true,
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "target": "Employee",
+      "required": true
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true
+    }
+  ],
+  "tableFields": ["employee", "amount"]
+}

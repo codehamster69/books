@@ -1,0 +1,35 @@
+export type SlabRow = {
+  /** Inclusive upper limit; null for the last slab */
+  upTo: number | null;
+  amount: number;
+  /** One month that differs so that the year adds up to the legal cap */
+  specialMonth?: { month: number; amount: number };
+};
+
+export type ProfessionalTaxRule = {
+  from: string | null;
+  to: string | null;
+  appliesTo: 'all' | 'men' | 'women';
+  salaryBasis: 'month' | 'halfYear' | 'year';
+  deduct: 'monthly' | 'halfYearly' | 'yearly';
+  deductMonths?: number[];
+  slabs: SlabRow[];
+};
+
+export type LwfRule = {
+  state: string;
+  from: string | null;
+  months: number[];
+  employee?: number;
+  employer?: number;
+  percent?: {
+    employee: number;
+    employer: number;
+    employeeMax?: number | null;
+    employerMax?: number | null;
+  } | null;
+  slabs?: { upTo: number | null; employee: number; employer: number }[];
+  maxWage?: number | null;
+};
+
+export type TaxRegime = 'New' | 'Old';

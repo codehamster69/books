@@ -1,0 +1,103 @@
+{
+  "name": "PayrollDues",
+  "label": "PF, ESI and Tax Payment",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "kind",
+      "label": "Payment Of",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "PF",
+          "label": "Provident Fund"
+        },
+        {
+          "value": "ESI",
+          "label": "ESI"
+        },
+        {
+          "value": "PT",
+          "label": "Professional Tax"
+        },
+        {
+          "value": "LWF",
+          "label": "Labour Welfare Fund"
+        },
+        {
+          "value": "TDS",
+          "label": "TDS on Salary"
+        }
+      ],
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "month",
+      "label": "For Month",
+      "fieldtype": "AutoComplete",
+      "required": true,
+      "placeholder": "Choose the month",
+      "section": "Default"
+    },
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "account",
+      "label": "Paid From",
+      "fieldtype": "Link",
+      "target": "Account",
+      "required": true,
+      "placeholder": "Bank or cash account",
+      "section": "Default"
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "required": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "interest",
+      "label": "Interest and Late Fee",
+      "fieldtype": "Currency",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "interestAccount",
+      "label": "Interest and Fee Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Paid",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "challanNumber",
+      "label": "Challan Number",
+      "fieldtype": "Data",
+      "section": "Challan"
+    },
+    {
+      "fieldname": "bsrCode",
+      "label": "BSR Code",
+      "fieldtype": "Data",
+      "placeholder": "7 digits",
+      "section": "Challan"
+    }
+  ],
+  "quickEditFields": ["kind", "month", "date", "total"],
+  "keywordFields": ["kind", "month", "challanNumber"]
+}

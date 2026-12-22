@@ -98,6 +98,19 @@ export enum ModelNameEnum {
   POSProfile = 'POSProfile',
   POSOpeningShift = 'POSOpeningShift',
   POSClosingShift = 'POSClosingShift',
+  Employee = 'Employee',
+  EmployeeAdvance = 'EmployeeAdvance',
+  EmployeeSalaryItem = 'EmployeeSalaryItem',
+  PayRun = 'PayRun',
+  PayRunAdjustment = 'PayRunAdjustment',
+  PayRunEmployee = 'PayRunEmployee',
+  PayRunLine = 'PayRunLine',
+  PayrollDues = 'PayrollDues',
+  PayrollSettings = 'PayrollSettings',
+  SalaryComponent = 'SalaryComponent',
+  SalaryPayment = 'SalaryPayment',
+  SalaryPaymentItem = 'SalaryPaymentItem',
+  TaxDeclaration = 'TaxDeclaration',
 }
 
 export type ModelName = keyof typeof ModelNameEnum;

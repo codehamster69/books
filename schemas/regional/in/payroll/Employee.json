@@ -1,0 +1,348 @@
+{
+  "name": "Employee",
+  "label": "Employee",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Name",
+      "fieldtype": "Data",
+      "required": true,
+      "placeholder": "Full Name",
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "employeeCode",
+      "label": "Employee Code",
+      "fieldtype": "Data",
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "designation",
+      "label": "Designation",
+      "fieldtype": "Data",
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Data",
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "dateOfJoining",
+      "label": "Joining Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "dateOfLeaving",
+      "label": "Leaving Date",
+      "fieldtype": "Date",
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "leavingReason",
+      "label": "Reason for Leaving",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Resigned",
+          "label": "Resigned"
+        },
+        {
+          "value": "Terminated",
+          "label": "Terminated"
+        },
+        {
+          "value": "Retired",
+          "label": "Retired"
+        },
+        {
+          "value": "Retrenched",
+          "label": "Retrenched"
+        },
+        {
+          "value": "End of Fixed Term",
+          "label": "End of Fixed Term"
+        },
+        {
+          "value": "Disabled",
+          "label": "Disabled"
+        },
+        {
+          "value": "Died",
+          "label": "Died"
+        }
+      ],
+      "section": "Default",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "gender",
+      "label": "Gender",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Female",
+          "label": "Female"
+        },
+        {
+          "value": "Male",
+          "label": "Male"
+        },
+        {
+          "value": "Other",
+          "label": "Other"
+        }
+      ],
+      "section": "Person",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "dateOfBirth",
+      "label": "Date of Birth",
+      "fieldtype": "Date",
+      "section": "Person",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data",
+      "section": "Person",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data",
+      "section": "Person",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "pan",
+      "label": "PAN",
+      "fieldtype": "Data",
+      "placeholder": "ABCPK1234F",
+      "section": "Person",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "bankAccountNumber",
+      "label": "Bank Account Number",
+      "fieldtype": "Data",
+      "section": "Bank",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "ifsc",
+      "label": "IFSC",
+      "fieldtype": "Data",
+      "placeholder": "SBIN0001234",
+      "section": "Bank",
+      "tab": "Details"
+    },
+    {
+      "fieldname": "salaryType",
+      "label": "Salary Is",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Monthly",
+          "label": "For a month"
+        },
+        {
+          "value": "Daily",
+          "label": "For a day worked"
+        }
+      ],
+      "default": "Monthly",
+      "required": true,
+      "section": "Salary",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "salary",
+      "label": "Salary",
+      "fieldtype": "Table",
+      "target": "EmployeeSalaryItem",
+      "edit": true,
+      "section": "Salary",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "totalSalary",
+      "label": "Total",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Salary",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "leavePerYear",
+      "label": "Paid Leave a Year",
+      "fieldtype": "Float",
+      "section": "Leave",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "leaveOpening",
+      "label": "Leave Balance at Start",
+      "fieldtype": "Float",
+      "section": "Leave",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "costCenter",
+      "label": "Cost Centre",
+      "fieldtype": "Link",
+      "target": "CostCenter",
+      "create": true,
+      "section": "Leave",
+      "tab": "Salary"
+    },
+    {
+      "fieldname": "uan",
+      "label": "UAN",
+      "fieldtype": "Data",
+      "placeholder": "12 digits",
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "officialName",
+      "label": "Name on UAN",
+      "fieldtype": "Data",
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "pfMember",
+      "label": "PF Member",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Automatic",
+          "label": "Decide from wages"
+        },
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ],
+      "default": "Automatic",
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "pensionMember",
+      "label": "Pension (EPS) Member",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Automatic",
+          "label": "Decide from wages"
+        },
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ],
+      "default": "Automatic",
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "pfOnFullWages",
+      "label": "PF on Wages Above the Limit",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "voluntaryPf",
+      "label": "Extra PF Each Month",
+      "fieldtype": "Currency",
+      "section": "Provident Fund",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "esiNumber",
+      "label": "ESI Number",
+      "fieldtype": "Data",
+      "placeholder": "10 digits",
+      "section": "ESI",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "esiMember",
+      "label": "ESI Member",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Automatic",
+          "label": "Decide from wages"
+        },
+        {
+          "value": "Yes",
+          "label": "Yes"
+        },
+        {
+          "value": "No",
+          "label": "No"
+        }
+      ],
+      "default": "Automatic",
+      "section": "ESI",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "hasDisability",
+      "label": "Has a Disability",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "ESI",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "workState",
+      "label": "State of Work",
+      "fieldtype": "AutoComplete",
+      "section": "State Taxes",
+      "tab": "PF, ESI and Tax"
+    },
+    {
+      "fieldname": "noProfessionalTax",
+      "label": "No Professional Tax",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "State Taxes",
+      "tab": "PF, ESI and Tax"
+    }
+  ],
+  "quickEditFields": [
+    "employeeCode",
+    "designation",
+    "dateOfJoining",
+    "phone",
+    "totalSalary"
+  ],
+  "keywordFields": ["name", "employeeCode", "phone", "uan"]
+}
