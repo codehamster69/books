@@ -6,7 +6,8 @@
  *
  * Codes used, as defined by the portal: supplyType "O" outward,
  * subSupplyType "1" supply, docType "INV", transactionType 1 regular,
- * transMode 1 road / 2 rail / 3 air / 4 ship, vehicleType "R" regular.
+ * transMode 1 road / 2 rail / 3 air / 4 ship / 6 metro rail (5 is the portal's
+ * own "in transit"), vehicleType "R" regular.
  *
  * Key names follow the portal's bulk JSON format (the layout its Excel
  * template and converter produce), not the e-way bill API, whose names
@@ -14,13 +15,14 @@
  * the bulk file calls transType, OthValue, actualFromStateCode).
  */
 import { DateTime } from 'luxon';
+import { ModelNameEnum } from 'models/types';
 import type { Money } from 'pesa';
 import type { EDocument } from './eDocuments';
 
 export const EWAYBILL_JSON_VERSION = '1.0.0621';
 
 export interface Transport {
-  mode: 1 | 2 | 3 | 4;
+  mode: 1 | 2 | 3 | 4 | 6;
   /** Approximate distance in km; 0 lets the portal work it out from PINs */
   distanceKm: number;
   vehicleNo?: string;
@@ -58,6 +60,19 @@ export function transportProblems(transport: Transport) {
     problems.push('Give a vehicle number or a transporter ID');
   }
   return problems;
+}
+
+/**
+ * Bills this file can hold. Exports need a different bill (to the port, with
+ * the buyer abroad), which is left to the portal; our own reverse charge
+ * invoices move nothing.
+ */
+export function canMakeEwayBill(doc: EDocument) {
+  return (
+    doc.docType === 'INV' &&
+    doc.schemaName === ModelNameEnum.SalesInvoice &&
+    !doc.export
+  );
 }
 
 export function buildEwayBill(doc: EDocument, transport: Transport) {
@@ -143,7 +158,7 @@ export function buildEwayBillFile(docs: EDocument[], transport: Transport) {
     {
       version: EWAYBILL_JSON_VERSION,
       billLists: docs
-        .filter((doc) => doc.docType === 'INV')
+        .filter(canMakeEwayBill)
         .map((doc) => buildEwayBill(doc, transport)),
     },
     null,

@@ -58,6 +58,21 @@ API documentation (einv-apisandbox.nic.in, auth v1.04, generate IRN v1.03).
   key Ledra writes is one the tool reads and writes. From FY 2024-25 the tool
   leaves out the HSN differential-rate flag (`isconcesstional`), so Ledra
   does too.
+- 22 December 2026, read on NIC's own pages (einv-apisandbox.nic.in and
+  docs.ewaybillgst.gov.in): e-invoices for reverse charge purchases from
+  suppliers without a GSTIN and for import of services (RCMDOM and RCMIMP,
+  Notification 04/2026-Central Tax) are open from 15 December 2026 and
+  mandatory from 1 January 2027 above the turnover limit. Field rules follow
+  NIC's validations and samples; no file has been uploaded yet.
+- E-way bill numbers have 14 digits from 1 January 2027 and Metro Rail is
+  mode 6. The e-invoice API still takes modes 1 to 4, so Metro Rail works
+  only through the e-way bill file.
+- NIC says SEZWP will split into SEZWPA and SEZWPNA after a GSTN advisory.
+  Ledra still sends SEZWP.
+- Read in secondary sources only, and left for a CA to confirm: the list of
+  reverse charge reminders (`gst-rules/rcm.json`), depreciation rates
+  (`depreciation-rules`), MSME payment rules (`msme-rules`), and exports
+  counting under B2C in GSTR-1 Table 12.
 - Not verified: the IRP portal's
   bulk-download Excel needs a login; Ledra reads it by a list of column-name
   variants (`irpResponse.ts`).

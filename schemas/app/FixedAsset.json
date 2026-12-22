@@ -1,0 +1,133 @@
+{
+  "name": "FixedAsset",
+  "label": "Fixed Asset",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Asset Name",
+      "fieldtype": "Data",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "assetAccount",
+      "label": "Asset Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "create": true,
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "purchaseDate",
+      "label": "Purchase Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "putToUseDate",
+      "label": "Put to Use Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "cost",
+      "label": "Cost",
+      "fieldtype": "Currency",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "computed": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "method",
+      "label": "Method",
+      "fieldtype": "Select",
+      "options": [
+        {
+          "value": "Straight Line",
+          "label": "Straight Line"
+        },
+        {
+          "value": "Written Down Value",
+          "label": "Written Down Value"
+        }
+      ],
+      "default": "Straight Line",
+      "required": true,
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "usefulLifeYears",
+      "label": "Useful Life (Years)",
+      "fieldtype": "Float",
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "residualPercent",
+      "label": "Residual Value %",
+      "fieldtype": "Float",
+      "default": 5,
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "ratePercent",
+      "label": "Rate % per Year",
+      "fieldtype": "Float",
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "depreciationAccount",
+      "label": "Depreciation Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "create": true,
+      "required": true,
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "accumulatedDepreciationAccount",
+      "label": "Accumulated Depreciation Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "create": true,
+      "required": true,
+      "section": "Depreciation"
+    },
+    {
+      "fieldname": "openingDepreciation",
+      "label": "Opening Depreciation",
+      "fieldtype": "Currency",
+      "section": "Opening Balance"
+    },
+    {
+      "fieldname": "openingDate",
+      "label": "Opening Date",
+      "fieldtype": "Date",
+      "section": "Opening Balance"
+    },
+    {
+      "fieldname": "saleDate",
+      "label": "Sale Date",
+      "fieldtype": "Date",
+      "section": "Sale"
+    },
+    {
+      "fieldname": "saleAmount",
+      "label": "Sale Amount",
+      "fieldtype": "Currency",
+      "section": "Sale"
+    }
+  ],
+  "quickEditFields": ["assetAccount", "purchaseDate", "cost"],
+  "keywordFields": ["name"]
+}

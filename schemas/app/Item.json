@@ -155,6 +155,18 @@
       "default": false
     },
     {
+      "fieldname": "reorderLevel",
+      "label": "Reorder Level",
+      "fieldtype": "Float",
+      "section": "Inventory"
+    },
+    {
+      "fieldname": "reorderQuantity",
+      "label": "Reorder Quantity",
+      "fieldtype": "Float",
+      "section": "Inventory"
+    },
+    {
       "fieldname": "hasBatch",
       "label": "Has Batch",
       "fieldtype": "Check",

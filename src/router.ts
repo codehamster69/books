@@ -172,6 +172,11 @@ const routes: RouteRecordRaw[] = [
     component: BankReconciliation,
   },
   {
+    path: '/barcode-labels',
+    name: 'Barcode Labels',
+    component: () => import('src/pages/BarcodeLabels.vue'),
+  },
+  {
     path: '/bill-designer',
     name: 'Bill Designer',
     component: BillDesigner,

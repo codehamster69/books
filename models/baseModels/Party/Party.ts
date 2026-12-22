@@ -184,6 +184,7 @@ export class Party extends Doc {
 
   hidden: HiddenMap = {
     creditLimit: () => this.role === 'Supplier',
+    salesPerson: () => this.role === 'Supplier',
   };
 
   validations: ValidationMap = {

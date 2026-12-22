@@ -22,10 +22,12 @@ interface BalanceRow {
 }
 
 function activeOnDate(alias: string, refType: string) {
+  // Dates are stored in UTC and compared as local calendar days.
   // Cancellation retains submitted=true and creates a dated reversal for
   // every ledger entry. Use the first reversal as the cancellation date.
   return `
-    ${alias}.submitted = 1 and date(${alias}.date) <= date(:asOfDate)
+    ${alias}.submitted = 1
+    and date(${alias}.date, 'localtime') <= date(:asOfDate)
     and (
       coalesce(${alias}.cancelled, 0) = 0
       or (
@@ -46,6 +48,7 @@ export async function getOutstanding(
     asOfDate,
     party,
     moneyScale = DEFAULT_MONEY_SCALE,
+    byBill = false,
   }: OutstandingOptions
 ): Promise<OutstandingPartyTotals[]> {
   if (
@@ -78,7 +81,9 @@ export async function getOutstanding(
   const rows = (await knex.raw(
     `
     with invoices as (
-      select inv.name, inv.party, inv.baseGrandTotal, inv.outstandingAmount,
+      select inv.name, inv.party, inv.${
+        byBill ? 'name' : 'party'
+      } as label, inv.baseGrandTotal, inv.outstandingAmount,
         ltrim(inv.settledAmount, '-+') as settledAmount,
         coalesce(inv.returnAgainst, '') != '' as isReturn,
         case
@@ -145,20 +150,20 @@ export async function getOutstanding(
       from advanceMovements group by paymentName
     ),
     movements as (
-      select party, bucket,
+      select label as party, bucket,
         case when isReturn then '-' || ltrim(baseGrandTotal, '-+')
           else coalesce(outstandingAmount, baseGrandTotal)
         end as amount
       from invoices
       union all
       -- The part of a return that settled its invoice is not a refund due.
-      select party, bucket, settledAmount
+      select label, bucket, settledAmount
       from invoices where isReturn and settledAmount is not null
       union all
       -- An invoice's current balance already has its returns' settlements
       -- taken off; undo those posted after the cutoff and redo those
       -- cancelled after it.
-      select inv.party, inv.bucket,
+      select inv.label, inv.bucket,
         case
           when s.activeNow and not s.activeAtCutoff then s.settled
           when not s.activeNow and s.activeAtCutoff then '-' || s.settled
@@ -167,7 +172,7 @@ export async function getOutstanding(
       join returnSettlements s on s.returnAgainst = inv.name
       where not inv.isReturn
       union all
-      select inv.party, inv.bucket,
+      select inv.label, inv.bucket,
         case
           when inv.isReturn then case when ref.activeAtCutoff then ref.absoluteAmount end
           when inv.outstandingAmount is null then case when ref.activeAtCutoff then ref.negatedAmount end
@@ -177,12 +182,16 @@ export async function getOutstanding(
       from invoices inv
       join paymentReferences ref on ref.referenceType = :invoiceType
         and ref.referenceName = inv.name and ref.party = inv.party
-      union all
+      ${
+        byBill
+          ? ''
+          : `union all
       select move.party, 'onAccount', move.amount
       from advanceMovements move
       join advanceBalances balance on balance.paymentName = move.paymentName
       where balance.balanceWhole < 0
-        or (balance.balanceWhole = 0 and balance.balanceFrac < 0)
+        or (balance.balanceWhole = 0 and balance.balanceFrac < 0)`
+      }
     ),
     subtotals as (
       select party, bucket, ${exactSum}

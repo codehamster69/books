@@ -1,7 +1,10 @@
+import type { SupplyType } from 'regional/in/gstSupply';
+
 export enum TransferTypeEnum {
   'B2B' = 'B2B',
   'B2CL' = 'B2CL',
   'B2CS' = 'B2CS',
+  'EXP' = 'EXP',
   'NR' = 'NR',
 }
 
@@ -14,6 +17,7 @@ export interface GSTRRow {
   invDate: Date;
   rate: number;
   reverseCharge: 'Y' | 'N';
+  supplyType: SupplyType;
   inState: boolean;
   place: string;
   invAmt: number;

@@ -6,6 +6,8 @@ import {
   CostCenterSummary,
 } from './CostCenter/CostCenterReports';
 import { DayBook } from './DayBook/DayBook';
+import { DepreciationSchedule } from './Depreciation/DepreciationSchedule';
+import { IncomeTaxDepreciation } from './Depreciation/IncomeTaxDepreciation';
 import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
@@ -13,6 +15,7 @@ import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
 import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import { ITC04 } from './JobWork/ITC04';
+import { MsmeDues } from './MsmeDues/MsmeDues';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -25,6 +28,7 @@ import { OverdueBills } from './OverdueBills/OverdueBills';
 import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
+import { SalesmanCommission } from './SalesmanCommission/SalesmanCommission';
 import { CashFlow } from './CashFlow/CashFlow';
 import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { FundsFlowReport } from './FundsFlow/FundsFlow';
@@ -35,6 +39,9 @@ import { TrialBalance } from './TrialBalance/TrialBalance';
 import { StockBalance } from './inventory/StockBalance';
 import { StockLedger } from './inventory/StockLedger';
 import { StockSummary } from './inventory/StockSummary';
+import { ItemProfit } from './ItemProfit/ItemProfit';
+import { ReorderStatus } from './ReorderStatus/ReorderStatus';
+import { StockAgeing } from './StockAgeing/StockAgeing';
 
 export const reports = {
   GeneralLedger,
@@ -47,12 +54,16 @@ export const reports = {
   FundsFlow: FundsFlowReport,
   CostCenterSummary,
   BudgetVsActual,
+  DepreciationSchedule,
+  IncomeTaxDepreciation,
   OutstandingReceivables,
   OutstandingPayables,
+  MsmeDues,
   OverdueBills,
   PartyStatement,
   SalesRegister,
   PurchaseRegister,
+  SalesmanCommission,
   BankReconciliation,
   PostDatedCheques,
   GSTR1,
@@ -68,6 +79,9 @@ export const reports = {
   StockBalance,
   StockSummary,
   BatchExpiry,
+  ReorderStatus,
+  StockAgeing,
+  ItemProfit,
   PendingSalesOrders,
   PendingPurchaseOrders,
 } as const;

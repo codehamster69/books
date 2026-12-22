@@ -191,6 +191,9 @@ async function invoiceCandidate(
     },
     false
   ) as SalesInvoice | PurchaseInvoice;
+  if (type === 'PurchaseInvoice') {
+    (doc as PurchaseInvoice).skipDuplicateBillCheck = true;
+  }
   await doc.runFormulas();
   if (doc.loyaltyProgram || doc.pricingRuleDetail?.length) {
     return {

@@ -6,6 +6,7 @@ import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { codeStateMap } from 'regional/in';
+import type { SupplyType } from 'regional/in/gstSupply';
 import { ExportExtention } from 'reports/types';
 import { invertMap } from 'utils';
 import { getCsvData, saveExportData } from '../commonExporter';
@@ -423,6 +424,14 @@ async function getRowsByTaxRate(report: BaseGSTR) {
   return nilRated ? report.filterGstrRows(rows) : rows;
 }
 
+/** GSTR-1's invoice type for a sale to a registered buyer. */
+export function getInvoiceType(supplyType: SupplyType, untaxed: boolean) {
+  if (supplyType === 'SEZ') {
+    return untaxed ? 'SEWOP' : 'SEWP';
+  }
+  return supplyType === 'Deemed Export' ? 'DE' : 'R';
+}
+
 async function generateB2bData(report: BaseGSTR): Promise<B2BCustomer[]> {
   const b2b: B2BCustomer[] = [];
 
@@ -433,7 +442,7 @@ async function generateB2bData(report: BaseGSTR): Promise<B2BCustomer[]> {
       val: row.invAmt,
       pos: stateCodeMap[row.place],
       rchrg: row.reverseCharge,
-      inv_typ: 'R',
+      inv_typ: getInvoiceType(row.supplyType, !row.igstAmt),
       itms: await getInvoiceItems(report, row.invNo),
     };
 

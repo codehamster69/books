@@ -1,0 +1,26 @@
+{
+  "paymentDaysWithoutAgreement": 15,
+  "maxAgreedPaymentDays": 45,
+  "interestRates": [
+    {
+      "effectiveFrom": "2025-04-01",
+      "rate": 19.5
+    },
+    {
+      "effectiveFrom": "2025-04-09",
+      "rate": 18.75
+    },
+    {
+      "effectiveFrom": "2025-06-06",
+      "rate": 17.25
+    },
+    {
+      "effectiveFrom": "2025-12-05",
+      "rate": 16.5
+    },
+    {
+      "effectiveFrom": "2026-10-07",
+      "rate": 17.25
+    }
+  ]
+}

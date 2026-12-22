@@ -4,6 +4,8 @@ import { Invoice, TaxDetail } from 'models/baseModels/Invoice/Invoice';
 import { InvoiceItem } from 'models/baseModels/InvoiceItem/InvoiceItem';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
+import { isZeroRated, SupplyType } from 'regional/in/gstSupply';
+import { getInvoiceType } from './gstExporter';
 import { getB2clThreshold, getStateCode } from 'regional/in/gst-rules';
 import { BaseGSTR, gstPeriodFilter } from './BaseGSTR';
 import { GSTR1 } from './GSTR1';
@@ -26,7 +28,11 @@ import { GSTRRow } from './types';
  *   Credit notes reduce the HSN totals.
  * - doc_issue counts submitted and cancelled invoices per number series
  *   (doc 1, invoices for outward supply) and credit notes (doc 5).
- * - exp is not emitted: Ledra has no export invoice flag yet.
+ * - Exports go to exp, with or without payment of IGST as posted. SEZ and
+ *   deemed export invoices stay in b2b under their own invoice types. Neither
+ *   goes to nil, even when made without tax under an LUT.
+ * - doc_issue also counts self-invoices (doc 2): purchases under reverse
+ *   charge from suppliers without a GSTIN.
  */
 export const GSTR1_JSON_VERSION = 'GST3.2.2';
 
@@ -62,14 +68,25 @@ export interface Gstr1Invoice {
   ctin: string;
   pos: string;
   inState: boolean;
+  supplyType: SupplyType;
+  /** Export details, when entered */
+  shippingBill?: { number: string; date: string; port: string };
   lines: Gstr1Line[];
+}
+
+interface Original {
+  date: string;
+  value: Money;
+  b2cl: boolean;
 }
 
 export interface Gstr1Data {
   invoices: Gstr1Invoice[];
   cancelled: { name: string; isReturn: boolean }[];
+  /** Purchases under reverse charge from suppliers without a GSTIN */
+  selfInvoices: { name: string; cancelled: boolean }[];
   /** Name, date and value of every invoice a credit note in the period points to */
-  originals: Map<string, { date: string; value: Money; b2cl: boolean }>;
+  originals: Map<string, Original>;
   warnings: string[];
 }
 
@@ -137,7 +154,7 @@ export function getHsn(master: string | undefined, line: unknown): string {
   return digits.length % 2 ? `0${digits}` : digits;
 }
 
-function allocate(total: Money, weights: Money[]): Money[] {
+export function allocate(total: Money, weights: Money[]): Money[] {
   const zero = total.sub(total);
   const sum = weights.reduce((acc, weight) => acc.add(weight), zero);
   if (sum.eq(total)) {
@@ -190,7 +207,7 @@ async function getLineKind(
 /**
  * The invoice split into lines with their exact taxable value (after item and
  * invoice discounts) and their share of the tax actually posted on the
- * invoice. Return invoices carry negative amounts.
+ * invoice, in company currency. Return invoices carry negative amounts.
  */
 export async function getGstr1Lines(
   fyo: Fyo,
@@ -256,6 +273,13 @@ export async function getGstr1Lines(
   return lines.map((line) => {
     const { weights, ...rest } = line;
     void weights;
+    const exchangeRate = invoice.exchangeRate ?? 1;
+    if (exchangeRate !== 1) {
+      rest.taxable = rest.taxable.mul(exchangeRate);
+      for (const head of heads) {
+        rest[head] = rest[head].mul(exchangeRate);
+      }
+    }
     return rest;
   });
 }
@@ -318,7 +342,32 @@ export async function getGstr1Data(
     isReturn: !!raw.returnAgainst,
   }));
 
-  return { invoices, cancelled, originals, warnings };
+  const selfInvoices = await getSelfInvoices(fyo, fromDate, toDate);
+
+  return { invoices, cancelled, selfInvoices, originals, warnings };
+}
+
+async function getSelfInvoices(fyo: Fyo, fromDate: string, toDate: string) {
+  const purchases = await fyo.db.getAllRaw(ModelNameEnum.PurchaseInvoice, {
+    fields: ['name', 'party', 'cancelled', 'returnAgainst'],
+    filters: {
+      date: gstPeriodFilter(fromDate, toDate),
+      submitted: true,
+      reverseCharge: true,
+    },
+  });
+  if (!purchases.length) {
+    return [];
+  }
+  const parties = await fyo.db.getAllRaw(ModelNameEnum.Party, {
+    fields: ['name', 'gstin'],
+  });
+  const registered = new Set(
+    parties.filter((row) => row.gstin).map((row) => row.name)
+  );
+  return purchases
+    .filter((row) => !row.returnAgainst && !registered.has(row.party as string))
+    .map((row) => ({ name: row.name as string, cancelled: !!row.cancelled }));
 }
 
 function toGstr1Invoice(
@@ -329,13 +378,29 @@ function toGstr1Invoice(
   return {
     name: doc.name!,
     date: DateTime.fromJSDate(doc.date!).toISODate(),
-    value: doc.grandTotal ?? doc.fyo.pesa(0),
+    value: (doc.grandTotal ?? doc.fyo.pesa(0)).mul(doc.exchangeRate ?? 1),
     isReturn: !!doc.isReturn,
     returnAgainst: doc.returnAgainst || undefined,
     ctin: row.gstin,
     pos: getStateCode(row.place) ?? '',
     inState: row.inState,
+    supplyType: row.supplyType,
+    shippingBill: getShippingBill(doc),
     lines,
+  };
+}
+
+function getShippingBill(doc: Invoice) {
+  const number = String(doc.get('shippingBillNo') ?? '').trim();
+  const date = doc.get('shippingBillDate') as Date | undefined;
+  const port = String(doc.get('portCode') ?? '').trim();
+  if (!number || !date) {
+    return undefined;
+  }
+  return {
+    number,
+    date: DateTime.fromJSDate(date).toISODate(),
+    port: port.toUpperCase(),
   };
 }
 
@@ -364,10 +429,7 @@ async function loadOriginals(
   gstin: string | null
 ) {
   const fyo = report.fyo;
-  const originals = new Map<
-    string,
-    { date: string; value: Money; b2cl: boolean }
-  >();
+  const originals = new Map<string, Original>();
   const inPeriod = new Map(invoices.map((inv) => [inv.name, inv]));
   const wanted = [
     ...new Set(
@@ -400,11 +462,15 @@ async function loadOriginals(
 
 /** Inter-state sale to an unregistered buyer above the B2CL limit in force. */
 export function isB2CL(
-  invoice: Pick<Gstr1Invoice, 'ctin' | 'inState' | 'value' | 'date'>
+  invoice: Pick<
+    Gstr1Invoice,
+    'ctin' | 'inState' | 'value' | 'date' | 'supplyType'
+  >
 ): boolean {
   return (
     !invoice.ctin &&
     !invoice.inState &&
+    invoice.supplyType !== 'Export' &&
     invoice.value.abs().gt(getB2clThreshold(invoice.date))
   );
 }
@@ -426,10 +492,15 @@ interface RateTotals {
   sgst: Money;
 }
 
-function byRate(fyo: Fyo, lines: Gstr1Line[], sign = 1): RateTotals[] {
+function byRate(
+  fyo: Fyo,
+  lines: Gstr1Line[],
+  sign = 1,
+  untaxed = false
+): RateTotals[] {
   const groups = new Map<number, RateTotals>();
   for (const line of lines) {
-    if (line.kind !== 'taxable') {
+    if (line.kind !== 'taxable' && !untaxed) {
       continue;
     }
     const group = groups.get(line.rate) ?? {
@@ -485,6 +556,7 @@ export function buildGstr1Json(
   >();
   const cdnr = new Map<string, Record<string, unknown>[]>();
   const cdnur: Record<string, unknown>[] = [];
+  const exp = new Map<string, Record<string, unknown>[]>();
   const nil = new Map<string, { nil: Money; expt: Money; ngsup: Money }>();
   const hsn = {
     b2b: new Map<string, RateTotals & Omit<Gstr1Line, 'kind'>>(),
@@ -515,9 +587,38 @@ export function buildGstr1Json(
 
   for (const invoice of data.invoices) {
     const registered = !!invoice.ctin;
-    const taxable = invoice.lines.some((line) => line.kind === 'taxable');
+    const zeroRated = isZeroRated(invoice.supplyType);
+    const isExport = invoice.supplyType === 'Export';
+    const taxable =
+      zeroRated || invoice.lines.some((line) => line.kind === 'taxable');
+    const noIgst = invoice.lines.every((line) => line.igst.isZero());
+    const invoiceType = getInvoiceType(invoice.supplyType, noIgst);
 
-    if (taxable && !invoice.isReturn) {
+    if (isExport && !invoice.isReturn) {
+      const type = noIgst ? 'WOPAY' : 'WPAY';
+      const bill = invoice.shippingBill;
+      exp.set(type, [
+        ...(exp.get(type) ?? []),
+        {
+          inum: invoice.name,
+          idt: gstnDate(invoice.date),
+          val: amount(invoice.value),
+          ...(bill
+            ? {
+                ...(bill.port ? { sbpcode: bill.port } : {}),
+                sbnum: bill.number,
+                sbdt: gstnDate(bill.date),
+              }
+            : {}),
+          itms: byRate(fyo, invoice.lines, 1, true).map((group) => ({
+            txval: amount(group.taxable),
+            rt: group.rate,
+            iamt: amount(group.igst),
+            csamt: 0,
+          })),
+        },
+      ]);
+    } else if (taxable && !invoice.isReturn) {
       if (registered) {
         const list = b2b.get(invoice.ctin) ?? [];
         list.push({
@@ -526,8 +627,8 @@ export function buildGstr1Json(
           val: amount(invoice.value),
           pos: invoice.pos,
           rchrg: 'N',
-          inv_typ: 'R',
-          itms: items(byRate(fyo, invoice.lines)),
+          inv_typ: invoiceType,
+          itms: items(byRate(fyo, invoice.lines, 1, zeroRated)),
         });
         b2b.set(invoice.ctin, list);
       } else if (isB2CL(invoice)) {
@@ -553,14 +654,20 @@ export function buildGstr1Json(
         nt_dt: gstnDate(invoice.date),
         val: amount(invoice.value.abs()),
       };
-      if (registered) {
+      if (isExport) {
+        cdnur.push({
+          typ: noIgst ? 'EXPWOP' : 'EXPWP',
+          ...note,
+          itms: items(byRate(fyo, invoice.lines, -1, true), true),
+        });
+      } else if (registered) {
         const list = cdnr.get(invoice.ctin) ?? [];
         list.push({
           ...note,
           pos: invoice.pos,
           rchrg: 'N',
-          inv_typ: 'R',
-          itms: items(byRate(fyo, invoice.lines, -1)),
+          inv_typ: invoiceType,
+          itms: items(byRate(fyo, invoice.lines, -1, zeroRated)),
         });
         cdnr.set(invoice.ctin, list);
       } else if (original ? original.b2cl : isB2CL(invoice)) {
@@ -576,7 +683,7 @@ export function buildGstr1Json(
     }
 
     for (const line of invoice.lines) {
-      if (line.kind !== 'taxable') {
+      if (line.kind !== 'taxable' && !zeroRated) {
         const key = `${invoice.inState ? 'INTRA' : 'INTR'}${
           registered ? 'B2B' : 'B2C'
         }`;
@@ -595,7 +702,8 @@ export function buildGstr1Json(
         nil.set(key, entry);
       }
 
-      const split = registered ? hsn.b2b : hsn.b2c;
+      // GSTN checks the B2C tab of Table 12 against exports (6A) too.
+      const split = registered && !isExport ? hsn.b2b : hsn.b2c;
       const key = `${line.hsn}|${line.uqc}|${line.rate}`;
       const entry = split.get(key) ?? {
         ...line,
@@ -680,6 +788,11 @@ export function buildGstr1Json(
   if (cdnur.length) {
     json.cdnur = cdnur;
   }
+  if (exp.size) {
+    json.exp = [...exp]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([exp_typ, inv]) => ({ exp_typ, inv }));
+  }
   if (nil.size) {
     json.nil = {
       inv: ['INTRB2B', 'INTRAB2B', 'INTRB2C', 'INTRAB2C']
@@ -710,22 +823,31 @@ export function buildGstr1Json(
 
 function getDocIssue(data: Gstr1Data) {
   const kinds = [
-    { doc_num: 1, doc_typ: 'Invoices for outward supply', isReturn: false },
-    { doc_num: 5, doc_typ: 'Credit Note', isReturn: true },
+    { doc_num: 1, doc_typ: 'Invoices for outward supply' },
+    {
+      doc_num: 2,
+      doc_typ: 'Invoices for inward supply from unregistered person',
+    },
+    { doc_num: 5, doc_typ: 'Credit Note' },
   ];
   const all = [
     ...data.invoices.map((inv) => ({
       name: inv.name,
-      isReturn: inv.isReturn,
+      doc: inv.isReturn ? 5 : 1,
       cancelled: false,
     })),
-    ...data.cancelled.map((inv) => ({ ...inv, cancelled: true })),
+    ...data.cancelled.map((inv) => ({
+      name: inv.name,
+      doc: inv.isReturn ? 5 : 1,
+      cancelled: true,
+    })),
+    ...data.selfInvoices.map((inv) => ({ ...inv, doc: 2 })),
   ];
 
   return kinds
-    .map(({ doc_num, doc_typ, isReturn }) => {
+    .map(({ doc_num, doc_typ }) => {
       const bySeries = new Map<string, typeof all>();
-      for (const doc of all.filter((doc) => doc.isReturn === isReturn)) {
+      for (const doc of all.filter(({ doc }) => doc === doc_num)) {
         const series = doc.name.replace(/\d+$/, '');
         bySeries.set(series, [...(bySeries.get(series) ?? []), doc]);
       }

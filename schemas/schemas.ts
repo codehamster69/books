@@ -14,6 +14,9 @@ import Item from './app/Item.json';
 import Budget from './app/Budget.json';
 import BudgetAccount from './app/BudgetAccount.json';
 import CostCenter from './app/CostCenter.json';
+import RecurringVoucher from './app/RecurringVoucher.json';
+import SalesPerson from './app/SalesPerson.json';
+import FixedAsset from './app/FixedAsset.json';
 import JournalEntry from './app/JournalEntry.json';
 import JournalEntryAccount from './app/JournalEntryAccount.json';
 import Misc from './app/Misc.json';
@@ -149,6 +152,9 @@ export const appSchemas: Schema[] | SchemaStub[] = [
   JournalEntry as Schema,
   JournalEntryAccount as Schema,
   CostCenter as Schema,
+  RecurringVoucher as Schema,
+  SalesPerson as Schema,
+  FixedAsset as Schema,
   Budget as Schema,
   BudgetAccount as Schema,
 

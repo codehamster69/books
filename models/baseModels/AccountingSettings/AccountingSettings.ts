@@ -1,3 +1,4 @@
+import { DocValueMap } from 'fyo/core/types';
 import { Doc } from 'fyo/model/doc';
 import {
   ChangeArg,
@@ -29,6 +30,17 @@ export class AccountingSettings extends Doc {
   enablePartialPayment?: boolean;
   roundInvoiceTotal?: boolean;
   enableitemGroup?: boolean;
+  booksLockedUpto?: Date | null;
+
+  getValidDict(filterMeta = false, filterComputed = false): DocValueMap {
+    const data = super.getValidDict(filterMeta, filterComputed);
+    // Empty values of settings are not saved; a cleared lock date must be,
+    // or the old lock would stay.
+    if (this.booksLockedUpto === null) {
+      data.booksLockedUpto = null;
+    }
+    return data;
+  }
 
   static filters: FiltersMap = {
     writeOffAccount: () => ({

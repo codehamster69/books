@@ -64,8 +64,15 @@
   >
     {{ doc.entryType === 'SalesInvoice' ? doc.returnAgainst ? 'Credit Note' :
     print.invoiceTitle || 'Tax Invoice' : doc.entryType === 'PurchaseInvoice' ?
-    doc.returnAgainst ? 'Debit Note' : 'Purchase Bill' : doc.entryLabel }}
+    doc.selfInvoice && !doc.returnAgainst ? doc.selfInvoice : doc.returnAgainst
+    ? 'Debit Note' : 'Purchase Bill' : doc.entryLabel }}
   </h1>
+  <p
+    v-if="doc.gstNote"
+    style="text-align: center; font-weight: 600; margin-bottom: 8px"
+  >
+    {{ doc.gstNote }}
+  </p>
 
   <!-- Party and document details -->
   <section class="flex" style="border: 1px solid #999">
@@ -202,6 +209,12 @@
       <tr v-for="tax in doc.taxes" :key="tax.name">
         <td style="padding: 2px 4px">{{ tax.account }}</td>
         <td style="padding: 2px 4px; text-align: right">{{ tax.amount }}</td>
+      </tr>
+      <tr v-if="doc.reverseChargeTax">
+        <td style="padding: 2px 4px">Less: paid by us to the government</td>
+        <td style="padding: 2px 4px; text-align: right">
+          - {{ doc.reverseChargeTax }}
+        </td>
       </tr>
       <tr v-if="doc.tcsCollected">
         <td style="padding: 2px 4px">{{ doc.tcsLabel }}</td>

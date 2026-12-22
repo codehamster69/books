@@ -22,7 +22,7 @@ const optional = (text: string) => (text ? text : undefined);
 
 function partyDetails(party: EDocParty, locMax = 100) {
   return {
-    Gstin: party.gstin,
+    Gstin: party.gstin || 'URP',
     LglNm: party.legalName.slice(0, 100),
     Addr1: party.address1.slice(0, 100),
     Addr2: optional(party.address2.slice(0, 100)),
@@ -35,6 +35,8 @@ function partyDetails(party: EDocParty, locMax = 100) {
 }
 
 export function buildEinvoice(doc: EDocument) {
+  const isReverseCharge =
+    doc.supplyType === 'RCMDOM' || doc.supplyType === 'RCMIMP';
   let assessable = 0;
   let igst = 0;
   let cgst = 0;
@@ -72,6 +74,7 @@ export function buildEinvoice(doc: EDocument) {
       SgstAmt: rupees(lineSgst),
       CesAmt: 0,
       TotItemVal: rupees(totItemVal),
+      OrgCntry: doc.supplyType === 'RCMIMP' ? doc.seller.country : undefined,
     };
   });
 
@@ -84,8 +87,8 @@ export function buildEinvoice(doc: EDocument) {
     Version: EINVOICE_SCHEMA_VERSION,
     TranDtls: {
       TaxSch: 'GST',
-      SupTyp: 'B2B',
-      RegRev: 'N',
+      SupTyp: doc.supplyType,
+      RegRev: isReverseCharge ? 'Y' : 'N',
       IgstOnIntra: 'N',
     },
     DocDtls: {
@@ -110,6 +113,19 @@ export function buildEinvoice(doc: EDocument) {
       RndOffAmt: rupees(total - itemsTotal + discount - otherCharges),
       TotInvVal: rupees(total),
     },
+    ...(doc.export
+      ? {
+          ExpDtls: {
+            ShipBNo: optional(doc.export.shippingBillNo),
+            ShipBDt: doc.export.shippingBillDate
+              ? portalDate(doc.export.shippingBillDate)
+              : undefined,
+            Port: optional(doc.export.port),
+            ForCur: optional(doc.export.currency),
+            CntCode: optional(doc.export.country),
+          },
+        }
+      : {}),
     ...(doc.original
       ? {
           RefDtls: {

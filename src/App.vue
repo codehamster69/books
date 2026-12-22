@@ -133,6 +133,7 @@ import './styles/index.css';
 import { connectToDatabase, dbErrorActionSymbols } from './utils/db';
 import { initializeInstance } from './utils/initialization';
 import * as injectionKeys from './utils/injectionKeys';
+import { makeRecurringVouchers } from './utils/recurring';
 import { remindAboutOffsite } from './utils/offsite';
 import { can, clearSession, setSession } from './utils/session';
 import { licence, licenceSummary, refreshLicence } from './utils/licence';
@@ -457,6 +458,7 @@ export default defineComponent({
       }
 
       await this.setDesk(filePath);
+      void makeRecurringVouchers(fyo);
       void this.warnAboutLedgerIntegrity(filePath);
     },
     async warnAboutLedgerIntegrity(filePath: string): Promise<void> {
