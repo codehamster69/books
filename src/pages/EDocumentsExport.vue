@@ -13,7 +13,19 @@
               {{ t`To` }}
               <input v-model="toDate" type="date" :class="inputClass" />
             </label>
-            <label class="flex items-center gap-2 text-sm h-8">
+            <label class="flex flex-col gap-1 text-sm">
+              {{ t`Documents` }}
+              <select v-model="source" :class="inputClass" @change="clear">
+                <option value="sales">{{ t`Sales` }}</option>
+                <option value="reverseCharge">
+                  {{ t`Reverse charge purchases` }}
+                </option>
+              </select>
+            </label>
+            <label
+              v-if="source === 'sales'"
+              class="flex items-center gap-2 text-sm h-8"
+            >
               <input v-model="includeUnregistered" type="checkbox" />
               {{ t`Include unregistered buyers (e-way bills only)` }}
             </label>
@@ -21,6 +33,14 @@
               {{ t`Load` }}
             </Button>
           </div>
+          <p
+            v-if="source === 'reverseCharge'"
+            class="mt-3 text-sm text-gray-600 dark:text-gray-400"
+          >
+            {{
+              t`Purchases marked Reverse Charge from suppliers without a GSTIN. You issue the invoice for these, and from 1 January 2027 it needs an IRN if e-invoicing applies to you.`
+            }}
+          </p>
           <p v-if="errorMessage" class="mt-3 text-sm text-red-600">
             {{ errorMessage }}
           </p>
@@ -32,7 +52,9 @@
                 <th class="py-1 text-start">{{ t`Number` }}</th>
                 <th class="py-1 text-start">{{ t`Date` }}</th>
                 <th class="py-1 text-start">{{ t`Type` }}</th>
-                <th class="py-1 text-start">{{ t`Buyer` }}</th>
+                <th class="py-1 text-start">
+                  {{ source === 'sales' ? t`Buyer` : t`Supplier` }}
+                </th>
                 <th class="py-1 text-start">{{ t`GSTIN` }}</th>
                 <th class="py-1 text-end">{{ t`Total` }}</th>
                 <th class="py-1 text-start ps-3">{{ t`IRN / E-way bill` }}</th>
@@ -51,8 +73,8 @@
                   <td class="py-1">{{ doc.name }}</td>
                   <td class="py-1">{{ doc.date }}</td>
                   <td class="py-1">{{ doc.docType }}</td>
-                  <td class="py-1">{{ doc.buyer.legalName }}</td>
-                  <td class="py-1">{{ doc.buyer.gstin }}</td>
+                  <td class="py-1">{{ otherParty(doc).legalName }}</td>
+                  <td class="py-1">{{ otherParty(doc).gstin }}</td>
                   <td class="py-1 text-end tabular-nums">
                     {{ fyo.format(doc.total, 'Currency') }}
                   </td>
@@ -205,7 +227,7 @@
           </div>
         </section>
 
-        <section class="py-5">
+        <section v-if="source === 'sales'" class="py-5">
           <h2 class="font-semibold">{{ t`E-way bill` }}</h2>
           <div class="mt-2 flex flex-wrap items-end gap-3">
             <label class="flex flex-col gap-1 text-sm">
@@ -215,6 +237,7 @@
                 <option :value="2">{{ t`Rail` }}</option>
                 <option :value="3">{{ t`Air` }}</option>
                 <option :value="4">{{ t`Ship` }}</option>
+                <option :value="6">{{ t`Metro Rail` }}</option>
               </select>
             </label>
             <label class="flex flex-col gap-1 text-sm">
@@ -258,9 +281,17 @@
           <ul v-if="problems.length" class="mt-3 text-sm text-red-600">
             <li v-for="problem in problems" :key="problem">{{ problem }}</li>
           </ul>
+          <p
+            v-if="selectedDocs.some((doc) => doc.export)"
+            class="mt-3 text-sm text-gray-600 dark:text-gray-400"
+          >
+            {{
+              t`Exports are left out. Make their e-way bills on the portal, with the port as the delivery address.`
+            }}
+          </p>
           <div class="mt-3 flex flex-wrap gap-3">
             <Button
-              :disabled="problems.length > 0 || !selectedDocs.length"
+              :disabled="problems.length > 0 || !ewayDocs.length"
               @click="exportEwayBill"
             >
               {{ t`Export e-way bill JSON` }}
@@ -268,9 +299,7 @@
             <Button
               v-if="apiReady"
               type="primary"
-              :disabled="
-                problems.length > 0 || !selectedDocs.length || onlineBusy
-              "
+              :disabled="problems.length > 0 || !ewayDocs.length || onlineBusy"
               @click="generateEwbOnline"
             >
               {{ t`Generate e-way bill online (by IRN)` }}
@@ -305,7 +334,10 @@ import { showToast } from 'src/utils/interactive';
 import { getSavePath } from 'src/utils/ui';
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import type { EDocument } from '../../regional/in/edocs/eDocuments';
-import { getEDocuments } from '../../regional/in/edocs/eDocuments';
+import {
+  getEDocuments,
+  getSelfInvoiceDocuments,
+} from '../../regional/in/edocs/eDocuments';
 import { buildEinvoiceFile } from '../../regional/in/edocs/einvoiceJson';
 import type { IrpImportSummary } from '../../regional/in/edocs/irpResponse';
 import {
@@ -314,6 +346,7 @@ import {
 } from '../../regional/in/edocs/irpResponse';
 import {
   buildEwayBillFile,
+  canMakeEwayBill,
   transportProblems,
 } from '../../regional/in/edocs/ewaybillJson';
 import type { Transport } from '../../regional/in/edocs/ewaybillJson';
@@ -333,6 +366,7 @@ const today = DateTime.local();
 const fromDate = ref(today.startOf('month').toFormat('yyyy-MM-dd'));
 const toDate = ref(today.toFormat('yyyy-MM-dd'));
 const includeUnregistered = ref(false);
+const source = ref<'sales' | 'reverseCharge'>('sales');
 const loading = ref(false);
 const loaded = ref(false);
 const errorMessage = ref('');
@@ -362,16 +396,31 @@ const selectedDocs = computed(() =>
   docs.value.filter((doc) => selected.value[doc.name] && !doc.problems.length)
 );
 const einvoiceDocs = computed(() =>
-  selectedDocs.value.filter((doc) => !!doc.buyer.gstin)
+  selectedDocs.value.filter((doc) => !!doc.buyer.gstin || !!doc.export)
 );
+const ewayDocs = computed(() => selectedDocs.value.filter(canMakeEwayBill));
+
+const otherParty = (doc: EDocument) =>
+  source.value === 'sales' ? doc.buyer : doc.seller;
+
+function clear() {
+  docs.value = [];
+  records.value = {};
+  onlineSummary.value = null;
+  cancelTarget.value = '';
+  loaded.value = false;
+}
 
 async function load() {
   loading.value = true;
   errorMessage.value = '';
   try {
-    docs.value = await getEDocuments(fyo, fromDate.value, toDate.value, {
-      includeUnregistered: includeUnregistered.value,
-    });
+    docs.value =
+      source.value === 'sales'
+        ? await getEDocuments(fyo, fromDate.value, toDate.value, {
+            includeUnregistered: includeUnregistered.value,
+          })
+        : await getSelfInvoiceDocuments(fyo, fromDate.value, toDate.value);
     selected.value = Object.fromEntries(
       docs.value.map((doc) => [doc.name, doc.problems.length === 0])
     );
@@ -425,7 +474,7 @@ async function importResponse() {
 
 async function exportEwayBill() {
   await save(
-    buildEwayBillFile(selectedDocs.value, transport.value),
+    buildEwayBillFile(ewayDocs.value, transport.value),
     `ewaybill-${fromDate.value}-${toDate.value}`
   );
 }
@@ -453,7 +502,11 @@ const call: IrpCaller = (request) => ipc.irpAction(companyGstin, request);
 async function loadRecords() {
   const entries = await Promise.all(
     docs.value.map(
-      async (doc) => [doc.name, await getEInvoiceRecord(fyo, doc.name)] as const
+      async (doc) =>
+        [
+          doc.name,
+          await getEInvoiceRecord(fyo, doc.name, doc.schemaName),
+        ] as const
     )
   );
   records.value = Object.fromEntries(entries);
@@ -480,7 +533,7 @@ async function generateEwbOnline() {
   await runOnline(() =>
     generateEwbsOnline(
       fyo,
-      selectedDocs.value.map((doc) => doc.name),
+      ewayDocs.value.map((doc) => doc.name),
       transport.value,
       call
     )
@@ -496,7 +549,8 @@ async function cancelIrn(invoice: string) {
       invoice,
       cancelReason.value,
       cancelRemark.value,
-      call
+      call,
+      source.value === 'sales' ? 'SalesInvoice' : 'PurchaseInvoice'
     );
     if (result.ok) {
       cancelTarget.value = '';

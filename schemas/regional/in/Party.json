@@ -17,6 +17,18 @@
           "label": "Registered Regular"
         },
         {
+          "value": "Registered Composition",
+          "label": "Registered Composition"
+        },
+        {
+          "value": "SEZ",
+          "label": "SEZ Unit or Developer"
+        },
+        {
+          "value": "Overseas",
+          "label": "Overseas"
+        },
+        {
           "value": "Consumer",
           "label": "Consumer"
         }
@@ -42,6 +54,13 @@
       "label": "GST Status",
       "fieldtype": "Text",
       "readOnly": true,
+      "section": "Billing"
+    },
+    {
+      "fieldname": "reverseCharge",
+      "label": "Bills Under Reverse Charge",
+      "fieldtype": "Check",
+      "default": false,
       "section": "Billing"
     },
     {

@@ -9,7 +9,10 @@ import {
   isInterState,
   setPlaceOfSupply,
 } from 'regional/in/gstPlace';
+import { getPartyGst } from 'regional/in/gstSupply';
+import { getRcmAccount } from 'regional/in/rcm';
 import { DateTime } from 'luxon';
+import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { PurchaseInvoice as BasePurchaseInvoice } from 'models/baseModels/PurchaseInvoice/PurchaseInvoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
 import { ModelNameEnum } from 'models/types';
@@ -215,14 +218,62 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
     await this.load();
   }
 
+  /** GST owed to the government by us on this bill, in company currency. */
+  getReverseChargeTax(): Money {
+    const total = (this.taxes ?? []).reduce(
+      (sum, tax) => sum.add(tax.amount ?? this.fyo.pesa(0)),
+      this.fyo.pesa(0)
+    );
+    return total.mul(this.exchangeRate ?? 1);
+  }
+
+  // Under reverse charge the supplier is owed the bill without GST.
+  async getUnroundedGrandTotal(): Promise<Money> {
+    const total = await super.getUnroundedGrandTotal();
+    if (!this.reverseCharge) {
+      return total;
+    }
+    return (this.taxes ?? []).reduce(
+      (sum, tax) => sum.sub(tax.amount ?? this.fyo.pesa(0)),
+      total
+    );
+  }
+
+  /**
+   * The GST accounts are debited as on any bill (the input tax credit); under
+   * reverse charge the other side is not the supplier but the tax we must
+   * pay in cash. A return carries negative amounts and reverses it.
+   */
+  async postOtherCharges(posting: LedgerPosting): Promise<void> {
+    if (!this.reverseCharge) {
+      return;
+    }
+    const amount = this.getReverseChargeTax();
+    if (amount.isZero()) {
+      return;
+    }
+    const account = await getRcmAccount(this.fyo);
+    if (amount.isNegative()) {
+      await posting.debit(account, amount.neg());
+    } else {
+      await posting.credit(account, amount);
+    }
+  }
+
   placeOfSupply?: string;
+  reverseCharge?: boolean;
+
+  /** Purchases from abroad carry IGST (IGST Act, s.7(4)). */
+  async getInterState(): Promise<boolean | undefined> {
+    const { gstType } = await getPartyGst(this.fyo, this.party);
+    if (gstType === 'Overseas') {
+      return true;
+    }
+    return await isInterState(this.fyo, this.placeOfSupply);
+  }
 
   async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
-    return await getGstTaxFor(
-      this.fyo,
-      tax,
-      await isInterState(this.fyo, this.placeOfSupply)
-    );
+    return await getGstTaxFor(this.fyo, tax, await this.getInterState());
   }
 
   async change(ch: ChangeArg) {
@@ -244,6 +295,18 @@ export class PurchaseInvoice extends BasePurchaseInvoice {
     placeOfSupply: {
       formula: async () => await getPartyState(this.fyo, this.party),
       dependsOn: ['party'],
+    },
+    reverseCharge: {
+      // Not while saving, which would undo an unticked box.
+      formula: async () =>
+        this.isSyncing
+          ? undefined
+          : (await getPartyGst(this.fyo, this.party)).reverseCharge,
+      dependsOn: ['party'],
+    },
+    grandTotal: {
+      formula: async () => await this.getGrandTotal(),
+      dependsOn: ['reverseCharge', 'roundTotal'],
     },
     tdsSection: {
       formula: async () => {

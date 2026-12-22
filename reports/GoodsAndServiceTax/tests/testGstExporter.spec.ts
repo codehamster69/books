@@ -466,6 +466,7 @@ test('GSTR-1 and GSTR-2 match document calculations for 50 varied invoices witho
         invDate: invoice.date!,
         place: i % 3 ? 'Karnataka' : 'Chhattisgarh',
         inState: false,
+        supplyType: 'Regular',
         reverseCharge: 'N',
         invAmt: invoice.grandTotal!.float,
         taxVal: invoice.netTotal!.float,

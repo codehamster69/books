@@ -31,6 +31,7 @@ export enum ModelNameEnum {
   BudgetAccount = 'BudgetAccount',
   JournalEntryAccount = 'JournalEntryAccount',
   EInvoiceRecord = 'EInvoiceRecord',
+  SelfInvoiceRecord = 'SelfInvoiceRecord',
   TcsChallan = 'TcsChallan',
   TcsChallanItem = 'TcsChallanItem',
   TdsChallan = 'TdsChallan',

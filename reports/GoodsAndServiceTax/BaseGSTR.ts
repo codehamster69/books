@@ -6,6 +6,7 @@ import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { codeStateMap } from 'regional/in';
 import { getB2clThreshold, resolveStateName } from 'regional/in/gst-rules';
+import { isZeroRated, SupplyType } from 'regional/in/gstSupply';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData, ReportRow } from 'reports/types';
 import { Field, OptionField } from 'schemas/types';
@@ -32,6 +33,12 @@ export function gstPeriodFilter(fromDate?: string, toDate?: string): string[] {
 }
 import { GSTRRow, GSTRType, TransferType, TransferTypeEnum } from './types';
 
+/** Invoice value before GST, after discounts given before tax. */
+function getTaxableValue(entry: Invoice) {
+  const net = entry.netTotal ?? entry.fyo.pesa(0);
+  return entry.discountAfterTax ? net : net.sub(entry.getTotalDiscount());
+}
+
 export abstract class BaseGSTR extends Report {
   place?: string;
   toDate?: string;
@@ -54,6 +61,7 @@ export abstract class BaseGSTR extends Report {
       B2B: 'B2B',
       B2CL: 'B2C-Large',
       B2CS: 'B2C-Small',
+      EXP: 'Exports',
       NR: 'Nil Rated, Exempted and Non GST supplies',
     };
   }
@@ -122,15 +130,22 @@ export abstract class BaseGSTR extends Report {
     }
 
     if (this.transferType === 'B2CL') {
-      return (row) => !row.gstin && isB2CLRow(row);
+      return (row) =>
+        !row.gstin && row.supplyType !== 'Export' && isB2CLRow(row);
     }
 
     if (this.transferType === 'B2CS') {
-      return (row) => !row.gstin && !isB2CLRow(row);
+      return (row) =>
+        !row.gstin && row.supplyType !== 'Export' && !isB2CLRow(row);
+    }
+
+    if (this.transferType === 'EXP') {
+      return (row) => row.supplyType === 'Export';
     }
 
     if (this.transferType === 'NR') {
-      return (row) => row.rate === 0; // this takes care of both nil rated, exempted goods
+      // Nil rated and exempted goods; exports without tax are zero-rated.
+      return (row) => row.rate === 0 && !isZeroRated(row.supplyType);
     }
 
     return () => true;
@@ -143,7 +158,10 @@ export abstract class BaseGSTR extends Report {
    * Doc.load builds them, so model logic (discounts, returns) is unchanged.
    */
   _invoiceDocs: Map<string, Invoice> = new Map();
-  _partyMap: Map<string, { gstin?: string; address?: string }> = new Map();
+  _partyMap: Map<
+    string,
+    { gstin?: string; address?: string; gstType?: string }
+  > = new Map();
   _addressMap: Map<string, { pos?: string; state?: string }> = new Map();
 
   getInvoiceDoc(name: string): Invoice | undefined {
@@ -218,13 +236,14 @@ export abstract class BaseGSTR extends Report {
     const unique = [...new Set(partyNames.filter(Boolean))];
     for (const chunk of chunked(unique, 500)) {
       const parties = await this.fyo.db.getAllRaw(ModelNameEnum.Party, {
-        fields: ['name', 'gstin', 'address'],
+        fields: ['name', 'gstin', 'address', 'gstType'],
         filters: { name: ['in', chunk] },
       });
       for (const p of parties) {
         this._partyMap.set(p.name as string, {
           gstin: (p.gstin as string) || undefined,
           address: (p.address as string) || undefined,
+          gstType: (p.gstType as string) || undefined,
         });
       }
     }
@@ -277,6 +296,14 @@ export abstract class BaseGSTR extends Report {
   getGstrRowFromDoc(entry: Invoice, gstin: string | null): GSTRRow {
     const party = this._partyMap.get(entry.party!) ?? {};
 
+    const isSales = this.gstrType === 'GSTR-1';
+    const supplyType = ((isSales && entry.get('supplyType')) ||
+      'Regular') as SupplyType;
+    const isAbroad = isSales
+      ? supplyType === 'Export'
+      : party.gstType === 'Overseas';
+    const rate = entry.exchangeRate ?? 1;
+
     const companyState = resolveStateName(gstin?.slice(0, 2));
     let place =
       resolveStateName(entry.placeOfSupply) || resolveStateName(entry.pos);
@@ -288,6 +315,9 @@ export abstract class BaseGSTR extends Report {
       place = resolveStateName(values?.pos) || resolveStateName(values?.state);
     }
     place ||= resolveStateName(party.gstin?.slice(0, 2)) || companyState;
+    if (isAbroad) {
+      place = isSales ? 'Other Country' : companyState;
+    }
 
     const gstrRow: GSTRRow = {
       gstin: party.gstin ?? '',
@@ -296,11 +326,16 @@ export abstract class BaseGSTR extends Report {
       invNo: (entry.get('billNo') as string | undefined) || entry.name!,
       invDate: (entry.get('billDate') as Date | undefined) || entry.date!,
       rate: 0,
-      reverseCharge: !party.gstin ? 'Y' : 'N',
-      inState: !!companyState && companyState === place,
+      reverseCharge: !isSales && entry.get('reverseCharge') ? 'Y' : 'N',
+      supplyType,
+      inState:
+        !!companyState &&
+        companyState === place &&
+        !isAbroad &&
+        !isZeroRated(supplyType),
       place,
-      invAmt: entry.grandTotal?.float ?? 0,
-      taxVal: entry.netTotal?.float ?? 0,
+      invAmt: entry.grandTotal?.mul(rate).float ?? 0,
+      taxVal: getTaxableValue(entry).mul(rate).float,
     };
 
     this.setTaxValuesOnGSTRRow(entry, gstrRow);
@@ -308,16 +343,17 @@ export abstract class BaseGSTR extends Report {
   }
 
   setTaxValuesOnGSTRRow(entry: Invoice, gstrRow: GSTRRow) {
+    const exchangeRate = entry.exchangeRate ?? 1;
     for (const tax of entry.taxes ?? []) {
       switch (tax.account) {
         case 'IGST':
-          gstrRow.igstAmt = tax.amount?.float;
+          gstrRow.igstAmt = tax.amount?.mul(exchangeRate).float;
           break;
         case 'CGST':
-          gstrRow.cgstAmt = tax.amount?.float;
+          gstrRow.cgstAmt = tax.amount?.mul(exchangeRate).float;
           break;
         case 'SGST':
-          gstrRow.sgstAmt = tax.amount?.float;
+          gstrRow.sgstAmt = tax.amount?.mul(exchangeRate).float;
           break;
         case 'Nil Rated':
           gstrRow.nilRated = true;

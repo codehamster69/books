@@ -86,6 +86,7 @@ export class PurchaseInvoice extends Invoice {
       }
     }
 
+    await this.postOtherCharges(posting);
     await posting.makeRoundOffEntry();
     return posting;
   }

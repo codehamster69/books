@@ -633,7 +633,7 @@ export abstract class Invoice extends Transactional {
 
   /**
    * Charges outside the lines, posted before the round-off entry. Regional
-   * models add theirs (India: TCS on sales).
+   * models add theirs (India: TCS on sales, reverse charge on purchases).
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/require-await
   async postOtherCharges(posting: LedgerPosting): Promise<void> {

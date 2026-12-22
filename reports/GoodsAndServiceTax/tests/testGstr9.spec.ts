@@ -117,7 +117,7 @@ test('GSTR-9 tables from a year of books', async (t) => {
     [45, 900, 90],
     '6B split: inputs, capital goods, services; none from unregistered'
   );
-  t.equal(sumItc(data).samt, 1035);
+  t.equal(sumItc(data.itc).samt, 1035);
   t.deepEqual(
     data.hsnOutward.map((r) => [r.hsn, r.rate, r.qty, r.txval]),
     [

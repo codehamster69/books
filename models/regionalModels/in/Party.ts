@@ -21,6 +21,7 @@ import {
   normalizeGstin,
 } from 'regional/in/gstin';
 import { getStateName, resolveStateName } from 'regional/in/gst-rules';
+import { registeredGstTypes } from 'regional/in/gstSupply';
 import { ModelNameEnum } from 'models/types';
 import { PartyRole } from 'models/baseModels/Party/types';
 
@@ -34,12 +35,16 @@ export class Party extends BaseParty {
   tdsSection?: string;
   loyaltyProgram?: string;
 
+  get isGstRegistered() {
+    return registeredGstTypes.includes(this.gstType ?? '');
+  }
+
   // eslint-disable-next-line @typescript-eslint/require-await
   async beforeSync() {
     const gstin = this.get('gstin') as string | undefined;
     const gstType = this.get('gstType') as GSTType;
 
-    if (gstin && gstType !== 'Registered Regular') {
+    if (gstin && !registeredGstTypes.includes(gstType)) {
       this.gstin = '';
       this.gstLegalName = '';
       this.gstStatus = '';
@@ -183,11 +188,10 @@ export class Party extends BaseParty {
   };
 
   hidden: HiddenMap = {
-    gstin: () => (this.gstType as GSTType) !== 'Registered Regular',
-    gstLegalName: () =>
-      (this.gstType as GSTType) !== 'Registered Regular' || !this.gstLegalName,
-    gstStatus: () =>
-      (this.gstType as GSTType) !== 'Registered Regular' || !this.gstStatus,
+    gstin: () => !this.isGstRegistered,
+    gstLegalName: () => !this.isGstRegistered || !this.gstLegalName,
+    gstStatus: () => !this.isGstRegistered || !this.gstStatus,
+    reverseCharge: () => this.role === 'Customer',
     loyaltyProgram: () => {
       if (!this.fyo.singles.AccountingSettings?.enableLoyaltyProgram) {
         return true;
