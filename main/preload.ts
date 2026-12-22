@@ -58,6 +58,15 @@ const ipc = {
     await ipcRenderer.invoke(IPC_ACTIONS.OPEN_BACKUP_FOLDER);
   },
 
+  /** Methods: OffsiteActions in main/offsite.ts */
+  async offsite(method: string, ...args: unknown[]) {
+    return (await ipcRenderer.invoke(
+      IPC_ACTIONS.OFFSITE,
+      method,
+      ...args
+    )) as BackendResponse;
+  },
+
   reloadWindow() {
     return ipcRenderer.send(IPC_MESSAGES.RELOAD_MAIN_WINDOW);
   },

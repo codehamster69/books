@@ -20,6 +20,7 @@ import { pathToFileURL } from 'url';
 import { PRODUCT_NAME } from 'utils/brand';
 import registerAppLifecycleListeners from './main/registerAppLifecycleListeners';
 import registerAutoUpdaterListeners from './main/registerAutoUpdaterListeners';
+import type { OffsiteBackups } from './main/offsite';
 import registerIpcMainActionListeners from './main/registerIpcMainActionListeners';
 import registerIpcMainMessageListeners from './main/registerIpcMainMessageListeners';
 import registerProcessListeners from './main/registerProcessListeners';
@@ -31,6 +32,7 @@ export class Main {
   winURL = '';
   checkedForUpdate = false;
   mainWindow: BrowserWindow | null = null;
+  offsite?: OffsiteBackups;
 
   WIDTH = 1200;
   HEIGHT = process.platform === 'win32' ? 826 : 800;

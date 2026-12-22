@@ -9,7 +9,10 @@ export default function registerAppLifecycleListeners(main: Main) {
   let quitReady = false;
   let quitting = false;
   app.on('before-quit', (event) => {
-    if (quitReady || !databaseManager.hasOpenCompany) {
+    if (
+      quitReady ||
+      (!databaseManager.hasOpenCompany && !main.offsite?.isBusy)
+    ) {
       return;
     }
     event.preventDefault();
@@ -19,6 +22,12 @@ export default function registerAppLifecycleListeners(main: Main) {
     quitting = true;
     void databaseManager
       .call('close')
+      .then(() => {
+        // The books are closed; let the last copy leave this computer. If it
+        // takes too long, it is made the next time the company is opened.
+        main.mainWindow?.hide();
+        return main.offsite?.settle(30_000);
+      })
       .catch(emitMainProcessError)
       .finally(() => {
         quitReady = true;

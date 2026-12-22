@@ -71,6 +71,9 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           LEDRA_ADHOC_SIGN: 1
+          # Google Drive backup: the "Desktop app" OAuth client
+          LEDRA_GOOGLE_CLIENT_ID: ${{ secrets.LEDRA_GOOGLE_CLIENT_ID }}
+          LEDRA_GOOGLE_CLIENT_SECRET: ${{ secrets.LEDRA_GOOGLE_CLIENT_SECRET }}
         run: yarn build ${{ matrix.args }} --publish never
 
       - name: Collect files
