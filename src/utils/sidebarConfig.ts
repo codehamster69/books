@@ -325,13 +325,13 @@ function getReportSidebar() {
         route: '/report/BalanceSheet',
       },
       {
-        label: t`Balance Sheet (Schedule III)`,
+        label: t`Balance Sheet (Sch. III)`,
         name: 'balance-sheet-schedule-iii',
         route: '/report/ScheduleBalanceSheet',
         hidden: () => !hasScheduleThree(),
       },
       {
-        label: t`Profit and Loss (Schedule III)`,
+        label: t`P&L (Sch. III)`,
         name: 'profit-and-loss-schedule-iii',
         route: '/report/ScheduleProfitAndLoss',
         hidden: () => !hasScheduleThree(),

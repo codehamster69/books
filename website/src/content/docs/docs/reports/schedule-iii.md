@@ -6,7 +6,7 @@ description: Company accounts in the Schedule III, Division I format, with notes
 Companies, including private limited companies, have to present their Balance
 Sheet and Statement of Profit and Loss as set out in Schedule III of the
 Companies Act, 2013. Indian company files in Ledra have both under **Reports**:
-**Balance Sheet (Schedule III)** and **Profit and Loss (Schedule III)**.
+**Balance Sheet (Sch. III)** and **P&L (Sch. III)**.
 
 Pick the **Financial Year**; the year before is shown beside it. **Show in**
 rounds the figures to hundreds, thousands, lakhs, millions or crores. Totals are

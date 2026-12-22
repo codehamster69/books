@@ -14,7 +14,7 @@ GSTR-9 sums up a whole financial year. Ledra works the figures out from your boo
 3. Review the figures, and export the JSON if you want to load it into the portal's tool.
 4. **Compare with the portal.** Ledra's file has not been checked against a file from the GST portal's offline tool, so compare its figures with the portal's auto-filled GSTR-9 before filing.
 
-Ledra works out outward supplies (Tables 4 and 5), input tax credit on domestic purchases (Table 6B), tax payable (Table 9) and the HSN summaries (Tables 17 and 18). It does **not** work out exports and SEZ supplies, deemed exports, advances, reverse charge, imports, ISD, reversals (Table 7), amendments, or the cash/ITC paid columns of Table 9. Add those on the portal.
+Ledra works out outward supplies (Tables 4 and 5, with exports, SEZ supplies, deemed exports and reverse charge), input tax credit (Table 6, with imports of goods and services), credit given back or not allowed (Table 7), tax payable (Table 9) and the HSN summaries (Tables 17 and 18). It does **not** work out advances, ISD, amendments, the differences in Table 8, or the cash/ITC paid columns of Table 9. Add those on the portal.
 
 ## CMP-08 (composition dealers)
 

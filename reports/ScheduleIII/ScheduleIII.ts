@@ -148,7 +148,7 @@ abstract class ScheduleReport extends Report {
         fieldname: 'particulars',
         fieldtype: 'Data',
         label: t`Particulars`,
-        width: 4,
+        width: 5,
         align: 'left',
       },
       {
@@ -215,7 +215,7 @@ abstract class ScheduleReport extends Report {
           value: particulars,
           rawValue: particulars,
           align: 'left',
-          width: 4,
+          width: 5,
           bold,
           indent,
         },

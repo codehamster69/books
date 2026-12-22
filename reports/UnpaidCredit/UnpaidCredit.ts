@@ -105,7 +105,8 @@ export class UnpaidCredit extends Report {
   getActions(): Action[] {
     return [
       {
-        label: t`Make Entries`,
+        group: t`Make Entries`,
+        label: t`For all these bills`,
         type: 'primary',
         action: async () => {
           const made = await makeReversals(this.fyo, this.asOfDate!);

@@ -383,7 +383,7 @@ export class GSTR3B extends Report {
       ['4(A)(3)', t`Input tax credit, reverse charge`, data.itcReverseCharge],
       ['4(A)(5)', t`Input tax credit, all other`, data.itc],
       ['4(B)(1)', t`Credit that can't be claimed`, data.itcNotAllowed],
-      ['4(B)(2)', t`Credit given back, can be claimed later`, data.itcReversed],
+      ['4(B)(2)', t`Credit given back for now`, data.itcReversed],
       ['4(C)', t`Net input tax credit`, data.itcNet],
       ['4(D)(1)', t`Credit claimed again, part of 4(A)(5)`, data.itcReclaimed],
       ['', t`Net tax before set-off`, data.net],

@@ -35,6 +35,6 @@ export function roundTo(units: bigint, scale: number, showIn: ShowIn): string {
 
 export function getRoundingHint(totalIncome: bigint, scale: number): string {
   return totalIncome < HUNDRED_CRORE * 10n ** BigInt(scale)
-    ? t`Total income is below 100 crore rupees, so Schedule III asks for figures in hundreds, thousands, lakhs or millions.`
-    : t`Total income is 100 crore rupees or more, so Schedule III asks for figures in lakhs, millions or crores.`;
+    ? t`To file, show hundreds, thousands, lakhs or millions`
+    : t`To file, show lakhs, millions or crores`;
 }
