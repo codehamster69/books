@@ -13,11 +13,14 @@ import {
   BrowserWindowConstructorOptions,
   net,
   protocol,
+  session,
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { PRODUCT_NAME } from 'utils/brand';
+import { CONTENT_SECURITY_POLICY } from './main/contentSecurityPolicy';
+import { openExternal } from './main/openExternal';
 import registerAppLifecycleListeners from './main/registerAppLifecycleListeners';
 import registerAutoUpdaterListeners from './main/registerAutoUpdaterListeners';
 import type { OffsiteBackups } from './main/offsite';
@@ -66,12 +69,14 @@ export class Main {
     }
   }
 
+  // Never in an installed app: these load the dev server and turn the licence
+  // check off, and anyone can set an environment variable.
   get isDevelopment() {
-    return process.env.NODE_ENV === 'development';
+    return !app.isPackaged && process.env.NODE_ENV === 'development';
   }
 
   get isTest() {
-    return !!process.env.IS_TEST;
+    return !app.isPackaged && !!process.env.IS_TEST;
   }
 
   get isMac() {
@@ -131,15 +136,40 @@ export class Main {
     }
 
     this.setMainWindowListeners();
+    this.restrictMainWindow(this.mainWindow);
     await this.mainWindow.loadURL(this.winURL);
     if (this.isDevelopment && !this.isTest) {
       this.mainWindow.webContents.openDevTools();
     }
   }
 
+  /** Keeps the window on Ledra's own page, with only the access it uses. */
+  restrictMainWindow(window: BrowserWindow) {
+    const { webContents } = window;
+    webContents.setWindowOpenHandler(({ url }) => {
+      openExternal(url);
+      return { action: 'deny' };
+    });
+    webContents.on('will-navigate', (event) => {
+      if (new URL(event.url).origin !== new URL(this.winURL).origin) {
+        event.preventDefault();
+      }
+    });
+
+    const allowed = ['media', 'clipboard-sanitized-write'];
+    session.defaultSession.setPermissionRequestHandler(
+      (contents, permission, callback) =>
+        callback(contents === webContents && allowed.includes(permission))
+    );
+    session.defaultSession.setPermissionCheckHandler(
+      (contents, permission) =>
+        contents === webContents && allowed.includes(permission)
+    );
+  }
+
   setViteServerURL() {
     let port = 6969;
-    let host = '0.0.0.0';
+    let host = '127.0.0.1';
 
     if (process.env.VITE_PORT && process.env.VITE_HOST) {
       port = Number(process.env.VITE_PORT);
@@ -152,7 +182,7 @@ export class Main {
 
   registerAppProtocol() {
     const root = path.join(__dirname, 'src');
-    protocol.handle('app', (request) => {
+    protocol.handle('app', async (request) => {
       const { pathname } = new URL(request.url);
       const file = path.normalize(
         path.join(root, decodeURIComponent(pathname))
@@ -161,7 +191,11 @@ export class Main {
       if (!file.startsWith(root + path.sep)) {
         return new Response(null, { status: 404 });
       }
-      return net.fetch(pathToFileURL(file).toString());
+      const response = await net.fetch(pathToFileURL(file).toString());
+      const headers = new Headers(response.headers);
+      headers.set('Content-Security-Policy', CONTENT_SECURITY_POLICY);
+      headers.set('X-Content-Type-Options', 'nosniff');
+      return new Response(response.body, { status: response.status, headers });
     });
 
     // Use the registered protocol url to load the files.

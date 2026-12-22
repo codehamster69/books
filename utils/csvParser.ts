@@ -13,6 +13,33 @@ export function generateCSV(matrix: unknown[][]): string {
   return formattedRows.join('\r\n');
 }
 
+/**
+ * For csv files people open in Excel: text starting with =, +, - or @ would
+ * run as a formula there, and names and narrations can come from outside
+ * (imports, portal files). Such text gets a leading apostrophe; numbers and
+ * plain values like -120.50 or +91 98000 00000 stay as they are.
+ */
+export function guardFormulas(matrix: unknown[][]): unknown[][] {
+  return matrix.map((row) =>
+    row.map((item) =>
+      typeof item === 'string' &&
+      /^[\s\u0000-\u001f]*[=+\-@]/.test(item) &&
+      !/^\s*[+-]?[\d\s,.()-]*%?$/.test(item)
+        ? `'${item}`
+        : item
+    )
+  );
+}
+
+/** Undoes guardFormulas, so an exported file imports back unchanged. */
+export function unguardFormulas(matrix: string[][]): string[][] {
+  return matrix.map((row) =>
+    row.map((item) =>
+      /^'[\s\u0000-\u001f]*[=+\-@]/.test(item) ? item.slice(1) : item
+    )
+  );
+}
+
 function splitCsvBlock(text: string, splitter = '\r\n'): string[] {
   if (!text.endsWith(splitter)) {
     text += splitter;

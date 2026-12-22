@@ -94,6 +94,8 @@ export function safeNext(value: string | null, fallback = '/account'): string {
     // insist on our own origin.
     const url = new URL(value, location.origin);
     if (url.origin !== location.origin) return fallback;
+    // "/.//evil.com" resolves to the path "//evil.com", another site.
+    if (url.pathname.startsWith('//')) return fallback;
     return url.pathname + url.search + url.hash;
   } catch {
     return fallback;

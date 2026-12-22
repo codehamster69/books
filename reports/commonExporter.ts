@@ -3,7 +3,7 @@ import { PRODUCT_NAME } from 'utils/brand';
 import { Action } from 'fyo/model/types';
 import { Verb } from 'fyo/telemetry/types';
 import { getIsNullOrUndef } from 'utils';
-import { generateCSV } from 'utils/csvParser';
+import { generateCSV, guardFormulas } from 'utils/csvParser';
 import { generateXLSX } from 'utils/xlsx';
 import { Report } from './Report';
 import { ExportExtention, ReportCell } from './types';
@@ -272,7 +272,7 @@ export function getCsvData(
   reportData = report.reportData
 ): string {
   const csvMatrix = convertReportToCSVMatrix(report, reportData);
-  return generateCSV(csvMatrix);
+  return generateCSV(guardFormulas(csvMatrix));
 }
 
 function convertReportToCSVMatrix(

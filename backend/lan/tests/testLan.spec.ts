@@ -13,6 +13,7 @@ import {
   newNonce,
   newSharingCode,
   seal,
+  unseal,
 } from '../protocol';
 import { LanServer } from '../server';
 
@@ -288,6 +289,89 @@ test('a computer without a licence can only read', async (t) => {
   );
   const rows = (await e.request('call', 'getAll', ['UOM'])) as unknown[];
   t.ok(rows.length > 0, 'reads work');
+});
+
+test('no reply names another computer', async (t) => {
+  const a = client('a');
+  await client('d').request('call', 'insert', ['UOM', uom('Bale')]);
+  const feed = await a.request('changes', undefined, [1]);
+  t.match(JSON.stringify(feed), /Bale/, 'the change is listed');
+  // The id is what signs a computer in, so knowing it is being that user.
+  t.doesNotMatch(JSON.stringify(feed), /"client"/, 'without who made it');
+});
+
+test('a Viewer cannot post to the ledger over the network', async (t) => {
+  const viewer = client('viewer');
+  await viewer.request('auth', 'login', ['clerk', 'clerk-pass-1']);
+  for (const [method, ...args] of [
+    ['postLedgerEntries', 'JournalEntry', 'JV-1', []],
+    ['updateVoucherState', 'SalesInvoice', 'SINV-1', {}],
+  ]) {
+    await rejects(
+      t,
+      viewer.request('bespoke', method as string, args),
+      /Viewer users cannot post/,
+      method as string
+    );
+  }
+});
+
+test('a password reset or a removed user signs that person out', async (t) => {
+  const admin = client('a');
+  const viewer = client('viewer');
+  await admin.request('auth', 'resetPassword', ['clerk', 'clerk-pass-2']);
+  await rejects(
+    t,
+    viewer.request('call', 'getAll', ['UOM']),
+    /Sign in/,
+    'signed in with the old password'
+  );
+  await viewer.request('auth', 'login', ['clerk', 'clerk-pass-2']);
+
+  const other = client('other');
+  await other.request('auth', 'login', ['clerk', 'clerk-pass-2']);
+  await other.request('auth', 'changePassword', [
+    'clerk-pass-2',
+    'clerk-pass-3',
+  ]);
+  await rejects(
+    t,
+    viewer.request('call', 'getAll', ['UOM']),
+    /Sign in/,
+    'changing your password signs out your other computers'
+  );
+  t.ok(await other.request('call', 'getAll', ['UOM']), 'but not this one');
+});
+
+test('role changes reach signed-in computers at once', async (t) => {
+  const admin = client('a');
+  const role = {
+    name: 'Store',
+    doctypes: ['Item'],
+    canSubmit: false,
+    reports: false,
+  };
+  await admin.request('auth', 'saveRole', [role]);
+  await admin.request('auth', 'updateUser', ['clerk', { role: 'Store' }]);
+  const other = client('other');
+  const permissions = async () =>
+    (
+      (await other.request('auth', 'status')) as {
+        user: { permissions?: { doctypes: string[] } };
+      }
+    ).user.permissions?.doctypes;
+  t.deepEqual(await permissions(), ['Item'], 'new role');
+  await admin.request('auth', 'saveRole', [{ ...role, doctypes: ['Party'] }]);
+  t.deepEqual(await permissions(), ['Party'], 'changed role');
+});
+
+test('a shortened authentication tag is refused', (t) => {
+  const key = deriveLanKey(code);
+  const box = seal(key, { hello: 1 });
+  t.deepEqual(unseal(key, box), { hello: 1 });
+  const tag = Buffer.from(box.tag, 'base64').subarray(0, 4).toString('base64');
+  t.throws(() => unseal(key, { ...box, tag }));
+  t.end();
 });
 
 test('remote cannot close the host company', async (t) => {

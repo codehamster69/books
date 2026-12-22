@@ -16,10 +16,7 @@ export const BUSINESS = {
   brand: 'Ledra',
   /** Exactly as on the PAN (an individual's full name for now). */
   legalName: get('BUSINESS_LEGAL_NAME', 'Full legal name as on PAN'),
-  address: get(
-    'BUSINESS_ADDRESS',
-    'Ward No 13, Indra Colony, Banwas, Singhana, PO Singhana, Dist Jhunjhunun, Rajasthan 333516'
-  ).replace(/^\[(.*)\]$/, '$1'),
+  address: get('BUSINESS_ADDRESS', 'Business address'),
   phone: get('BUSINESS_PHONE', 'Contact phone number'),
   email: get('BUSINESS_EMAIL', 'Support email'),
   gstin,

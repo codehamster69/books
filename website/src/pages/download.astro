@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 
 const releasesUrl = 'https://github.com/codehamster69/books/releases/latest';
+const repoUrl = 'https://github.com/codehamster69/books';
 
 /**
  * Direct links to the newest release's installers, looked up when the site
@@ -51,6 +52,7 @@ const downloads = [
         ))}
       </div>
       <p class="trial-note">Not sure which Mac you have? Open the Apple menu and choose <strong>About This Mac</strong>. Older versions and other files are on the <a href={releasesUrl}>release page</a>.</p>
+      <p class="trial-note"><a href={version ? `${repoUrl}/tree/v${version}` : repoUrl}>Source code{version && ` for version ${version}`}</a></p>
     </div>
 
     <div class="box warn" id="warnings">

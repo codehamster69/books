@@ -149,10 +149,13 @@ export function seal(key: Buffer, value: unknown): SealedBox {
 
 /** The sealed value, or throws if it was not sealed with this key. */
 export function unseal(key: Buffer, box: SealedBox): unknown {
+  // Without a fixed length Node accepts tags as short as 4 bytes, which are
+  // far easier to forge.
   const decipher = createDecipheriv(
     'aes-256-gcm',
     key,
-    Buffer.from(box.iv, 'base64')
+    Buffer.from(box.iv, 'base64'),
+    { authTagLength: 16 }
   );
   decipher.setAuthTag(Buffer.from(box.tag, 'base64'));
   const text = Buffer.concat([

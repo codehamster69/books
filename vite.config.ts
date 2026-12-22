@@ -13,7 +13,7 @@ import { assistAssets } from './build/scripts/assistAssets.mjs';
  */
 export default () => {
   let port = 6969;
-  let host = '0.0.0.0';
+  let host = '127.0.0.1';
   if (process.env.VITE_PORT && process.env.VITE_HOST) {
     port = Number(process.env.VITE_PORT);
     host = process.env.VITE_HOST;
