@@ -93,7 +93,7 @@
 
     <div class="bg-gray-25 dark:bg-gray-875 grid grid-cols-9 gap-3 p-4">
       <div
-        class="col-span-3 flex w-full"
+        class="col-span-4 flex w-full"
         style="height: calc(100vh - var(--h-row-largest) - 2rem)"
       >
         <div class="flex flex-col w-full gap-3">
@@ -306,7 +306,7 @@
           bg-white
           border border-line
           rounded-md
-          col-span-6
+          col-span-5
           flex flex-col
           dark:bg-gray-850
         "
