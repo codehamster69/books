@@ -141,6 +141,11 @@ function getRegionalSidebar(): SidebarRoot[] {
           name: 'gstr2b-reconciliation',
           route: '/gstr-2b-reconciliation',
         },
+        {
+          label: t`Invoice Management (IMS)`,
+          name: 'ims',
+          route: '/ims',
+        },
       ],
     },
   ];
