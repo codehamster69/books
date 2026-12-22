@@ -35,6 +35,7 @@ export default defineConfig({
         { label: 'Daily work', items: [{ autogenerate: { directory: 'docs/daily' } }] },
         { label: 'GST', items: [{ autogenerate: { directory: 'docs/gst' } }] },
         { label: 'TDS and TCS', items: [{ autogenerate: { directory: 'docs/tds' } }] },
+        { label: 'Payroll', items: [{ autogenerate: { directory: 'docs/payroll' } }] },
         { label: 'Reports', items: [{ autogenerate: { directory: 'docs/reports' } }] },
         { label: 'Multi-user and security', items: [{ autogenerate: { directory: 'docs/security' } }] },
         { label: 'Account and licences', items: [{ autogenerate: { directory: 'docs/account' } }] },
