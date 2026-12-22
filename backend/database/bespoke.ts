@@ -1,6 +1,7 @@
 import {
   AuditLogVerification,
   Cashflow,
+  GroupFigureRow,
   IncomeExpense,
   LedgerRangeTotal,
   LedgerTotalsRange,
@@ -295,6 +296,45 @@ export class BespokeQueries {
       `,
       [...bindings, minFrom, maxTo]
     )) as LedgerRangeTotal[];
+  }
+
+  /**
+   * Debit and credit totals per account and calendar month over the whole
+   * history, for the Group Accounts figures file, in one pass over the
+   * ledger. Entries of parties that have a GSTIN or PAN are also split by
+   * party. Shipments carry the customer's name on their stock and cost of
+   * goods entries, which are not dealings with that party, so they are
+   * never split.
+   */
+  static async getGroupFigures(
+    db: DatabaseCore,
+    scale: number = DEFAULT_MONEY_SCALE
+  ): Promise<GroupFigureRow[]> {
+    const idColumns: string[] = [];
+    for (const column of ['gstin', 'pan']) {
+      if (await db.knex!.schema.hasColumn(ModelNameEnum.Party, column)) {
+        idColumns.push(`trim(coalesce(${column}, '')) <> ''`);
+      }
+    }
+
+    return (await db.knex!.raw(`
+      with identified as (
+        select name from Party where ${idColumns.join(' or ') || 'false'}
+      )
+      select
+        account,
+        substr(date, 1, 7) as month,
+        case
+          when referenceType <> 'Shipment' and party in identified then party
+          else ''
+        end as dealingWith,
+        ${sqlExactSum([{ column: 'debit', sign: 1 }], 'debit', scale)},
+        ${sqlExactSum([{ column: 'credit', sign: 1 }], 'credit', scale)}
+      from AccountingLedgerEntry
+      where reverted = false
+      group by account, month, dealingWith
+      order by account, month, dealingWith
+    `)) as GroupFigureRow[];
   }
 
   static async getStockQuantity(

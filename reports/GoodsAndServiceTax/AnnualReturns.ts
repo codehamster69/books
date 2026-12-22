@@ -2,6 +2,7 @@ import { Fyo, t } from 'fyo';
 import { Action } from 'fyo/model/types';
 import { DateTime } from 'luxon';
 import { ModelNameEnum } from 'models/types';
+import type { ReversalReason } from 'regional/in/itc';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
@@ -19,6 +20,13 @@ import {
   getGstr9Data,
   sumItc,
 } from './gstr9';
+import {
+  buildGstr4Json,
+  getCompositionCategory,
+  Gstr4Data,
+  Gstr4Item,
+  getGstr4Data,
+} from './gstr4';
 
 type Amounts = Partial<Gstr9Amounts>;
 
@@ -26,6 +34,16 @@ function currentFinancialYear() {
   const today = DateTime.local();
   return today.month >= 4 ? today.year : today.year - 1;
 }
+
+const table7Rows: [string, ReversalReason][] = [
+  ['7A', 'Rule 37'],
+  ['7A1', 'Rule 37A'],
+  ['7A2', 'Rule 38'],
+  ['7C', 'Rule 42'],
+  ['7D', 'Rule 43'],
+  ['7E', 'Section 17(5)'],
+  ['7H', 'Other'],
+];
 
 const yearOptions = () => {
   const current = currentFinancialYear();
@@ -211,10 +229,27 @@ export class GSTR9 extends GstSummaryReport {
         ...sumItc(data.itcRcmRegistered),
         txval: undefined,
       }),
+      this.amountRow('6E', t`ITC on import of goods, inputs`, {
+        iamt: data.itcImportGoods.ip.iamt,
+      }),
+      this.amountRow('6E', t`ITC on import of goods, capital goods`, {
+        iamt: data.itcImportGoods.cg.iamt,
+      }),
       this.amountRow('6F', t`ITC on import of services`, {
         ...data.itcImportServices,
         txval: undefined,
       }),
+      this.amountRow('6H', t`ITC claimed again`, {
+        ...data.itcReclaimed,
+        txval: undefined,
+      }),
+      blank,
+      ...table7Rows.map(([section, reason]) =>
+        this.amountRow(section, t`ITC given back: ${reason}`, {
+          ...data.itcReversed[reason],
+          txval: undefined,
+        })
+      ),
       blank,
       this.amountRow(
         '9',
@@ -389,5 +424,164 @@ export class CMP08 extends GstSummaryReport {
 
   getActions(): Action[] {
     return [];
+  }
+}
+
+/** GSTR-4 (composition annual return) from the books, with its JSON. */
+export class GSTR4 extends GstSummaryReport {
+  static title = t`GSTR-4 Annual Return`;
+  static reportName = 'gstr-4';
+
+  year?: string;
+  data?: Gstr4Data;
+
+  setDefaultFilters() {
+    this.year ??= String(currentFinancialYear() - 1);
+  }
+
+  getFilters(): Field[] {
+    return [
+      {
+        fieldtype: 'Select',
+        fieldname: 'year',
+        label: t`Financial Year`,
+        options: yearOptions(),
+        required: true,
+      } as Field,
+    ];
+  }
+
+  async getGstin() {
+    return (await this.fyo.getValue(
+      ModelNameEnum.AccountingSettings,
+      'gstin'
+    )) as string | null;
+  }
+
+  async setReportData() {
+    this.setDefaultFilters();
+    this.shouldRefresh = false;
+    this.data = undefined;
+    if (!getCompositionCategory(this.fyo)) {
+      this.reportData = [
+        this.amountRow(
+          '',
+          t`Choose your composition category in Settings (GST) first.`,
+          {}
+        ),
+      ];
+      return;
+    }
+    this.loading = true;
+    try {
+      this.data = await getGstr4Data(this.fyo, Number(this.year));
+      this.reportData = this.getRows(this.data);
+      if (!(await this.getGstin())) {
+        this.reportData.unshift(
+          this.amountRow('', t`Please set GSTIN in General Settings.`, {}, true)
+        );
+      }
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  getRows(data: Gstr4Data): ReportRow[] {
+    const rows: ReportRow[] = [];
+    for (const text of [...data.blockers, ...data.notes]) {
+      rows.push(this.amountRow('', text, {}));
+    }
+    const section = (table: string, title: string) =>
+      rows.push(this.amountRow(table, title, {}, true));
+    const lines = (table: string, who: string, items: Gstr4Item[]) => {
+      for (const item of items) {
+        rows.push(this.amountRow(table, `${who} @ ${item.rt}%`, item));
+      }
+    };
+
+    section('4A', t`Purchases from registered suppliers`);
+    for (const row of data.b2bor) {
+      lines('4A', row.ctin, row.itms);
+    }
+    section('4B', t`Reverse charge purchases from registered suppliers`);
+    for (const row of data.b2br) {
+      lines('4B', row.ctin, row.itms);
+    }
+    section('4C', t`Purchases from unregistered suppliers`);
+    for (const row of data.b2bur) {
+      const who = row.cpan || t`No PAN`;
+      lines(
+        '4C',
+        row.rchrg === 'Y' ? t`${who}, reverse charge` : who,
+        row.itms
+      );
+    }
+    section('4D', t`Import of services`);
+    lines('4D', t`Services from abroad`, data.imps);
+
+    section('5', t`Tax as per your CMP-08 quarters (the portal fills this)`);
+    rows.push(
+      this.amountRow('5', t`Outward supplies (including exempt)`, {
+        txval: data.cmp08.outward,
+        camt: data.cmp08.cgst,
+        samt: data.cmp08.sgst,
+      }),
+      this.amountRow(
+        '5',
+        t`Inward supplies on reverse charge`,
+        data.cmp08.reverseCharge
+      )
+    );
+
+    section('6', t`Supplies for the year by tax rate`);
+    for (const row of data.outward) {
+      if (row.txval !== 0) {
+        rows.push(this.amountRow('6', t`Outward supplies at ${row.rt}%`, row));
+      }
+    }
+    for (const item of data.inward) {
+      rows.push(
+        this.amountRow('6', t`Reverse charge purchases at ${item.rt}%`, item)
+      );
+    }
+    return rows;
+  }
+
+  getActions(): Action[] {
+    return [
+      {
+        group: t`Export`,
+        label: 'JSON',
+        type: 'primary',
+        action: async () => {
+          const { getSavePath } = await import('src/utils/ui');
+          const { showToast } = await import('src/utils/interactive');
+          const gstin = await this.getGstin();
+          if (!gstin || !getCompositionCategory(this.fyo)) {
+            showToast({
+              type: 'error',
+              message: !gstin
+                ? t`Please set GSTIN in General Settings.`
+                : t`Choose your composition category in Settings (GST) first.`,
+            });
+            return;
+          }
+          const year = Number(this.year);
+          const data = await getGstr4Data(this.fyo, year);
+          if (data.blockers.length) {
+            showToast({ type: 'error', message: data.blockers[0] });
+            return;
+          }
+          const { filePath, canceled } = await getSavePath(
+            `GSTR4_${gstin}_${year}-${String(year + 1).slice(2)}`,
+            'json'
+          );
+          if (canceled || !filePath) {
+            return;
+          }
+          await saveExportData(buildGstr4Json(data, gstin), filePath);
+        },
+      },
+    ];
   }
 }

@@ -1,0 +1,12 @@
+{
+  "name": "LandedCostCharge",
+  "fields": [
+    {
+      "fieldname": "billOfEntry",
+      "label": "Bill of Entry",
+      "fieldtype": "Link",
+      "target": "BillOfEntry"
+    }
+  ],
+  "tableFields": ["description", "billOfEntry", "account", "amount"]
+}

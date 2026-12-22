@@ -405,17 +405,21 @@ function getShippingBill(doc: Invoice) {
 }
 
 export async function loadItems(fyo: Fyo, names: string[]) {
-  const map = new Map<string, { hsn?: string; unit?: string }>();
+  const map = new Map<
+    string,
+    { hsn?: string; unit?: string; isService?: boolean }
+  >();
   const unique = [...new Set(names.filter(Boolean))];
   for (let i = 0; i < unique.length; i += 500) {
     const rows = await fyo.db.getAllRaw(ModelNameEnum.Item, {
-      fields: ['name', 'hsnCode', 'unit'],
+      fields: ['name', 'hsnCode', 'unit', 'itemType'],
       filters: { name: ['in', unique.slice(i, i + 500)] },
     });
     for (const row of rows) {
       map.set(row.name as string, {
         hsn: (row.hsnCode as string) || undefined,
         unit: (row.unit as string) || undefined,
+        isService: row.itemType === 'Service',
       });
     }
   }

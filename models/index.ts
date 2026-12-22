@@ -49,6 +49,7 @@ import { Tax } from './baseModels/Tax/Tax';
 import { TaxSummary } from './baseModels/TaxSummary/TaxSummary';
 import { Batch } from './inventory/Batch';
 import { InventorySettings } from './inventory/InventorySettings';
+import { LandedCost } from './inventory/LandedCost';
 import { Location } from './inventory/Location';
 import { PurchaseReceipt } from './inventory/PurchaseReceipt';
 import { PurchaseReceiptItem } from './inventory/PurchaseReceiptItem';
@@ -121,6 +122,7 @@ export const models = {
   Tax,
   TaxSummary,
   // Inventory Models
+  LandedCost,
   InventorySettings,
   StockMovement,
   BillOfMaterials,
@@ -154,6 +156,14 @@ export async function getRegionalModels(
   const { PurchaseInvoice } = await import(
     './regionalModels/in/PurchaseInvoice'
   );
+  const { PurchaseInvoiceItem } = await import(
+    './regionalModels/in/PurchaseInvoiceItem'
+  );
+  const { BillOfEntry } = await import('./regionalModels/in/BillOfEntry');
+  const { BillOfEntryItem } = await import(
+    './regionalModels/in/BillOfEntryItem'
+  );
+  const { ItcReversal } = await import('./regionalModels/in/ItcReversal');
   const { TdsChallan } = await import('./regionalModels/in/TdsChallan');
   const { TcsChallan } = await import('./regionalModels/in/TcsChallan');
   const { Item } = await import('./regionalModels/in/Item');
@@ -161,16 +171,24 @@ export async function getRegionalModels(
     './regionalModels/in/TaxBlockOpening'
   );
   const { SalesInvoice } = await import('./regionalModels/in/SalesInvoice');
+  const { Gstr9cStatement } = await import(
+    './regionalModels/in/Gstr9cStatement'
+  );
   const { payrollModels } = await import('./regionalModels/in/payroll');
   return {
     ...payrollModels,
     Address,
     Party,
     PurchaseInvoice,
+    PurchaseInvoiceItem,
+    BillOfEntry,
+    BillOfEntryItem,
+    ItcReversal,
     SalesInvoice,
     Item,
     TdsChallan,
     TcsChallan,
     TaxBlockOpening,
+    Gstr9cStatement,
   };
 }

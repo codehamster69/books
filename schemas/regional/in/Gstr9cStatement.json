@@ -1,0 +1,58 @@
+{
+  "name": "Gstr9cStatement",
+  "label": "GSTR-9C Statement",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Financial Year",
+      "fieldtype": "Data",
+      "required": true
+    },
+    {
+      "fieldname": "actName",
+      "label": "Name of Act",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "accountsLeftOut",
+      "label": "Accounts Left Out",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "expenseHeads",
+      "label": "Expense Heads",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "amounts",
+      "label": "Amounts",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "reasons6",
+      "label": "Reasons for Table 6",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "reasons8",
+      "label": "Reasons for Table 8",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "reasons10",
+      "label": "Reasons for Table 10",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "reasons13",
+      "label": "Reasons for Table 13",
+      "fieldtype": "Text"
+    },
+    {
+      "fieldname": "reasons15",
+      "label": "Reasons for Table 15",
+      "fieldtype": "Text"
+    }
+  ]
+}

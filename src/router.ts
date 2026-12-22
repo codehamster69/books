@@ -2,6 +2,7 @@ import ChartOfAccounts from 'src/pages/ChartOfAccounts.vue';
 import CommonForm from 'src/pages/CommonForm/CommonForm.vue';
 import Dashboard from 'src/pages/Dashboard/Dashboard.vue';
 import Gstr2bReconciliation from 'src/pages/Gstr2bReconciliation.vue';
+import ImsActions from 'src/pages/ImsActions.vue';
 import GetStarted from 'src/pages/GetStarted.vue';
 import EDocumentsExport from 'src/pages/EDocumentsExport.vue';
 import BankReconciliation from 'src/pages/BankReconciliation.vue';
@@ -118,6 +119,21 @@ const routes: RouteRecordRaw[] = [
     path: '/gstr-2b-reconciliation',
     name: 'GSTR-2B Reconciliation',
     component: Gstr2bReconciliation,
+  },
+  {
+    path: '/ims',
+    name: 'Invoice Management (IMS)',
+    component: ImsActions,
+  },
+  {
+    path: '/gstr-9c',
+    name: 'GSTR-9C',
+    component: () => import('src/pages/Gstr9c.vue'),
+  },
+  {
+    path: '/group-accounts',
+    name: 'Group Accounts',
+    component: () => import('src/pages/GroupAccounts.vue'),
   },
   {
     path: '/import-from-tally',
@@ -242,7 +258,8 @@ router.beforeEach((to) => {
   if (
     (path.startsWith('/settings') && !can('settings')) ||
     (path.startsWith('/import-wizard') && !can('import')) ||
-    (path.startsWith('/report/') && !can('reports'))
+    ((path.startsWith('/report/') || path === '/group-accounts') &&
+      !can('reports'))
   ) {
     return '/';
   }

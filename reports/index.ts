@@ -12,10 +12,11 @@ import { GeneralLedger } from './GeneralLedger/GeneralLedger';
 import { GSTR1 } from './GoodsAndServiceTax/GSTR1';
 import { GSTR2 } from './GoodsAndServiceTax/GSTR2';
 import { GSTR3B } from './GoodsAndServiceTax/GSTR3B';
-import { CMP08, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
+import { CMP08, GSTR4, GSTR9 } from './GoodsAndServiceTax/AnnualReturns';
 import { GstCheck } from './GoodsAndServiceTax/GstCheck';
 import { ITC04 } from './JobWork/ITC04';
 import { MsmeDues } from './MsmeDues/MsmeDues';
+import { UnpaidCredit } from './UnpaidCredit/UnpaidCredit';
 import {
   OutstandingPayables,
   OutstandingReceivables,
@@ -30,6 +31,10 @@ import { PostDatedCheques } from './PostDatedCheques/PostDatedCheques';
 import { PartyStatement } from './PartyStatement/PartyStatement';
 import { PurchaseRegister, SalesRegister } from './Registers/Registers';
 import { SalesmanCommission } from './SalesmanCommission/SalesmanCommission';
+import {
+  ScheduleBalanceSheet,
+  ScheduleProfitAndLoss,
+} from './ScheduleIII/ScheduleIII';
 import { CashFlow } from './CashFlow/CashFlow';
 import { RatioAnalysis } from './RatioAnalysis/RatioAnalysis';
 import { FundsFlowReport } from './FundsFlow/FundsFlow';
@@ -49,6 +54,8 @@ export const reports = {
   DayBook,
   ProfitAndLoss,
   BalanceSheet,
+  ScheduleBalanceSheet,
+  ScheduleProfitAndLoss,
   TrialBalance,
   CashFlow,
   RatioAnalysis,
@@ -60,6 +67,7 @@ export const reports = {
   OutstandingReceivables,
   OutstandingPayables,
   MsmeDues,
+  UnpaidCredit,
   OverdueBills,
   PartyStatement,
   SalesRegister,
@@ -72,6 +80,7 @@ export const reports = {
   GSTR3B,
   GSTR9,
   CMP08,
+  GSTR4,
   GstCheck,
   ITC04,
   TdsDeductions,

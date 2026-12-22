@@ -4,6 +4,7 @@ import { DateTime } from 'luxon';
 import { Action, ListViewSettings } from 'fyo/model/types';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
 import { ModelNameEnum } from 'models/types';
+import { Money } from 'pesa';
 import { getInvoiceActions, getTransactionStatusColumn } from '../../helpers';
 import { Invoice } from '../Invoice/Invoice';
 import { PurchaseInvoiceItem } from '../PurchaseInvoiceItem/PurchaseInvoiceItem';
@@ -91,6 +92,21 @@ export class PurchaseInvoice extends Invoice {
     }
   }
 
+  /** Where the tax on this bill goes: by default, all to the tax accounts. */
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async getTaxPostings(): Promise<{ account: string; amount: Money }[]> {
+    return (this.taxes ?? []).map(({ account, amount }) => ({
+      account: account!,
+      amount: amount!,
+    }));
+  }
+
+  /** Tax per unit, by item and batch, that counts in the value of stock. */
+  // eslint-disable-next-line @typescript-eslint/require-await
+  async getTaxInStockCost(): Promise<Map<string, Money>> {
+    return new Map();
+  }
+
   async getPosting() {
     // A return posts on the opposite sides of the original bill. Returns made
     // from a bill carry negative quantities and totals, so their amounts are
@@ -113,14 +129,12 @@ export class PurchaseInvoice extends Invoice {
       await posting.debit(item.account!, item.amount!.mul(exchangeRate));
     }
 
-    if (this.taxes) {
-      for (const tax of this.taxes) {
-        if (this.isReturn) {
-          await posting.credit(tax.account!, tax.amount!.mul(exchangeRate));
-          continue;
-        }
-        await posting.debit(tax.account!, tax.amount!.mul(exchangeRate));
+    for (const { account, amount } of await this.getTaxPostings()) {
+      if (this.isReturn) {
+        await posting.credit(account, amount.mul(exchangeRate));
+        continue;
       }
+      await posting.debit(account, amount.mul(exchangeRate));
     }
 
     const discountAmount = this.getTotalDiscount();

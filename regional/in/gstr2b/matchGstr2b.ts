@@ -18,7 +18,7 @@ import {
 import type { Gstr2bDocType, Gstr2bDocument, Gstr2bTaxes } from './parseGstr2b';
 
 export interface BookPurchaseDocument extends Gstr2bTaxes {
-  /** PurchaseInvoice name in Ledra */
+  /** Name in Ledra of the PurchaseInvoice, or of the BillOfEntry */
   name: string;
   party: string;
   gstin: string;

@@ -5,6 +5,13 @@ import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { getStateCode } from 'regional/in/gst-rules';
 import { isZeroRated } from 'regional/in/gstSupply';
+import {
+  getImportIgst,
+  getItcReversals,
+  ImportIgst,
+  isPermanentReversal,
+  ItcReversalRow,
+} from 'regional/in/itc';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData } from 'reports/types';
 import { Field } from 'schemas/types';
@@ -40,14 +47,24 @@ export interface GSTR3BData {
   interStateUnregistered: { place: string; taxable: Money; igst: Money }[];
   /** 3.2 inter-state supplies to composition dealers, by place of supply */
   interStateComposition: { place: string; taxable: Money; igst: Money }[];
+  /** 4(A)(1) IGST paid to customs on bills of entry */
+  itcImportGoods: TaxHeads;
   /** 4(A)(2) input tax credit on services from abroad */
   itcImportServices: TaxHeads;
   /** 4(A)(3) input tax credit on other purchases under reverse charge */
   itcReverseCharge: TaxHeads;
   /** 4(A)(5) input tax credit from registered suppliers, all other ITC */
   itc: TaxHeads;
+  /** 4(B)(1) credit that can never be claimed; it is in 4(A) as well */
+  itcNotAllowed: TaxHeads;
+  /** 4(B)(2) credit given back that can be claimed again later */
+  itcReversed: TaxHeads;
+  /** 4(D)(1) credit claimed again; it is in 4(A)(5) as well */
+  itcReclaimed: TaxHeads;
+  /** 4(C) = 4(A) - 4(B) */
+  itcNet: TaxHeads;
   /**
-   * tax on outward supplies less all ITC, per head, before cross-utilisation;
+   * tax on outward supplies less the net ITC, per head, before cross-utilisation;
    * the reverse charge tax is owed on top of it
    */
   net: TaxHeads;
@@ -57,6 +74,8 @@ interface Source {
   row: GSTRRow;
   gstType?: string;
   lines: Gstr1Line[];
+  /** For purchases, per line: credit can't be claimed */
+  blocked?: boolean[];
 }
 
 function addHeads<T extends TaxHeads>(into: T, from: TaxHeads): T {
@@ -87,7 +106,9 @@ const byPlace = (totals: PlaceTotals) =>
 export function summarizeGSTR3B(
   fyo: Fyo,
   sales: Source[],
-  purchases: Source[]
+  purchases: Source[],
+  imports: ImportIgst[] = [],
+  reversals: ItcReversalRow[] = []
 ): GSTR3BData {
   const zero = () => fyo.pesa(0);
   const noTax = () => ({ igst: zero(), cgst: zero(), sgst: zero() });
@@ -99,9 +120,14 @@ export function summarizeGSTR3B(
     nonGst: zero(),
     interStateUnregistered: [],
     interStateComposition: [],
+    itcImportGoods: noTax(),
     itcImportServices: noTax(),
     itcReverseCharge: noTax(),
     itc: noTax(),
+    itcNotAllowed: noTax(),
+    itcReversed: noTax(),
+    itcReclaimed: noTax(),
+    itcNet: noTax(),
     net: noTax(),
   };
 
@@ -142,10 +168,13 @@ export function summarizeGSTR3B(
   data.interStateUnregistered = byPlace(unregistered);
   data.interStateComposition = byPlace(composition);
 
-  for (const { row, gstType, lines } of purchases) {
-    for (const line of lines) {
+  for (const { row, gstType, lines, blocked } of purchases) {
+    for (const [index, line] of lines.entries()) {
       if (line.kind !== 'taxable') {
         continue;
+      }
+      if (blocked?.[index] && (row.gstin || row.reverseCharge === 'Y')) {
+        addHeads(data.itcNotAllowed, line);
       }
       if (row.reverseCharge === 'Y') {
         addLine(data.reverseCharge, line);
@@ -162,12 +191,34 @@ export function summarizeGSTR3B(
     }
   }
 
+  for (const { igst, blocked } of imports) {
+    addHeads(data.itcImportGoods, { ...noTax(), igst });
+    if (blocked) {
+      addHeads(data.itcNotAllowed, { ...noTax(), igst });
+    }
+  }
+  for (const row of reversals) {
+    if (row.type === 'Reclaim') {
+      addHeads(data.itc, row);
+      addHeads(data.itcReclaimed, row);
+    } else {
+      addHeads(
+        isPermanentReversal(row.reason) ? data.itcNotAllowed : data.itcReversed,
+        row
+      );
+    }
+  }
+
   for (const head of ['igst', 'cgst', 'sgst'] as const) {
+    data.itcNet[head] = data.itc[head]
+      .add(data.itcImportGoods[head])
+      .add(data.itcImportServices[head])
+      .add(data.itcReverseCharge[head])
+      .sub(data.itcNotAllowed[head])
+      .sub(data.itcReversed[head]);
     data.net[head] = data.outward[head]
       .add(data.zeroRated[head])
-      .sub(data.itc[head])
-      .sub(data.itcImportServices[head])
-      .sub(data.itcReverseCharge[head]);
+      .sub(data.itcNet[head]);
   }
   return data;
 }
@@ -191,6 +242,7 @@ async function loadSources(
       row: report.getGstrRowFromDoc(doc, gstin),
       gstType: report._partyMap.get(doc.party!)?.gstType,
       lines: await getGstr1Lines(report.fyo, doc, items),
+      blocked: (doc.items ?? []).map((item) => !!item.get('blockedCredit')),
     });
   }
   return sources;
@@ -207,7 +259,13 @@ export async function getGSTR3BData(
   )) as string | null;
   const sales = await loadSources(new GSTR1(fyo), fromDate, toDate, gstin);
   const purchases = await loadSources(new GSTR2(fyo), fromDate, toDate, gstin);
-  return summarizeGSTR3B(fyo, sales, purchases);
+  return summarizeGSTR3B(
+    fyo,
+    sales,
+    purchases,
+    await getImportIgst(fyo, fromDate, toDate),
+    await getItcReversals(fyo, fromDate, toDate)
+  );
 }
 
 const amount = (money: Money) => Number(money.round(2));
@@ -253,9 +311,16 @@ export function getGSTR3BJson(
     itc_elg: {
       itc_avl: [
         { ty: 'OTH', ...taxes(data.itc) },
+        { ty: 'IMPG', ...taxes(data.itcImportGoods) },
         { ty: 'IMPS', ...taxes(data.itcImportServices) },
         { ty: 'ISRC', ...taxes(data.itcReverseCharge) },
       ],
+      itc_rev: [
+        { ty: 'RUL', ...taxes(data.itcNotAllowed) },
+        { ty: 'OTH', ...taxes(data.itcReversed) },
+      ],
+      itc_net: taxes(data.itcNet),
+      itc_inelg: [{ ty: 'RUL', ...taxes(data.itcReclaimed) }],
     },
   });
 }
@@ -309,6 +374,7 @@ export class GSTR3B extends Report {
             Partial<TaxedTotals>
           ]
       ),
+      ['4(A)(1)', t`Input tax credit, import of goods`, data.itcImportGoods],
       [
         '4(A)(2)',
         t`Input tax credit, import of services`,
@@ -316,6 +382,10 @@ export class GSTR3B extends Report {
       ],
       ['4(A)(3)', t`Input tax credit, reverse charge`, data.itcReverseCharge],
       ['4(A)(5)', t`Input tax credit, all other`, data.itc],
+      ['4(B)(1)', t`Credit that can't be claimed`, data.itcNotAllowed],
+      ['4(B)(2)', t`Credit given back for now`, data.itcReversed],
+      ['4(C)', t`Net input tax credit`, data.itcNet],
+      ['4(D)(1)', t`Credit claimed again, part of 4(A)(5)`, data.itcReclaimed],
       ['', t`Net tax before set-off`, data.net],
       [
         '',

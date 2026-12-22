@@ -226,9 +226,21 @@ function getRegionalSidebar(): SidebarRoot[] {
           route: '/report/GSTR9',
         },
         {
+          label: t`GSTR-9C Reconciliation`,
+          name: 'gstr9c',
+          route: '/gstr-9c',
+          hidden: () => !!fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
           label: t`CMP-08`,
           name: 'cmp08',
           route: '/report/CMP08',
+          hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
+        },
+        {
+          label: t`GSTR-4 Annual`,
+          name: 'gstr4',
+          route: '/report/GSTR4',
           hidden: () => !fyo.singles.AccountingSettings?.compositionCategory,
         },
         {
@@ -250,6 +262,22 @@ function getRegionalSidebar(): SidebarRoot[] {
           label: t`GSTR-2B Reconciliation`,
           name: 'gstr2b-reconciliation',
           route: '/gstr-2b-reconciliation',
+        },
+        {
+          label: t`Bills Unpaid for 180 Days`,
+          name: 'unpaid-credit',
+          route: '/report/UnpaidCredit',
+        },
+        {
+          label: t`GST Credit Given Back`,
+          name: 'itc-reversal',
+          route: '/list/ItcReversal',
+          schemaName: 'ItcReversal',
+        },
+        {
+          label: t`Invoice Management (IMS)`,
+          name: 'ims',
+          route: '/ims',
         },
       ],
     },
@@ -293,6 +321,12 @@ function getInventorySidebar(): SidebarRoot[] {
           name: 'purchase-receipt',
           route: '/list/PurchaseReceipt',
           schemaName: 'PurchaseReceipt',
+        },
+        {
+          label: t`Landed Cost`,
+          name: 'landed-cost',
+          route: '/list/LandedCost',
+          schemaName: 'LandedCost',
         },
         {
           label: t`Stock Ledger`,
@@ -359,6 +393,13 @@ function getQuickEntrySidebar(): SidebarRoot {
   };
 }
 
+// The Schedule III Line field comes with the Indian regional schemas.
+function hasScheduleThree(): boolean {
+  return !!fyo.schemaMap.Account?.fields.some(
+    (field) => field.fieldname === 'scheduleLine'
+  );
+}
+
 function getReportSidebar() {
   return {
     label: t`Reports`,
@@ -392,6 +433,23 @@ function getReportSidebar() {
         label: t`Balance Sheet`,
         name: 'balance-sheet',
         route: '/report/BalanceSheet',
+      },
+      {
+        label: t`Balance Sheet (Sch. III)`,
+        name: 'balance-sheet-schedule-iii',
+        route: '/report/ScheduleBalanceSheet',
+        hidden: () => !hasScheduleThree(),
+      },
+      {
+        label: t`P&L (Sch. III)`,
+        name: 'profit-and-loss-schedule-iii',
+        route: '/report/ScheduleProfitAndLoss',
+        hidden: () => !hasScheduleThree(),
+      },
+      {
+        label: t`Group Accounts`,
+        name: 'group-accounts',
+        route: '/group-accounts',
       },
       {
         label: t`Trial Balance`,
@@ -611,6 +669,13 @@ function getCompleteSidebar(): SidebarConfig {
           name: 'purchase-invoices',
           route: '/list/PurchaseInvoice',
           schemaName: 'PurchaseInvoice',
+        },
+        {
+          label: t`Bills of Entry (Imports)`,
+          name: 'bills-of-entry',
+          route: '/list/BillOfEntry',
+          schemaName: 'BillOfEntry',
+          hidden: () => !fyo.schemaMap.BillOfEntry,
         },
         {
           label: t`Purchase Payments`,

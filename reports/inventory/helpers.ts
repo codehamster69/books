@@ -56,7 +56,8 @@ function getQueue(
   return queues[item][location][batch];
 }
 
-async function getTrackedItems(fyo: Fyo, items: string[]) {
+/** Of these items, the ones that carry stock. */
+export async function getTrackedItems(fyo: Fyo, items: string[]) {
   const rows = await fyo.db.getAllRaw(ModelNameEnum.Item, {
     fields: ['name'],
     filters: { name: ['in', items], trackItem: true },

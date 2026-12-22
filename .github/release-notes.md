@@ -1,15 +1,18 @@
-**Ledra** is GST-ready accounting for Indian businesses. This version closes security gaps, so please update, first on the computer that shares its books over an office network.
+**Ledra** is GST-ready accounting for Indian businesses. This version adds payroll and the GST returns and company accounts that were still missing.
 
 ## What's new
 
-- **A simpler look.** Home says in plain sentences who owes you and what is due, and each bill shows its next step.
-- **Backups outside your computer.** Copy your books automatically to Google Drive or a second folder, and restore them on a new computer.
-- **More GST covered.** Exports, SEZ supplies and reverse charge now carry through to GSTR-1, GSTR-3B, GSTR-9, e-invoices and e-way bills.
-- **Everyday work.** Recurring vouchers, a period lock, dues to MSME suppliers, fixed assets with depreciation, salesman commission and barcode labels.
-- **Safer sharing.** Stricter checks on who may post, stronger office network protection, and password resets that sign that person out everywhere. Only an Admin can now change print templates or restore a backup.
-- **Smaller download**, and the licence notices under **About**.
+- **Payroll.** Employees, monthly pay runs with PF, ESI, professional tax, labour welfare fund and income tax, payslips, PF and ESI files, the salary TDS return (Form 138, April to December) and payroll reports. Have your accountant check the first month's salaries, and check the PF and ESI files when you first upload them: we have not yet tried them on the portals.
+- **More GST returns.** GSTR-4 for composition dealers, GSTR-9C, and accepting or rejecting suppliers' bills for the Invoice Management System (IMS).
+- **Goods from abroad.** Enter the bill of entry to claim the IGST paid to customs, and add duty and freight to the cost of the goods.
+- **GST credit you can't claim.** Tick it on the bill and it becomes part of the cost. Ledra also lists bills unpaid for 180 days, whose credit has to be given back.
+- **Accounts for companies.** Balance Sheet and Profit and Loss in the Schedule III format, and the combined figures of several companies.
 
-**Check your stock entries:** earlier versions valued purchase receipts with GST included and posted goods returns the wrong way round. Receipts and returns entered before this version keep their old postings until you cancel them and enter them again. Ask your accountant before changing a period you have already filed.
+These returns and statements follow the GST portal's own offline tools and published rules, but no chartered accountant has checked them yet. Compare the figures with your accountant before you file.
+
+**Changed on new bills:** goods from a supplier abroad no longer carry GST on the supplier's bill, because customs collects it. For composition dealers, GST on purchases is now a cost. Bills already posted stay as they are.
+
+**Coming from a version before 0.40?** Those versions valued purchase receipts with GST included and posted goods returns the wrong way round. Such entries keep their old postings until you cancel them and enter them again.
 
 ## Which file do I need?
 

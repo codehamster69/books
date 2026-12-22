@@ -1,0 +1,188 @@
+{
+  "name": "Account",
+  "fields": [
+    {
+      "fieldname": "scheduleLine",
+      "label": "Schedule III Line",
+      "fieldtype": "Select",
+      "placeholder": "Automatic",
+      "options": [
+        {
+          "value": "Automatic",
+          "label": "Automatic"
+        },
+        {
+          "value": "shareCapital",
+          "label": "Share capital"
+        },
+        {
+          "value": "reserves",
+          "label": "Reserves and surplus"
+        },
+        {
+          "value": "shareWarrants",
+          "label": "Money received against share warrants"
+        },
+        {
+          "value": "shareApplication",
+          "label": "Share application money pending allotment"
+        },
+        {
+          "value": "longTermBorrowings",
+          "label": "Long-term borrowings"
+        },
+        {
+          "value": "deferredTaxLiabilities",
+          "label": "Deferred tax liabilities (net)"
+        },
+        {
+          "value": "otherLongTermLiabilities",
+          "label": "Other long-term liabilities"
+        },
+        {
+          "value": "longTermProvisions",
+          "label": "Long-term provisions"
+        },
+        {
+          "value": "shortTermBorrowings",
+          "label": "Short-term borrowings"
+        },
+        {
+          "value": "tradePayables",
+          "label": "Trade payables"
+        },
+        {
+          "value": "otherCurrentLiabilities",
+          "label": "Other current liabilities"
+        },
+        {
+          "value": "shortTermProvisions",
+          "label": "Short-term provisions"
+        },
+        {
+          "value": "propertyPlantEquipment",
+          "label": "Property, Plant and Equipment"
+        },
+        {
+          "value": "intangibleAssets",
+          "label": "Intangible assets"
+        },
+        {
+          "value": "capitalWorkInProgress",
+          "label": "Capital work-in-progress"
+        },
+        {
+          "value": "intangiblesUnderDevelopment",
+          "label": "Intangible assets under development"
+        },
+        {
+          "value": "nonCurrentInvestments",
+          "label": "Non-current investments"
+        },
+        {
+          "value": "deferredTaxAssets",
+          "label": "Deferred tax assets (net)"
+        },
+        {
+          "value": "longTermLoans",
+          "label": "Long-term loans and advances"
+        },
+        {
+          "value": "otherNonCurrentAssets",
+          "label": "Other non-current assets"
+        },
+        {
+          "value": "currentInvestments",
+          "label": "Current investments"
+        },
+        {
+          "value": "inventories",
+          "label": "Inventories"
+        },
+        {
+          "value": "tradeReceivables",
+          "label": "Trade receivables"
+        },
+        {
+          "value": "cash",
+          "label": "Cash and cash equivalents"
+        },
+        {
+          "value": "shortTermLoans",
+          "label": "Short-term loans and advances"
+        },
+        {
+          "value": "otherCurrentAssets",
+          "label": "Other current assets"
+        },
+        {
+          "value": "revenue",
+          "label": "Revenue from operations"
+        },
+        {
+          "value": "otherIncome",
+          "label": "Other income"
+        },
+        {
+          "value": "materialsConsumed",
+          "label": "Cost of materials consumed"
+        },
+        {
+          "value": "purchases",
+          "label": "Purchases of Stock-in-Trade"
+        },
+        {
+          "value": "inventoryChanges",
+          "label": "Changes in inventories of finished goods, work-in-progress and Stock-in-Trade"
+        },
+        {
+          "value": "employeeBenefits",
+          "label": "Employee benefits expense"
+        },
+        {
+          "value": "financeCosts",
+          "label": "Finance costs"
+        },
+        {
+          "value": "depreciation",
+          "label": "Depreciation and amortization expense"
+        },
+        {
+          "value": "otherExpenses",
+          "label": "Other expenses"
+        },
+        {
+          "value": "exceptionalItems",
+          "label": "Exceptional items"
+        },
+        {
+          "value": "extraordinaryItems",
+          "label": "Extraordinary items"
+        },
+        {
+          "value": "currentTax",
+          "label": "Current tax"
+        },
+        {
+          "value": "deferredTax",
+          "label": "Deferred tax"
+        },
+        {
+          "value": "discontinuingProfit",
+          "label": "Profit/(loss) from discontinuing operations"
+        },
+        {
+          "value": "discontinuingTax",
+          "label": "Tax expense of discontinuing operations"
+        }
+      ]
+    }
+  ],
+  "quickEditFields": [
+    "rootType",
+    "parentAccount",
+    "accountType",
+    "isGroup",
+    "scheduleLine"
+  ]
+}

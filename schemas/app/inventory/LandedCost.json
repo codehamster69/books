@@ -1,0 +1,81 @@
+{
+  "name": "LandedCost",
+  "label": "Landed Cost",
+  "naming": "autoincrement",
+  "isSubmittable": true,
+  "fields": [
+    {
+      "fieldname": "date",
+      "label": "Date",
+      "fieldtype": "Date",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "distributeBy",
+      "label": "Share Out By",
+      "fieldtype": "Select",
+      "required": true,
+      "default": "Value",
+      "options": [
+        {
+          "value": "Value",
+          "label": "Value of the goods"
+        },
+        {
+          "value": "Quantity",
+          "label": "Quantity"
+        }
+      ],
+      "section": "Default"
+    },
+    {
+      "fieldname": "receipts",
+      "label": "Purchase Receipts",
+      "fieldtype": "Table",
+      "target": "LandedCostReceipt",
+      "required": true,
+      "edit": true,
+      "section": "Goods Received"
+    },
+    {
+      "fieldname": "charges",
+      "label": "Costs to Add",
+      "fieldtype": "Table",
+      "target": "LandedCostCharge",
+      "required": true,
+      "edit": true,
+      "section": "Costs to Add"
+    },
+    {
+      "fieldname": "items",
+      "label": "Share of Each Item",
+      "fieldtype": "Table",
+      "target": "LandedCostItem",
+      "readOnly": true,
+      "section": "Share of Each Item"
+    },
+    {
+      "fieldname": "total",
+      "label": "Total Cost Added",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "stockAmount",
+      "label": "Added to Stock",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    },
+    {
+      "fieldname": "soldAmount",
+      "label": "For Goods Already Sold or Moved",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Amounts"
+    }
+  ],
+  "quickEditFields": ["date", "distributeBy", "total"]
+}

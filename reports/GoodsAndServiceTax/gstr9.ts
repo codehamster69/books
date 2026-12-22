@@ -9,14 +9,19 @@
  * against a file from the GST portal's offline tool, so compare the figures
  * with the portal's auto-filled GSTR-9 before filing.
  *
- * Not worked out (Ledra has no data for them): advances, import of goods,
- * ISD, reversals (Table 7), amendments, and the paid-through-cash/ITC columns
- * of Table 9.
+ * Not worked out (Ledra has no data for them): advances, ISD, amendments,
+ * and the paid-through-cash/ITC columns of Table 9.
  */
 import type { Fyo } from 'fyo';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { isZeroRated } from 'regional/in/gstSupply';
+import {
+  getImportIgst,
+  getItcReversals,
+  ItcHeads,
+  ReversalReason,
+} from 'regional/in/itc';
 import { GSTR2 } from './GSTR2';
 import { getGstr1Data, getGstr1Lines, Gstr1Line, loadItems } from './gstr1Json';
 
@@ -77,6 +82,12 @@ export interface Gstr9Data {
   itcRcmRegistered: Record<ItcType, Gstr9Amounts>;
   /** 6F: services from abroad */
   itcImportServices: Gstr9Amounts;
+  /** 6E: IGST paid to customs on goods, inputs and capital goods */
+  itcImportGoods: Record<'ip' | 'cg', Gstr9Amounts>;
+  /** 6H: credit given back earlier and claimed again */
+  itcReclaimed: Gstr9Amounts;
+  /** Table 7: credit given back or not allowed, by reason */
+  itcReversed: Record<ReversalReason, Gstr9Amounts>;
   hsnOutward: Gstr9HsnRow[];
   hsnInward: Gstr9HsnRow[];
   warnings: string[];
@@ -96,6 +107,12 @@ function add(into: Gstr9Amounts, line: Gstr1Line, sign = 1) {
   into.iamt = round(into.iamt + sign * line.igst.float);
   into.camt = round(into.camt + sign * line.cgst.float);
   into.samt = round(into.samt + sign * line.sgst.float);
+}
+
+function addTax(into: Gstr9Amounts, heads: Partial<ItcHeads>) {
+  into.iamt = round(into.iamt + (heads.igst?.float ?? 0));
+  into.camt = round(into.camt + (heads.cgst?.float ?? 0));
+  into.samt = round(into.samt + (heads.sgst?.float ?? 0));
 }
 
 function addHsn(rows: Map<string, Gstr9HsnRow>, line: Gstr1Line) {
@@ -265,6 +282,29 @@ export async function getInwardTotals(
   const itcRcmRegistered = byType();
   const itcImportServices = empty();
   const reverseCharge = empty();
+  const itcImportGoods = { ip: empty(), cg: empty() };
+  const itcReclaimed = empty();
+  const itcReversed: Record<ReversalReason, Gstr9Amounts> = {
+    'Rule 37': empty(),
+    'Rule 37A': empty(),
+    'Rule 38': empty(),
+    'Rule 42': empty(),
+    'Rule 43': empty(),
+    'Section 17(5)': empty(),
+    Other: empty(),
+  };
+  for (const row of await getImportIgst(fyo, fromDate, toDate)) {
+    addTax(row.capitalGoods ? itcImportGoods.cg : itcImportGoods.ip, row);
+    if (row.blocked) {
+      addTax(itcReversed['Section 17(5)'], { igst: row.igst });
+    }
+  }
+  for (const row of await getItcReversals(fyo, fromDate, toDate)) {
+    addTax(
+      row.type === 'Reclaim' ? itcReclaimed : itcReversed[row.reason],
+      row
+    );
+  }
   const hsnInward = new Map<string, Gstr9HsnRow>();
   const warnings: string[] = [];
   for (const doc of docs) {
@@ -284,6 +324,9 @@ export async function getInwardTotals(
       }
       if (isRcm) {
         add(reverseCharge, line);
+      }
+      if (item.get('blockedCredit')) {
+        addTax(itcReversed['Section 17(5)'], line);
       }
       if (isRcm && isAbroad) {
         add(itcImportServices, line);
@@ -307,6 +350,9 @@ export async function getInwardTotals(
     itcRcmUnregistered,
     itcRcmRegistered,
     itcImportServices,
+    itcImportGoods,
+    itcReclaimed,
+    itcReversed,
     reverseCharge,
     hsnInward: sortHsn(hsnInward),
     warnings,
@@ -385,10 +431,25 @@ export function buildGstr9Json(data: Gstr9Data, gstin: string): string {
       supp_non_rchrg: itcRows(data.itc),
       supp_rchrg_unreg: itcRows(data.itcRcmUnregistered),
       supp_rchrg_reg: itcRows(data.itcRcmRegistered),
+      iog: (['ip', 'cg'] as const).map((itc_typ) => ({
+        itc_typ,
+        iamt: data.itcImportGoods[itc_typ].iamt,
+        csamt: 0,
+      })),
+      itc_clmd: pick(data.itcReclaimed),
       ios: {
         iamt: data.itcImportServices.iamt,
         csamt: data.itcImportServices.csamt,
       },
+    },
+    table7: {
+      rule37: pick(data.itcReversed['Rule 37']),
+      rule37A: pick(data.itcReversed['Rule 37A']),
+      rule38: pick(data.itcReversed['Rule 38']),
+      rule42: pick(data.itcReversed['Rule 42']),
+      rule43: pick(data.itcReversed['Rule 43']),
+      sec17: pick(data.itcReversed['Section 17(5)']),
+      other: [{ desc: 'Other', ...pick(data.itcReversed.Other) }],
     },
     table9: {
       iamt: payable(data.taxableTurnover.iamt),
