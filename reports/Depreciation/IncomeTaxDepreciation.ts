@@ -68,7 +68,10 @@ export async function getIncomeTaxDepreciation(
 
 /** Depreciation under the Income-tax Act, by block of assets. */
 export class IncomeTaxDepreciation extends YearReport {
-  static title = t`Depreciation (Income Tax)`;
+  static get title(): string {
+    return t`Depreciation (Income Tax)`;
+  }
+
   static reportName = 'income-tax-depreciation';
 
   columnList: YearColumn[] = [

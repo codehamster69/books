@@ -24,6 +24,10 @@
         v-else-if="doc"
         class="overflow-auto custom-scroll custom-scroll-thumb1"
       >
+        <section v-if="isSystemTab" class="p-4 border-b border-line">
+          <div class="text-muted text-sm mb-1">{{ t`Language` }}</div>
+          <LanguageSelector class="w-60" />
+        </section>
         <CommonFormSection
           v-for="([name, fields], idx) in activeGroup.entries()"
           :key="name + idx"
@@ -89,10 +93,8 @@
         class="
           mt-auto
           px-4
-          flex
-          gap-6
-          overflow-x-auto
-          no-scrollbar
+          flex flex-wrap
+          gap-x-6
           border-t border-line
           flex-shrink-0
           sticky
@@ -122,6 +124,7 @@ import { ModelNameEnum } from 'models/types';
 import { PRODUCT_NAME } from 'utils/brand';
 import { Field, Schema } from 'schemas/types';
 import Button from 'src/components/Button.vue';
+import LanguageSelector from 'src/components/Controls/LanguageSelector.vue';
 import OffsiteBackup from 'src/components/OffsiteBackup.vue';
 import FormContainer from 'src/components/FormContainer.vue';
 import FormHeader from 'src/components/FormHeader.vue';
@@ -153,6 +156,7 @@ const NETWORK_TAB = 'Network';
 
 export default defineComponent({
   components: {
+    LanguageSelector,
     OffsiteBackup,
     FormContainer,
     Button,
@@ -195,6 +199,9 @@ export default defineComponent({
     };
   },
   computed: {
+    isSystemTab(): boolean {
+      return this.activeTab === ModelNameEnum.SystemSettings;
+    },
     showBackups(): boolean {
       // Backups of a shared company are made on the computer that has it.
       return (

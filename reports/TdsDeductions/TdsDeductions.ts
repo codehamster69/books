@@ -120,7 +120,10 @@ export async function getTdsDeductions(
 }
 
 export class TdsDeductions extends Report {
-  static title = t`TDS Deductions`;
+  static get title(): string {
+    return t`TDS Deductions`;
+  }
+
   static reportName = 'tds-deductions';
 
   fromDate?: string;

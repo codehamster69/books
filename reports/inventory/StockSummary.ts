@@ -9,7 +9,10 @@ import type { Field } from 'schemas/types';
 import type { StockSummaryRow } from './stockSummaryTypes';
 
 export class StockSummary extends Report {
-  static title = t`Stock Summary`;
+  static get title(): string {
+    return t`Stock Summary`;
+  }
+
   static reportName = 'stock-summary';
   static isInventory = true;
 

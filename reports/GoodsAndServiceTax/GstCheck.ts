@@ -11,7 +11,10 @@ import { GstIssue, getGstIssues } from './gstIssues';
  * voucher or party that needs fixing.
  */
 export class GstCheck extends Report {
-  static title = t`GST Check`;
+  static get title(): string {
+    return t`GST Check`;
+  }
+
   static reportName = 'gst-check';
 
   fromDate?: string;

@@ -290,13 +290,19 @@ abstract class Register extends Report {
 }
 
 export class SalesRegister extends Register {
-  static title = t`Sales Register`;
+  static get title(): string {
+    return t`Sales Register`;
+  }
+
   static reportName = 'sales-register';
   readonly registerType = ModelNameEnum.SalesInvoice;
 }
 
 export class PurchaseRegister extends Register {
-  static title = t`Purchase Register`;
+  static get title(): string {
+    return t`Purchase Register`;
+  }
+
   static reportName = 'purchase-register';
   readonly registerType = ModelNameEnum.PurchaseInvoice;
 }

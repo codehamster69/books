@@ -316,9 +316,12 @@ export default defineComponent({
   async activated() {
     toggleSidebar(false);
     validateIsPosSettingsSet(fyo);
-    this.setCouponCodeDoc();
-    this.setSinvDoc();
-    await this.setDefaultCustomer();
+    // Keep a half-made bill when the cashier looks at another page.
+    if (!this.sinvDoc.items?.length || !this.sinvDoc.notInserted) {
+      this.setCouponCodeDoc();
+      this.setSinvDoc();
+      await this.setDefaultCustomer();
+    }
     this.setShortcuts();
     this.addQuickQtyListeners();
 

@@ -106,7 +106,7 @@
             class="font-normal"
             >{{
               ' ' +
-              (importer.valueMatrix.length === 2
+              (importer.valueMatrix.length === 1
                 ? t`${importer.valueMatrix.length} row added.`
                 : t`${importer.valueMatrix.length} rows added.`)
             }}</span
@@ -522,6 +522,11 @@ export default defineComponent({
       return [...this.importer.templateFieldsMap.values()]
         .filter((f) => {
           if (assigned.has(f.fieldKey) || !f.required) {
+            return false;
+          }
+
+          // The usual number series is used when the sheet has none.
+          if (f.fieldname === 'numberSeries') {
             return false;
           }
 
@@ -944,7 +949,7 @@ export default defineComponent({
       await showDialog({
         title: this.t`Submit entries?`,
         type: 'info',
-        details: this.t`Should entries be submitted after syncing?`,
+        detail: this.t`Should entries be submitted after syncing?`,
         buttons: [
           {
             label: this.t`Yes`,

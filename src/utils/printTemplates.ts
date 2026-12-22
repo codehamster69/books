@@ -270,7 +270,7 @@ async function setGstBillValues(
           ? invoice.getItemTaxableAmount(item).float
           : item.amount?.float ?? 0;
       lines.push(
-        getGstLine({ hsnCode: String(item.hsnCode ?? ''), taxable, taxes })
+        getGstLine({ hsnCode: String(item.hsnCode || ''), taxable, taxes })
       );
     }
 

@@ -8,7 +8,11 @@ import { getIsNullOrUndef } from 'utils';
 import { ColumnField, ReportData } from './types';
 
 export abstract class Report extends Observable<RawValue> {
-  static title: string;
+  // A getter, so that it follows the language that is loaded later.
+  static get title(): string {
+    return '';
+  }
+
   static reportName: string;
   static isInventory = false;
 

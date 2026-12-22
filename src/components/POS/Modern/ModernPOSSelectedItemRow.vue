@@ -148,7 +148,7 @@
           :df="{
             fieldtype: 'Currency',
             fieldname: 'discountAmount',
-            label: 'Discount Amount',
+            label: t`Discount Amount`,
           }"
           @click="handleOpenKeyboard(row, 'itemDiscountAmount')"
           class="col-span-2"

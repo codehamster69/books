@@ -4,7 +4,10 @@ import { column, Table } from './PayrollReport';
 import { TaxYearPayrollReport } from './TaxYearPayrollReport';
 
 export class StatutoryBonus extends TaxYearPayrollReport {
-  static title = t`Yearly Bonus`;
+  static get title(): string {
+    return t`Yearly Bonus`;
+  }
+
   static reportName = 'statutory-bonus';
 
   async getTable(): Promise<Table> {

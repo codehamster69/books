@@ -257,7 +257,6 @@
       v-if="creatingDemo"
       :open="creatingDemo"
       :show-x="false"
-      :full-width="true"
       :percent="creationPercent"
       :message="creationMessage"
     />

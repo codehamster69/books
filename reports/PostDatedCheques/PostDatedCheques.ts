@@ -124,7 +124,10 @@ export async function getPostDatedCheques(
 }
 
 export class PostDatedCheques extends Report {
-  static title = t`Post-dated Cheques`;
+  static get title(): string {
+    return t`Post-dated Cheques`;
+  }
+
   static reportName = 'post-dated-cheques';
 
   asOfDate?: string;

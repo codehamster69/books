@@ -10,7 +10,7 @@
           options: templateList.map((n) => ({ label: n, value: n })),
         }"
         input-class="text-base py-0 h-8"
-        class="w-40"
+        class="w-60"
         :border="true"
         :value="templateName ?? ''"
         @change="onTemplateNameChange"

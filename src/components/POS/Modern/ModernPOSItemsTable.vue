@@ -154,20 +154,20 @@ export default defineComponent({
           fieldname: 'name',
           fieldtype: 'Data',
           label: t`Item`,
-          placeholder: 'Item',
+          placeholder: this.t`Item`,
           readOnly: true,
         },
         {
           fieldname: 'rate',
           label: t`Rate`,
-          placeholder: 'Rate',
+          placeholder: this.t`Rate`,
           fieldtype: 'Currency',
           readOnly: true,
         },
         {
           fieldname: 'unit',
           label: t`Unit`,
-          placeholder: 'Unit',
+          placeholder: this.t`Unit`,
           fieldtype: 'Data',
           target: 'UOM',
           readOnly: true,
@@ -177,7 +177,7 @@ export default defineComponent({
       fields.splice(2, 0, {
         fieldname: 'availableQty',
         label: t`Qty`,
-        placeholder: 'Available Qty',
+        placeholder: this.t`Available Qty`,
         fieldtype: 'Float',
         readOnly: true,
       });

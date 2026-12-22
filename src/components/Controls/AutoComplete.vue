@@ -323,8 +323,14 @@ export default {
         return;
       }
 
+      const current = this.options.find((o) => o.value === this.value);
+      if (label === (current?.label ?? this.value)) {
+        return;
+      }
+
       if (this.suggestions.length === 0) {
-        this.triggerChange(label);
+        const option = this.options.find((o) => o.label === label);
+        this.triggerChange(option?.value ?? label);
         return;
       }
 

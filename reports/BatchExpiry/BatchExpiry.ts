@@ -19,7 +19,10 @@ const columns: [keyof BatchStock, string, 'Data' | 'Date' | 'Float' | 'Int'][] =
 
 /** Batches in stock by expiry, to sell or return them before they lapse. */
 export class BatchExpiry extends Report {
-  static title = t`Batch Expiry`;
+  static get title(): string {
+    return t`Batch Expiry`;
+  }
+
   static reportName = 'batch-expiry';
 
   asOfDate?: string;

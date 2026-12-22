@@ -56,7 +56,10 @@ export async function makeReversals(
 
 /** Bills whose GST credit has to go back, or may be taken back (rule 37). */
 export class UnpaidCredit extends Report {
-  static title = t`Bills Unpaid for 180 Days`;
+  static get title(): string {
+    return t`Bills Unpaid for 180 Days`;
+  }
+
   static reportName = 'bills-unpaid-180-days';
 
   asOfDate?: string;

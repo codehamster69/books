@@ -130,7 +130,10 @@ export async function getOverdueBills(
 }
 
 export class OverdueBills extends Report {
-  static title = t`Overdue Bills and Interest`;
+  static get title(): string {
+    return t`Overdue Bills and Interest`;
+  }
+
   static reportName = 'overdue-bills';
 
   billType?: BillType;

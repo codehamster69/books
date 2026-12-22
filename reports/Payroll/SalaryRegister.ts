@@ -9,7 +9,10 @@ import { MonthlyPayrollReport } from './MonthlyPayrollReport';
 import { column, Table, Values } from './PayrollReport';
 
 export class SalaryRegister extends MonthlyPayrollReport {
-  static title = t`Salary Register`;
+  static get title(): string {
+    return t`Salary Register`;
+  }
+
   static reportName = 'salary-register';
 
   employee?: string;

@@ -320,7 +320,10 @@ function round(fyo: Fyo, value: Money): number {
 }
 
 export class SalesmanCommission extends Report {
-  static title = t`Salesman Commission`;
+  static get title(): string {
+    return t`Salesman Commission`;
+  }
+
   static reportName = 'salesman-commission';
 
   fromDate?: string;

@@ -105,7 +105,10 @@ export async function getTcsCollections(
 }
 
 export class TcsCollections extends Report {
-  static title = t`TCS Collections`;
+  static get title(): string {
+    return t`TCS Collections`;
+  }
+
   static reportName = 'tcs-collections';
 
   fromDate?: string;

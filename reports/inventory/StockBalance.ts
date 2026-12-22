@@ -9,7 +9,10 @@ import { StockLedger } from './StockLedger';
 import { ReferenceType, SerialNumberStatus } from './types';
 
 export class StockBalance extends StockLedger {
-  static title = t`Stock Balance`;
+  static get title(): string {
+    return t`Stock Balance`;
+  }
+
   static reportName = 'stock-balance';
   static isInventory = true;
 
@@ -123,7 +126,7 @@ export class StockBalance extends StockLedger {
     if (this.hasBatches) {
       batch.push({
         fieldname: 'batch',
-        label: 'Batch',
+        label: t`Batch`,
         fieldtype: 'Link',
       });
     }
@@ -131,7 +134,7 @@ export class StockBalance extends StockLedger {
     if (this.showSerialNumbers && this.hasSerialNumbers) {
       serialNumber.push({
         fieldname: 'serialNumber',
-        label: 'Serial Number',
+        label: t`Serial Number`,
         fieldtype: 'Data',
       });
     }
@@ -145,59 +148,59 @@ export class StockBalance extends StockLedger {
       },
       {
         fieldname: 'item',
-        label: 'Item',
+        label: t`Item`,
         fieldtype: 'Link',
       },
       {
         fieldname: 'location',
-        label: 'Location',
+        label: t`Location`,
         fieldtype: 'Link',
       },
       ...batch,
       ...serialNumber,
       {
         fieldname: 'balanceQuantity',
-        label: 'Balance Qty.',
+        label: t`Balance Qty.`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'balanceValue',
-        label: 'Balance Value',
+        label: t`Balance Value`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'openingQuantity',
-        label: 'Opening Qty.',
+        label: t`Opening Qty.`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'openingValue',
-        label: 'Opening Value',
+        label: t`Opening Value`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'incomingQuantity',
-        label: 'In Qty.',
+        label: t`In Qty.`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'incomingValue',
-        label: 'In Value',
+        label: t`In Value`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'outgoingQuantity',
-        label: 'Out Qty.',
+        label: t`Out Qty.`,
         fieldtype: 'Float',
       },
       {
         fieldname: 'outgoingValue',
-        label: 'Out Value',
+        label: t`Out Value`,
         fieldtype: 'Currency',
       },
       {
         fieldname: 'valuationRate',
-        label: 'Valuation rate',
+        label: t`Valuation Rate`,
         fieldtype: 'Currency',
       },
     ];

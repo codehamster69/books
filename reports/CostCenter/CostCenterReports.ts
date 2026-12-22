@@ -77,7 +77,10 @@ const dateFilters = (): Field[] => [
 
 /** Income, expense and profit of each cost centre in a period. */
 export class CostCenterSummary extends SimpleReport {
-  static title = t`Cost Centre Summary`;
+  static get title(): string {
+    return t`Cost Centre Summary`;
+  }
+
   static reportName = 'cost-center-summary';
 
   fromDate?: string;
@@ -160,7 +163,10 @@ export class CostCenterSummary extends SimpleReport {
 
 /** Each budgeted account against what was actually posted. */
 export class BudgetVsActual extends SimpleReport {
-  static title = t`Budget vs Actual`;
+  static get title(): string {
+    return t`Budget vs Actual`;
+  }
+
   static reportName = 'budget-vs-actual';
 
   budget?: string;

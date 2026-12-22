@@ -111,7 +111,10 @@ export async function getBankReconciliation(
 }
 
 export class BankReconciliation extends Report {
-  static title = t`Bank Reconciliation`;
+  static get title(): string {
+    return t`Bank Reconciliation`;
+  }
+
   static reportName = 'bank-reconciliation';
 
   account?: string;

@@ -361,7 +361,10 @@ abstract class ScheduleReport extends Report {
 }
 
 export class ScheduleBalanceSheet extends ScheduleReport {
-  static title = t`Balance Sheet (Schedule III)`;
+  static get title(): string {
+    return t`Balance Sheet (Schedule III)`;
+  }
+
   static reportName = 'balance-sheet-schedule-iii';
 
   getColumnLabel(date: string) {
@@ -428,7 +431,10 @@ export class ScheduleBalanceSheet extends ScheduleReport {
 }
 
 export class ScheduleProfitAndLoss extends ScheduleReport {
-  static title = t`Profit and Loss (Schedule III)`;
+  static get title(): string {
+    return t`Profit and Loss (Schedule III)`;
+  }
+
   static reportName = 'profit-and-loss-schedule-iii';
 
   getColumnLabel(date: string) {

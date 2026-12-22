@@ -148,7 +148,7 @@
           <p v-if="problem" class="text-red-600">{{ problem }}</p>
           <template v-else-if="pages.length">
             <p class="mb-3">
-              {{ t`${labels.length} labels on ${pages.length} pages` }}
+              {{ t`Labels: ${labels.length}, pages: ${pages.length}` }}
               <span v-if="pages.length > previewLimit">
                 {{ t`(showing the first ${previewLimit})` }}
               </span>
@@ -312,7 +312,7 @@ export default defineComponent({
         return {
           pages,
           problem: missing
-            ? t`${missing} items have no barcode. Give them one or set their labels to 0.`
+            ? t`Items without a barcode: ${missing}. Give them one or set their labels to 0.`
             : '',
         };
       } catch (error) {

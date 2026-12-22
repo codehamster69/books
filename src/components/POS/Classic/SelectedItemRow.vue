@@ -32,7 +32,7 @@
       :df="{
         fieldname: 'quantity',
         fieldtype: 'Int',
-        label: 'Quantity',
+        label: t`Quantity`,
       }"
       size="small"
       :border="false"
@@ -74,7 +74,7 @@
     :df="{
       fieldname: 'transferUnit',
       fieldtype: 'Data',
-      label: 'Unit',
+      label: t`Unit`,
     }"
     size="small"
     :border="false"
@@ -123,7 +123,7 @@
         :df="{
           fieldtype: 'Int',
           fieldname: 'transferQuantity',
-          label: 'Transfer Quantity',
+          label: t`Transfer Quantity`,
         }"
         size="medium"
         :border="true"
@@ -158,7 +158,7 @@
         :df="{
           fieldname: 'quantity',
           fieldtype: 'Float',
-          label: 'Quantity',
+          label: t`Quantity`,
         }"
         size="medium"
         :min="0"
@@ -178,7 +178,7 @@
         :df="{
           fieldtype: 'Currency',
           fieldname: 'rate',
-          label: 'Rate',
+          label: t`Rate`,
         }"
         size="medium"
         :show-label="true"
@@ -194,7 +194,7 @@
         :df="{
           fieldtype: 'Currency',
           fieldname: 'discountAmount',
-          label: 'Discount Amount',
+          label: t`Discount Amount`,
         }"
         class="col-span-2"
         size="medium"
@@ -212,7 +212,7 @@
         :df="{
           fieldtype: 'Float',
           fieldname: 'itemDiscountPercent',
-          label: 'Discount Percent',
+          label: t`Discount Percent`,
         }"
         size="medium"
         :show-label="true"

@@ -16,7 +16,7 @@
         "
         class="relative"
       >
-        <Button class="w-40" @click="toggleDropdown"> Create </Button>
+        <Button class="w-40" @click="toggleDropdown">{{ t`Create` }}</Button>
         <div
           v-if="showDropdown"
           class="

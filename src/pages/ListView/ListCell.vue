@@ -1,6 +1,8 @@
 <template>
   <div class="flex items-center truncate" :class="cellClass">
-    <span v-if="!customRenderer" class="truncate">{{ columnValue }}</span>
+    <span v-if="!customRenderer" class="truncate" :title="fullValue">{{
+      columnValue
+    }}</span>
     <component :is="(customRenderer as {})" v-else />
   </div>
 </template>
@@ -34,13 +36,8 @@ export default defineComponent({
       const value = this.row[this.column.fieldname];
 
       if (isField(column)) {
-        // Most entries carry a date but no time of day; don't show 00:00:00
-        if (
-          column.fieldtype === 'Datetime' &&
-          value instanceof Date &&
-          !value.getHours() &&
-          !value.getMinutes()
-        ) {
+        // The time of day does not fit; it is in the tooltip
+        if (column.fieldtype === 'Datetime' && value instanceof Date) {
           return fyo.format(value, 'Date');
         }
 
@@ -48,6 +45,14 @@ export default defineComponent({
       }
 
       return column.display?.(value, fyo) ?? '';
+    },
+    fullValue(): string | undefined {
+      const value = this.row[this.column.fieldname];
+      const hasTime =
+        this.column.fieldtype === 'Datetime' &&
+        value instanceof Date &&
+        (value.getHours() || value.getMinutes());
+      return hasTime ? fyo.format(value, 'Datetime') : undefined;
     },
     customRenderer() {
       const { render } = this.column as ColumnConfig;

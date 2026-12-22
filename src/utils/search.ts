@@ -200,7 +200,7 @@ function getReportList(fyo: Fyo): SearchItem[] {
         return false;
       }
 
-      if (report.title.startsWith('GST') && !hasGstin) {
+      if (report.reportName.startsWith('gst') && !hasGstin) {
         return false;
       }
 

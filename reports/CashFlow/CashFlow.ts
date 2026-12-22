@@ -134,7 +134,10 @@ export async function getCashFlow(
 }
 
 export class CashFlow extends Report {
-  static title = t`Cash Flow`;
+  static get title(): string {
+    return t`Cash Flow`;
+  }
+
   static reportName = 'cash-flow';
 
   fromDate?: string;

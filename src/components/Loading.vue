@@ -1,8 +1,17 @@
 <template>
   <div
     v-if="open && !close"
-    class="absolute bottom-0 flex justify-end pb-6 pe-6"
-    :style="{ width: fullWidth ? '100%' : 'calc(100% - 12rem)' }"
+    class="
+      fixed
+      bottom-0
+      end-0
+      z-10
+      flex
+      justify-end
+      pb-6
+      pe-6
+      pointer-events-none
+    "
   >
     <!-- Loading Continer -->
     <div
@@ -15,7 +24,7 @@
         py-3
         items-center
         w-96
-        z-10
+        pointer-events-auto
         bg-white
         dark:bg-gray-900
         rounded-lg
@@ -74,7 +83,6 @@ export default {
     open: { type: Boolean, default: false },
     percent: { type: Number, default: 0.5 },
     message: { type: String, default: '' },
-    fullWidth: { type: Boolean, default: false },
     showX: { type: Boolean, default: true },
   },
   data() {

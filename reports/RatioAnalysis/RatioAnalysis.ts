@@ -135,7 +135,10 @@ export async function getRatios(
 }
 
 export class RatioAnalysis extends Report {
-  static title = t`Ratio Analysis`;
+  static get title(): string {
+    return t`Ratio Analysis`;
+  }
+
   static reportName = 'ratio-analysis';
 
   fromDate?: string;

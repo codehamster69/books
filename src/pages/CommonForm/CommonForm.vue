@@ -121,10 +121,8 @@
         class="
           mt-auto
           px-4
-          flex
-          gap-6
-          overflow-x-auto
-          no-scrollbar
+          flex flex-wrap
+          gap-x-6
           border-t border-line
           flex-shrink-0
           sticky

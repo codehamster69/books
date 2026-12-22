@@ -207,7 +207,10 @@ export async function getFundsFlow(
 }
 
 export class FundsFlowReport extends Report {
-  static title = t`Funds Flow`;
+  static get title(): string {
+    return t`Funds Flow`;
+  }
+
   static reportName = 'funds-flow';
 
   fromDate?: string;

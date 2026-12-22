@@ -132,13 +132,19 @@ abstract class Outstanding extends Report {
 }
 
 export class OutstandingReceivables extends Outstanding {
-  static title = t`Outstanding Receivables`;
+  static get title(): string {
+    return t`Outstanding Receivables`;
+  }
+
   static reportName = 'outstanding-receivables';
   readonly invoiceType = ModelNameEnum.SalesInvoice;
 }
 
 export class OutstandingPayables extends Outstanding {
-  static title = t`Outstanding Payables`;
+  static get title(): string {
+    return t`Outstanding Payables`;
+  }
+
   static reportName = 'outstanding-payables';
   readonly invoiceType = ModelNameEnum.PurchaseInvoice;
 }

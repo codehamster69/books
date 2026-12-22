@@ -119,7 +119,10 @@ abstract class GstSummaryReport extends Report {
 
 /** GSTR-9 figures from the books, with a JSON export. */
 export class GSTR9 extends GstSummaryReport {
-  static title = t`GSTR-9 Annual Return`;
+  static get title(): string {
+    return t`GSTR-9 Annual Return`;
+  }
+
   static reportName = 'gstr-9';
 
   year?: string;
@@ -317,7 +320,10 @@ export class GSTR9 extends GstSummaryReport {
 
 /** CMP-08 figures for a quarter, for a composition taxpayer to type in. */
 export class CMP08 extends GstSummaryReport {
-  static title = t`CMP-08 Composition Statement`;
+  static get title(): string {
+    return t`CMP-08 Composition Statement`;
+  }
+
   static reportName = 'cmp-08';
 
   year?: string;
@@ -429,7 +435,10 @@ export class CMP08 extends GstSummaryReport {
 
 /** GSTR-4 (composition annual return) from the books, with its JSON. */
 export class GSTR4 extends GstSummaryReport {
-  static title = t`GSTR-4 Annual Return`;
+  static get title(): string {
+    return t`GSTR-4 Annual Return`;
+  }
+
   static reportName = 'gstr-4';
 
   year?: string;

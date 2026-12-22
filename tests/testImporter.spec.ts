@@ -64,4 +64,26 @@ test('import SalesInvoices', async (t) => {
   );
 });
 
+test('import a sheet with plain headings', (t) => {
+  const importer = new Importer(ModelNameEnum.Party, fyo);
+  importer.selectParsed([
+    ['Customer list', '', '', ''],
+    ['name', 'Role ', 'City', 'PHONE'],
+    ['Kiran Stores', 'Customer', 'Pune', '9876500001'],
+  ]);
+
+  t.deepEqual(
+    importer.assignedTemplateFields,
+    ['Party.name', 'Party.role', null, 'Party.phone'],
+    'headings are matched with field labels'
+  );
+  t.equal(importer.valueMatrix.length, 1, 'title and headings are not data');
+
+  const other = new Importer(ModelNameEnum.Party, fyo);
+  other.selectParsed([['Kiran Stores', 'Customer', '9876500001']]);
+  t.deepEqual(other.assignedTemplateFields, [null, null, null], 'no headings');
+  t.equal(other.valueMatrix.length, 1, 'first row is kept as data');
+  t.end();
+});
+
 closeTestFyo(fyo, __filename);

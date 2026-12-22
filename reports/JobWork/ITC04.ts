@@ -12,7 +12,10 @@ import { getJobWork } from './jobWorkData';
  * with the original challan, and goods still with them.
  */
 export class ITC04 extends Report {
-  static title = t`ITC-04 Job Work`;
+  static get title(): string {
+    return t`ITC-04 Job Work`;
+  }
+
   static reportName = 'itc-04';
 
   fromDate?: string;
