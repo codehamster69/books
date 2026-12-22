@@ -107,8 +107,8 @@ export default defineComponent({
       );
 
       const data = await fyo.db.getIncomeAndExpenses(
-        fromDate.toISO(),
-        toDate.toISO()
+        fromDate.toISODate(),
+        toDate.toISODate()
       );
       const incomes = getValueMapFromList(data.income, 'yearmonth', 'balance');
       const expenses = getValueMapFromList(

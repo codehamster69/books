@@ -11,6 +11,7 @@
  */
 import type { Fyo } from 'fyo';
 import { ModelNameEnum } from 'models/types';
+import { localDay } from 'utils/localDay';
 
 export interface JobWorkSent {
   challan: string;
@@ -55,10 +56,6 @@ export interface JobWorkData {
   pending: JobWorkPending[];
 }
 
-const day = (value: unknown) =>
-  value instanceof Date
-    ? value.toISOString().slice(0, 10)
-    : String(value ?? '').slice(0, 10);
 const round = (value: number) => Math.round(value * 1e6) / 1e6 || 0;
 const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -88,7 +85,7 @@ export async function getJobWork(
       movementType: 'MaterialTransfer',
     },
   })) as { name: string; date: string }[];
-  const dateOf = new Map(movements.map((m) => [m.name, day(m.date)]));
+  const dateOf = new Map(movements.map((m) => [m.name, localDay(m.date)]));
   if (!dateOf.size) {
     return empty;
   }

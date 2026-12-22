@@ -138,7 +138,10 @@ export default defineComponent({
         this.period as PeriodKey
       );
 
-      const data = await fyo.db.getCashflow(fromDate.toISO(), toDate.toISO());
+      const data = await fyo.db.getCashflow(
+        fromDate.toISODate(),
+        toDate.toISODate()
+      );
       const dataMap = getMapFromList(data, 'yearmonth');
       this.data = periodList.map((p) => {
         const key = p.toFormat('yyyy-MM');

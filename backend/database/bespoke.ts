@@ -30,6 +30,9 @@ import { getDayBookPage } from './dayBook';
 import { getOutstanding } from './outstanding';
 import { getStockSummary } from './stockSummary';
 import { getBankBookEntries } from './bankBook';
+import { dayStart, sqlLocalDay } from 'utils/localDay';
+
+const YEAR_MONTH = `substr(${sqlLocalDay('date')}, 1, 7)`;
 
 export class BespokeQueries {
   [key: string]: BespokeFunction;
@@ -98,7 +101,7 @@ export class BespokeQueries {
       .from('AccountingLedgerEntry')
       .where('reverted', false)
       .where('account', 'in', expenseAccounts)
-      .whereBetween('date', [fromDate, toDate])
+      .whereBetween('date', [dayStart(fromDate), dayStart(toDate)])
       .groupBy('account')
       // ordering only, so a float of the exact parts is fine here
       .orderByRaw('totalWhole + totalFrac / 1e11 desc')
@@ -131,7 +134,7 @@ export class BespokeQueries {
       )
       .where('submitted', true)
       .where('cancelled', false)
-      .whereBetween('date', [fromDate, toDate])
+      .whereBetween('date', [dayStart(fromDate), dayStart(toDate)])
       .first()) as ExactRow | undefined;
 
     return {
@@ -145,7 +148,7 @@ export class BespokeQueries {
       .select('name')
       .where('accountType', 'in', ['Cash', 'Bank'])
       .andWhere('isGroup', false);
-    const dateAsMonthYear = db.knex!.raw(`strftime('%Y-%m', ??)`, 'date');
+    const dateAsMonthYear = db.knex!.raw(YEAR_MONTH);
     const rows = (await db.knex!('AccountingLedgerEntry')
       .where('reverted', false)
       .select(
@@ -160,7 +163,7 @@ export class BespokeQueries {
         yearmonth: dateAsMonthYear,
       })
       .where('account', 'in', cashAndBankAccounts)
-      .whereBetween('date', [fromDate, toDate])
+      .whereBetween('date', [dayStart(fromDate), dayStart(toDate)])
       .groupBy(dateAsMonthYear)) as ExactRow[];
 
     return rows.map((row) => ({
@@ -192,34 +195,34 @@ export class BespokeQueries {
 
     const income = (await db.knex!.raw(
       `
-      select ${creditMinusDebit}, strftime('%Y-%m', date) as yearmonth
+      select ${creditMinusDebit}, ${YEAR_MONTH} as yearmonth
       from AccountingLedgerEntry
       where
         reverted = false and
-        date between date(?) and date(?) and
+        date between ? and ? and
         account in (
           select name
           from Account
           where rootType = 'Income'
         )
       group by yearmonth`,
-      [fromDate, toDate]
+      [dayStart(fromDate), dayStart(toDate)]
     )) as ExactRow[];
 
     const expense = (await db.knex!.raw(
       `
-      select ${debitMinusCredit}, strftime('%Y-%m', date) as yearmonth
+      select ${debitMinusCredit}, ${YEAR_MONTH} as yearmonth
       from AccountingLedgerEntry
       where
         reverted = false and
-        date between date(?) and date(?) and
+        date between ? and ? and
         account in (
           select name
           from Account
           where rootType = 'Expense'
         )
       group by yearmonth`,
-      [fromDate, toDate]
+      [dayStart(fromDate), dayStart(toDate)]
     )) as ExactRow[];
 
     const toBalance = (rows: ExactRow[]) =>
@@ -268,6 +271,10 @@ export class BespokeQueries {
 
     const cases: string[] = [];
     const bindings: string[] = [];
+    ranges = ranges.map(({ fromDate, toDate }) => ({
+      fromDate: dayStart(fromDate),
+      toDate: dayStart(toDate),
+    }));
     ranges.forEach((range, index) => {
       cases.push(`when date >= ? and date < ? then ${index}`);
       bindings.push(range.fromDate, range.toDate);
@@ -323,7 +330,7 @@ export class BespokeQueries {
       )
       select
         account,
-        substr(date, 1, 7) as month,
+        ${YEAR_MONTH} as month,
         case
           when referenceType <> 'Shipment' and party in identified then party
           else ''

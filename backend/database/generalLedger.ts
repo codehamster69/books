@@ -33,7 +33,7 @@ export function getGeneralLedgerPage(
 
   return db.knex!.transaction(async (trx) => {
     const filtered = trx('AccountingLedgerEntry');
-    db.applyFiltersToBuilder(filtered, filters);
+    db.applyFiltersToBuilder(filtered, filters, 'AccountingLedgerEntry');
     const closing = await filtered
       .clone()
       .select(trx.raw(sumAmounts))

@@ -249,8 +249,8 @@ export default defineComponent({
 
       const { total, outstanding } = await fyo.db.getTotalOutstanding(
         this.schemaName,
-        fromDate.toISO(),
-        toDate.toISO()
+        fromDate.toISODate(),
+        toDate.toISODate()
       );
 
       const { countTotal, countOutstanding } = await this.getCounts(
@@ -275,7 +275,7 @@ export default defineComponent({
         filters: {
           cancelled: false,
           submitted: true,
-          date: ['<=', toDate.toISO(), '>=', fromDate.toISO()],
+          date: ['<=', toDate.toISODate(), '>=', fromDate.toISODate()],
         },
       });
 

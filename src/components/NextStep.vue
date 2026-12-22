@@ -40,7 +40,10 @@ import { t } from 'fyo';
 import { Doc } from 'fyo/model/doc';
 import { DateTime } from 'luxon';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
-import { getMakePaymentAction } from 'models/helpers';
+import {
+  getMakePaymentAction,
+  getMakeStockTransferAction,
+} from 'models/helpers';
 import { getUnpaidSalaries } from 'models/regionalModels/in/payroll/data';
 import {
   makeSalaryPayment,
@@ -135,18 +138,41 @@ export default defineComponent({
       }
     },
     getInvoiceStep(doc: Invoice): Step | null {
-      if (doc.isReturn || doc.isReturned) {
+      const outstanding = doc.outstandingAmount as Money;
+      if (doc.isReturn || (doc.isReturned && outstanding.isZero())) {
         return null;
       }
 
-      const outstanding = doc.outstandingAmount as Money;
+      const isSales = doc.schemaName === ModelNameEnum.SalesInvoice;
+      const moveGoods = getMakeStockTransferAction(
+        fyo,
+        doc.schemaName as ModelNameEnum.SalesInvoice
+      );
+      if (
+        outstanding.isZero() &&
+        doc.stockNotTransferred &&
+        moveGoods.condition?.(doc)
+      ) {
+        const step: Step = {
+          text: isSales
+            ? t`Paid in full, but the goods are not marked as sent yet.`
+            : t`Paid in full, but the goods are not marked as received yet.`,
+        };
+        if (can('create', doc.stockTransferSchemaName)) {
+          step.actionLabel = isSales
+            ? t`Record goods sent`
+            : t`Record goods received`;
+          step.action = () => moveGoods.action(doc, this.$router);
+        }
+        return step;
+      }
+
       if (outstanding.isZero()) {
         return { text: t`Paid in full. Nothing left to do.`, done: true };
       }
 
       const party = String(doc.party ?? '');
       const amount = fyo.format(outstanding, 'Currency');
-      const isSales = doc.schemaName === ModelNameEnum.SalesInvoice;
       const late = this.getDaysLate(doc);
       let text = isSales
         ? t`${party} still has to pay you ${amount}.`

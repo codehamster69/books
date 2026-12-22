@@ -30,28 +30,18 @@ export function getDatesAndPeriodList(period: PeriodKey): {
   } else if (period === 'This Quarter') {
     fromDate = toDate.minus({ months: 3 });
   } else if (period === 'This Month') {
-    fromDate = toDate.startOf('month');
+    fromDate = DateTime.now().startOf('month');
   } else {
     fromDate = toDate.minus({ days: 1 });
   }
 
-  /**
-   * periodList: Monthly decrements before toDate until fromDate
-   */
-  const periodList: DateTime[] = [toDate];
-  while (true) {
-    const nextDate = periodList.at(0)!.minus({ months: 1 });
-    if (nextDate.toMillis() < fromDate.toMillis()) {
-      if (period === 'YTD') {
-        periodList.unshift(nextDate);
-        break;
-      }
-      break;
-    }
-
-    periodList.unshift(nextDate);
+  // One entry per month, counting back from today until fromDate
+  const periodList: DateTime[] = [DateTime.now()];
+  let previous = periodList[0].minus({ months: 1 });
+  while (previous.toMillis() >= fromDate.toMillis()) {
+    periodList.unshift(previous);
+    previous = previous.minus({ months: 1 });
   }
-  periodList.shift();
 
   return {
     periodList,

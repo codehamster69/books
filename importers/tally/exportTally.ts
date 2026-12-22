@@ -3,6 +3,7 @@ import type { Money } from 'pesa';
 import { ModelNameEnum } from 'models/types';
 import { DateTime } from 'luxon';
 import { reservedGroups } from './importMasters';
+import { localDay } from 'utils/localDay';
 
 /**
  * Export the books as Tally XML, so a CA who works in TallyPrime can import
@@ -287,9 +288,7 @@ export async function getTallyExportData(
     orderBy: ['date', 'created'],
     order: 'asc',
   })) as unknown as LedgerRow[];
-  const inPeriod = during.filter(
-    (row) => String(row.date).slice(0, 10) <= toDate
-  );
+  const inPeriod = during.filter((row) => localDay(row.date) <= toDate);
 
   const net = (row: LedgerRow) =>
     fyo.pesa(row.debit ?? 0).sub(fyo.pesa(row.credit ?? 0));
@@ -534,7 +533,7 @@ async function getVouchers(
     vouchers.push({
       guid: `ledra-${referenceType}-${referenceName}`,
       number: referenceName,
-      date: String(list[0].date).slice(0, 10),
+      date: localDay(list[0].date),
       type: getVoucherType(referenceType, detail, partyLedgerName),
       partyLedgerName: partyLedgerName ?? '',
       narration: detail?.narration || `${label} ${referenceName}`,

@@ -130,12 +130,13 @@ import { fyo } from 'src/initFyo';
 import { showToast } from 'src/utils/interactive';
 import { routeTo } from 'src/utils/ui';
 import { computed, onMounted, ref } from 'vue';
+import { localDay } from 'utils/localDay';
 
 const inputClass =
   'h-8 field-box px-3 bg-transparent dark:text-gray-100 dark:bg-gray-900';
 
 const baseCurrency = fyo.singles.SystemSettings?.currency ?? 'INR';
-const date = ref(new Date().toISOString().slice(0, 10));
+const date = ref(localDay(new Date()));
 const account = ref(DEFAULT_EXCHANGE_ACCOUNT);
 const currencies = ref<string[]>([]);
 const rates = ref<Record<string, number>>({});

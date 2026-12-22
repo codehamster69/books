@@ -121,12 +121,13 @@ export abstract class AccountReport extends LedgerReport {
 
   async setDefaultFilters(): Promise<void> {
     if (this.basedOn === 'Until Date' && !this.toDate) {
-      this.toDate = DateTime.now().plus({ days: 1 }).toISODate();
+      this.toDate = DateTime.now().toISODate();
     }
 
     if (this.basedOn === 'Fiscal Year' && !this.toYear) {
-      this.fromYear = DateTime.now().year;
-      this.toYear = this.fromYear + 1;
+      const { fromYear, toYear } = await getCurrentFiscalYears(this.fyo);
+      this.fromYear = fromYear;
+      this.toYear = toYear;
     }
 
     await this._setDateRanges();
@@ -380,7 +381,8 @@ export abstract class AccountReport extends LedgerReport {
 
     let count = this.count ?? 1;
     if (this.basedOn === 'Fiscal Year') {
-      count = Math.ceil(((this.toYear! - this.fromYear!) * 12) / months);
+      const covered = Math.round(toDate.diff(fromDate, 'months').months);
+      count = Math.max(1, Math.ceil(covered / months));
     }
 
     for (let i = 1; i < count; i++) {
@@ -552,6 +554,21 @@ export abstract class AccountReport extends LedgerReport {
   }
 
   metaFilters: string[] = ['basedOn'];
+}
+
+/**
+ * Years in which the current financial year starts and ends. In February
+ * 2027 an April to March year started in 2026, not in 2027. A January to
+ * December year starts and ends in the same calendar year.
+ */
+export async function getCurrentFiscalYears(fyo: Fyo, today = DateTime.now()) {
+  const { fromDate, toDate } = await getFiscalEndpoints(
+    today.year,
+    today.year,
+    fyo
+  );
+  const fromYear = today.toISODate() >= fromDate ? today.year : today.year - 1;
+  return { fromYear, toYear: toDate < fromDate ? fromYear + 1 : fromYear };
 }
 
 export async function getFiscalEndpoints(

@@ -196,7 +196,7 @@ abstract class Register extends Report {
         fieldname: 'name',
         label: t`Bill`,
         fieldtype: 'Data',
-        width: 1,
+        width: 1.3,
         align: 'left',
       },
       {
@@ -223,6 +223,8 @@ abstract class Register extends Report {
         { fromDate: this.fromDate!, toDate: this.toDate!, party: this.party }
       );
       this.taxAccounts = taxAccounts;
+      // One column per tax, known only once the bills are read
+      this.columns = this.getColumns();
       this.reportData = rows.map((row) => this.getReportRow(row));
       if (rows.length) {
         this.reportData.push(this.getTotalRow(rows));
@@ -250,7 +252,7 @@ abstract class Register extends Report {
 
     return [
       text(row.date ? this.fyo.format(new Date(row.date), 'Date') : '', 1),
-      text(row.isReturn ? `${row.name} (${t`Return`})` : row.name, 1),
+      text(row.isReturn ? `${row.name} (${t`Return`})` : row.name, 1.3),
       text(row.party, 1.5),
       money(row.netTotal),
       ...this.taxAccounts.map((account) => money(row.taxes[account] ?? 0)),

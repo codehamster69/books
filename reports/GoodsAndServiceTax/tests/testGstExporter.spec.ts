@@ -462,6 +462,7 @@ test('GSTR-1 and GSTR-2 match document calculations for 50 varied invoices witho
       expectedRows.push({
         gstin: customerGstin,
         partyName: party,
+        docName: name,
         invNo: name,
         invDate: invoice.date!,
         place: i % 3 ? 'Karnataka' : 'Chhattisgarh',

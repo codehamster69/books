@@ -7,6 +7,7 @@ import { Report } from 'reports/Report';
 import { ColumnField, ReportCell, ReportRow } from 'reports/types';
 import { Field } from 'schemas/types';
 import { getDaysOverdue, getOverdueInterest } from 'utils/credit';
+import { localDay } from 'utils/localDay';
 
 export type OverdueBill = {
   party: string;
@@ -98,8 +99,8 @@ export async function getOverdueBills(
       continue;
     }
 
-    const date = String(bill.date).slice(0, 10);
-    const dueDate = bill.dueDate ? String(bill.dueDate).slice(0, 10) : date;
+    const date = localDay(bill.date);
+    const dueDate = bill.dueDate ? localDay(bill.dueDate) : date;
     if (date > options.asOfDate) {
       continue;
     }

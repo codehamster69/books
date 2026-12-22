@@ -70,7 +70,7 @@
             <div>
               <div>{{ backup.name }}</div>
               <small class="text-gray-600"
-                >{{ new Date(backup.date).toLocaleString() }} ·
+                >{{ fyo.format(new Date(backup.date), 'Datetime') }} ·
                 {{ formatBackupSize(backup.size) }}</small
               >
             </div>
@@ -306,6 +306,9 @@ export default defineComponent({
     },
   },
   watch: {
+    '$route.query.tab'() {
+      this.openRouteTab();
+    },
     showBackups(visible: boolean) {
       if (visible) {
         void this.loadBackups();
@@ -321,16 +324,7 @@ export default defineComponent({
     this.update();
   },
   activated(): void {
-    const tab = this.$route.query.tab;
-    if (
-      typeof tab === 'string' &&
-      (tab === LICENCE_TAB ||
-        tab === EMAIL_TAB ||
-        this.schemas.some(({ name }) => name === tab))
-    ) {
-      this.activeTab = tab;
-    }
-
+    this.openRouteTab();
     docsPathRef.value = docsPathMap.Settings ?? '';
     if (this.showBackups) {
       void this.loadBackups();
@@ -352,6 +346,18 @@ export default defineComponent({
     await this.reset();
   },
   methods: {
+    openRouteTab() {
+      const tab = this.$route.query.tab;
+      if (
+        this.$route.path === '/settings' &&
+        typeof tab === 'string' &&
+        (tab === LICENCE_TAB ||
+          tab === EMAIL_TAB ||
+          this.schemas.some(({ name }) => name === tab))
+      ) {
+        this.activeTab = tab;
+      }
+    },
     async reset() {
       const resetableDocs = this.schemas
         .map(({ name }) => this.fyo.singles[name])

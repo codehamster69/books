@@ -29,7 +29,7 @@ export function isNameAutoSet(schemaName: string, fyo: Fyo): boolean {
 
 export async function setName(doc: Doc, fyo: Fyo) {
   if (doc.schema.naming === 'manual') {
-    return;
+    return await replaceTakenTemporaryName(doc, fyo);
   }
 
   if (doc.schema.naming === 'autoincrement') {
@@ -55,6 +55,20 @@ export async function setName(doc: Doc, fyo: Fyo) {
   }
 
   return doc.name;
+}
+
+/**
+ * "New Address 01" starts again from 01 every time the app opens, so an
+ * entry saved without typing a name must not reuse one saved earlier.
+ */
+async function replaceTakenTemporaryName(doc: Doc, fyo: Fyo) {
+  while (
+    doc.name &&
+    fyo.doc.isTemporaryName(doc.name, doc.schema) &&
+    (await fyo.db.exists(doc.schemaName, doc.name))
+  ) {
+    doc.name = fyo.doc.getTemporaryName(doc.schema);
+  }
 }
 
 export async function getNextId(schemaName: string, fyo: Fyo): Promise<string> {

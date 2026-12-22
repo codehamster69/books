@@ -11,6 +11,7 @@ import {
   unitsToDecimal,
 } from 'utils/exactMoney';
 import type DatabaseCore from './core';
+import { sqlLocalDay } from 'utils/localDay';
 
 type Bucket = keyof OutstandingAmounts;
 
@@ -65,8 +66,8 @@ export async function getOutstanding(
   // dueDate is not in the schema; older or migrated files may carry it.
   const hasDueDate = await knex.schema.hasColumn(invoiceType, 'dueDate');
   const dueDate = hasDueDate
-    ? 'coalesce(date(due.dueDate), date(inv.date))'
-    : 'date(inv.date)';
+    ? `coalesce(date(due.dueDate), ${sqlLocalDay('inv.date')})`
+    : sqlLocalDay('inv.date');
   const exactSum = sqlExactSum(
     [{ column: 'amount', sign: 1 }],
     'balance',

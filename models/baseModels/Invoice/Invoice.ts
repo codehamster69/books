@@ -122,7 +122,7 @@ export abstract class Invoice extends Transactional {
   isFullyReturned?: boolean;
 
   recurringVoucher?: string;
-  recurringDate?: Date;
+  recurringDate?: Date | null;
   salesPerson?: string;
 
   pricingRuleDetail?: PricingRuleDetail[];
@@ -230,7 +230,7 @@ export abstract class Invoice extends Transactional {
     const doc = super.duplicate() as Invoice;
     // A copy made by hand does not belong to a recurring schedule.
     doc.recurringVoucher = undefined;
-    doc.recurringDate = undefined;
+    doc.recurringDate = null;
     return doc;
   }
 
@@ -1286,11 +1286,18 @@ export abstract class Invoice extends Transactional {
     },
     account: {
       formula: async () => {
-        return (await this.fyo.getValue(
+        const account = (await this.fyo.getValue(
           'Party',
           this.party!,
           'defaultAccount'
-        )) as string;
+        )) as string | null;
+        if (account) {
+          return account;
+        }
+
+        // Someone who both buys and sells has no account of their own.
+        const usual = this.isSales ? 'Debtors' : 'Creditors';
+        return (await this.fyo.db.exists('Account', usual)) ? usual : '';
       },
       dependsOn: ['party'],
     },

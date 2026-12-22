@@ -8,6 +8,7 @@ import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { DEFAULT_MONEY_SCALE, unitsFromDecimal } from 'utils/exactMoney';
 import { BankStatementLine } from './BankStatementLine';
+import { localDay } from 'utils/localDay';
 
 /**
  * An imported bank statement. Matching a line to a voucher marks that
@@ -139,7 +140,7 @@ export class BankStatement extends Doc {
 
     const lines = this.lines ?? [];
     const toDate = lines.reduce(
-      (max, line) => (toISODate(line.date) > max ? toISODate(line.date) : max),
+      (max, line) => (localDay(line.date) > max ? localDay(line.date) : max),
       ''
     );
     if (!toDate) {
@@ -165,7 +166,7 @@ export class BankStatement extends Doc {
     const open = lines.filter((line) => !line.matchedName);
     const statementLines: StatementLine[] = open.map((line, index) => ({
       row: index,
-      date: toISODate(line.date),
+      date: localDay(line.date),
       description: line.description ?? '',
       reference: line.reference ?? '',
       amount: line.amount!.store,
@@ -180,17 +181,6 @@ export class BankStatement extends Doc {
     }
     return matches.length;
   }
-}
-
-function toISODate(date: Date | string | undefined) {
-  if (!date) {
-    return '';
-  }
-  if (typeof date === 'string') {
-    return date.slice(0, 10);
-  }
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
 }
 
 function addDays(date: string, days: number) {

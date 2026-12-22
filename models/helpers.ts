@@ -53,6 +53,7 @@ import {
   generateSerialNumbersForItem,
   generateBatchForItem,
 } from './inventory/helpers';
+import { localDay } from 'utils/localDay';
 
 export function getQuoteActions(
   fyo: Fyo,
@@ -1476,14 +1477,14 @@ export function canApplyPricingRule(
   if (sinvDate) {
     if (
       pricingRuleDoc.validFrom &&
-      new Date(sinvDate).toISOString() < pricingRuleDoc.validFrom.toISOString()
+      localDay(new Date(sinvDate)) < localDay(pricingRuleDoc.validFrom)
     ) {
       return false;
     }
 
     if (
       pricingRuleDoc.validTo &&
-      new Date(sinvDate).toISOString() > pricingRuleDoc.validTo.toISOString()
+      localDay(new Date(sinvDate)) > localDay(pricingRuleDoc.validTo)
     ) {
       return false;
     }
@@ -1515,14 +1516,14 @@ export function canApplyCouponCode(
   // Filter by Validity
   if (
     couponCodeData.validFrom &&
-    new Date(sinvDate).toISOString() < couponCodeData.validFrom.toISOString()
+    localDay(new Date(sinvDate)) < localDay(couponCodeData.validFrom)
   ) {
     return false;
   }
 
   if (
     couponCodeData.validTo &&
-    new Date(sinvDate).toISOString() > couponCodeData.validTo.toISOString()
+    localDay(new Date(sinvDate)) > localDay(couponCodeData.validTo)
   ) {
     return false;
   }

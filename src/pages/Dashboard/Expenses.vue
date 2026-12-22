@@ -76,8 +76,8 @@ export default defineComponent({
     async setData() {
       const { fromDate, toDate } = getDatesAndPeriodList(this.period);
       const topExpenses = await fyo.db.getTopExpenses(
-        fromDate.toISO(),
-        toDate.toISO()
+        fromDate.toISODate(),
+        toDate.toISODate()
       );
       this.expenses = topExpenses.filter(({ total }) => total > 0);
     },

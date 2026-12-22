@@ -114,7 +114,12 @@ test('receivables age open balances by posting day and include customer advances
   await invoice(sale, customer, '2024-01-30', '0.44');
   await invoice(sale, customer, '2024-01-01', '0.55');
   await invoice(sale, customer, '2023-12-31', '0.66');
-  const sameDay = await invoice(sale, customer, '2024-03-31T23:59:59Z', '0.77');
+  const sameDay = await invoice(
+    sale,
+    customer,
+    new Date(2024, 2, 31, 23, 59, 59).toISOString(),
+    '0.77'
+  );
   const settled = await invoice(sale, customer, '2024-02-01', '0.08');
   await invoice(sale, customer, '2024-04-01', '9.99');
   await invoice(sale, otherCustomer, '2024-03-15', '1.00');

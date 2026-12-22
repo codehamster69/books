@@ -735,38 +735,31 @@ export class Payment extends Transactional {
           'referenceName'
         )) as Invoice | null;
 
+        if (refDoc) {
+          return refDoc.isSales === !!refDoc.isReturn
+            ? PaymentTypeEnum.Pay
+            : PaymentTypeEnum.Receive;
+        }
+
         const partyDoc = (await this.loadAndGetLink('party')) as Party;
-        const outstanding = partyDoc.outstandingAmount as Money;
-
         if (partyDoc.role === PartyRoleEnum.Supplier) {
-          if (refDoc?.isReturn) {
-            return PaymentTypeEnum.Receive;
-          } else {
-            return PaymentTypeEnum.Pay;
-          }
-        } else if (partyDoc.role === PartyRoleEnum.Customer) {
-          if (refDoc?.isSales && refDoc.isReturn) {
-            return PaymentTypeEnum.Pay;
-          } else {
-            return PaymentTypeEnum.Receive;
-          }
-        } else if (partyDoc.role === PartyRoleEnum.Both) {
-          if (refDoc?.isSales && refDoc.isReturn) {
-            return PaymentTypeEnum.Pay;
-          } else {
-            return PaymentTypeEnum.Receive;
-          }
+          return PaymentTypeEnum.Pay;
         }
-
-        if (outstanding?.isZero() ?? true) {
-          return this.paymentType;
-        }
-
-        if (outstanding?.isPositive()) {
+        if (partyDoc.role === PartyRoleEnum.Customer) {
           return PaymentTypeEnum.Receive;
         }
-        return PaymentTypeEnum.Pay;
+
+        // The party both buys and sells: go by what was asked for (Money
+        // paid or Money received), else by who owes whom.
+        const outstanding = partyDoc.outstandingAmount as Money | undefined;
+        return (
+          this.paymentType ||
+          (outstanding?.isNegative()
+            ? PaymentTypeEnum.Pay
+            : PaymentTypeEnum.Receive)
+        );
       },
+      dependsOn: ['party', 'for'],
     },
     amount: {
       formula: () => this.getSum('for', 'amount', false),

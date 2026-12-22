@@ -40,7 +40,7 @@ export async function setupDummyInstance(
     bankName: 'Supreme Bank',
     currency: 'INR',
     fiscalYearStart: getFiscalYear('04-01', true)!.toISOString(),
-    fiscalYearEnd: getFiscalYear('04-01', false)!.toISOString(),
+    fiscalYearEnd: getFiscalYear('03-31', false)!.toISOString(),
     chartOfAccounts: 'India - Chart of Accounts',
   };
   await setupInstance(dbPath, options, fyo);

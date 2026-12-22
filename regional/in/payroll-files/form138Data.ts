@@ -18,6 +18,7 @@ import { getQuarterDates } from '../tds-rules/form140';
 import { getDeductor } from '../tds-rules/form140Data';
 import type { Form138Statement } from './form138';
 import format from './form138Format.json';
+import { localDay } from 'utils/localDay';
 
 const text = (value: unknown) =>
   String((value as string | number | null | undefined) ?? '').trim();
@@ -36,7 +37,7 @@ export async function loadForm138(
   const statement: Form138Statement = {
     taxYear: options.taxYear,
     quarter: options.quarter,
-    created: options.created ?? new Date().toISOString().slice(0, 10),
+    created: options.created ?? localDay(new Date()),
     previousToken: text(options.previousToken),
     deductor: await getDeductor(fyo),
     challans: [],

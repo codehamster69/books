@@ -182,6 +182,9 @@ export default {
       window.tab = this;
     }
   },
+  activated() {
+    this.setMaxHeight();
+  },
 
   methods: {
     focus() {},
@@ -233,7 +236,8 @@ export default {
       }
 
       const rowHeight = this.$refs?.['table-row']?.[0]?.$el.offsetHeight;
-      if (rowHeight === undefined) {
+      // Zero while the page is in the background, where nothing has a size
+      if (!rowHeight) {
         return (this.maxHeight = '');
       }
 

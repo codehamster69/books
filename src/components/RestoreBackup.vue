@@ -257,7 +257,10 @@ export default defineComponent({
     },
     describe({ date, size, encrypted }: OffsiteCopy): string {
       const megabytes = (size / (1024 * 1024)).toFixed(1);
-      const text = `${new Date(date).toLocaleString()} · ${megabytes} MB`;
+      const text = `${this.fyo.format(
+        new Date(date),
+        'Datetime'
+      )} · ${megabytes} MB`;
       return encrypted ? `${text} · ${this.t`Password`}` : text;
     },
   },

@@ -6,6 +6,8 @@
 export IS_TEST=true
 # Types are checked by `yarn typecheck`, which covers the spec files too.
 export TS_NODE_TRANSPILE_ONLY=true
+# Ledra's users are in India. Dates that are a day off only show east of UTC.
+export TZ="${TZ:-Asia/Kolkata}"
 
 run_tape() {
   ./scripts/runner.sh ./node_modules/.bin/tape "$@" | ./node_modules/.bin/tap-spec

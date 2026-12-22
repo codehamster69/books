@@ -9,9 +9,9 @@ import {
   unitsToDecimal,
 } from 'utils/exactMoney';
 import type DatabaseCore from './core';
+import { sqlLocalDay } from 'utils/localDay';
 
-const ledgerDate =
-  "case when length(ledger.date) = 10 then ledger.date else date(ledger.date, 'localtime') end";
+const ledgerDate = sqlLocalDay('ledger.date');
 
 /**
  * Vouchers that moved money in or out of one bank account, one row per
