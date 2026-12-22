@@ -17,6 +17,18 @@
           "label": "Registered Regular"
         },
         {
+          "value": "Registered Composition",
+          "label": "Registered Composition"
+        },
+        {
+          "value": "SEZ",
+          "label": "SEZ Unit or Developer"
+        },
+        {
+          "value": "Overseas",
+          "label": "Overseas"
+        },
+        {
           "value": "Consumer",
           "label": "Consumer"
         }
@@ -45,6 +57,13 @@
       "section": "Billing"
     },
     {
+      "fieldname": "reverseCharge",
+      "label": "Bills Under Reverse Charge",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Billing"
+    },
+    {
       "fieldname": "pan",
       "label": "PAN",
       "fieldtype": "Data",
@@ -57,6 +76,51 @@
       "placeholder": "TDS Section",
       "fieldtype": "AutoComplete",
       "section": "Billing"
+    },
+    {
+      "fieldname": "msmeType",
+      "label": "MSME Type",
+      "fieldtype": "Select",
+      "default": "Not MSME",
+      "options": [
+        {
+          "value": "Not MSME",
+          "label": "Not MSME"
+        },
+        {
+          "value": "Micro",
+          "label": "Micro"
+        },
+        {
+          "value": "Small",
+          "label": "Small"
+        },
+        {
+          "value": "Medium",
+          "label": "Medium"
+        }
+      ],
+      "section": "MSME"
+    },
+    {
+      "fieldname": "udyamNumber",
+      "label": "Udyam Number",
+      "fieldtype": "Data",
+      "placeholder": "UDYAM-XX-00-0000000",
+      "section": "MSME"
+    },
+    {
+      "fieldname": "msmeTrader",
+      "label": "Trader (Udyam for wholesale/retail trade)",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "MSME"
+    },
+    {
+      "fieldname": "msmePaymentDays",
+      "label": "Agreed payment days (written agreement)",
+      "fieldtype": "Int",
+      "section": "MSME"
     }
   ],
   "quickEditFields": [

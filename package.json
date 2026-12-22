@@ -1,6 +1,6 @@
 {
   "name": "ledra",
-  "version": "0.39.0",
+  "version": "0.40.0",
   "description": "Simple book-keeping app for everyone",
   "author": {
     "name": "Rohan and contributors"
@@ -41,7 +41,7 @@
     "luxon": "^2.5.2",
     "mdb-reader": "^3.2.2",
     "node-fetch": "2",
-    "nodemailer": "7.0.9",
+    "nodemailer": "11.0.1",
     "pdfjs-dist": "6.5.438",
     "pesa": "^1.1.12",
     "qrcode-generator": "1.4.4",
@@ -61,7 +61,6 @@
     "@types/luxon": "^2.3.1",
     "@types/node": "^24.9.0",
     "@types/node-fetch": "^2.6.1",
-    "@types/nodemailer": "7.0.2",
     "@types/tape": "^4.13.2",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
@@ -69,7 +68,7 @@
     "autoprefixer": "^9",
     "chokidar": "^3.5.3",
     "dotenv": "^16.0.0",
-    "electron": "45.6.0",
+    "electron": "45.8.2",
     "electron-builder": "^26.18.0",
     "electron-devtools-installer": "^3.2.0",
     "electron-updater": "^6.8.11",

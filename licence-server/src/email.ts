@@ -19,19 +19,28 @@ export async function sendMail(env: Env, mail: Mail): Promise<boolean> {
     }
     return false;
   }
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: env.MAIL_FROM,
-      to: mail.to,
-      subject: mail.subject,
-      text: mail.text,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.MAIL_FROM,
+        to: mail.to,
+        subject: mail.subject,
+        text: mail.text,
+      }),
+    });
+  } catch (error) {
+    // A key is already issued when it is mailed: a mail outage must not
+    // turn a finished purchase into an error page.
+    // eslint-disable-next-line no-console
+    console.error(`Email to ${mail.to} failed: ${String(error)}`);
+    return false;
+  }
   if (!response.ok) {
     // eslint-disable-next-line no-console
     console.error(`Email to ${mail.to} failed: ${response.status}`);

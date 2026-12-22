@@ -1,0 +1,31 @@
+{
+  "name": "TaxBlockOpening",
+  "label": "Opening WDV of Tax Block",
+  "naming": "autoincrement",
+  "fields": [
+    {
+      "fieldname": "taxBlock",
+      "label": "Income Tax Block",
+      "fieldtype": "AutoComplete",
+      "required": true,
+      "section": "Default"
+    },
+    {
+      "fieldname": "startYear",
+      "label": "Financial Year Starting April",
+      "fieldtype": "Int",
+      "required": true,
+      "placeholder": "2025",
+      "section": "Default"
+    },
+    {
+      "fieldname": "openingWdv",
+      "label": "Opening Written Down Value",
+      "fieldtype": "Currency",
+      "required": true,
+      "section": "Default"
+    }
+  ],
+  "quickEditFields": ["taxBlock", "startYear", "openingWdv"],
+  "keywordFields": ["taxBlock"]
+}

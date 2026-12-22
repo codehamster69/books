@@ -1264,6 +1264,12 @@ export default class DatabaseCore extends DatabaseBase {
       fieldname,
     };
 
+    // A cleared value is stored as no row: the column does not take null.
+    if (value === null) {
+      await this.knex!('SingleValue').where(updateKey).delete();
+      return;
+    }
+
     const names = (await this.knex!('SingleValue')
       .select('name')
       .where(updateKey)) as { name: string }[];

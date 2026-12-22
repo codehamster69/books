@@ -192,6 +192,11 @@
         </p>
       </button>
 
+      <button class="footer-link" data-testid="about" @click="showAbout = true">
+        <feather-icon name="info" class="h-4 w-4 flex-shrink-0" />
+        <p>{{ t`About` }}</p>
+      </button>
+
       <p
         v-if="showDevMode"
         class="text-xs text-gray-500 select-none cursor-pointer"
@@ -210,6 +215,8 @@
     >
       <feather-icon name="chevrons-left" class="w-4 h-4" />
     </button>
+
+    <AboutModal :open="showAbout" @close="showAbout = false" />
 
     <ChangePasswordModal
       :open="showChangePassword"
@@ -237,6 +244,7 @@ import { DOCS_URL } from 'utils/brand';
 import { defineComponent, inject } from 'vue';
 import router from '../router';
 import { session } from 'src/utils/session';
+import AboutModal from './AboutModal.vue';
 import ChangePasswordModal from './ChangePasswordModal.vue';
 import Modal from './Modal.vue';
 import ShortcutsHelper from './ShortcutsHelper.vue';
@@ -263,6 +271,7 @@ const RETAIL_SETTINGS_EVENTS = [
 
 export default defineComponent({
   components: {
+    AboutModal,
     ChangePasswordModal,
     Modal,
     ShortcutsHelper,
@@ -289,6 +298,7 @@ export default defineComponent({
       showDevMode: false,
       showUserMenu: false,
       showChangePassword: false,
+      showAbout: false,
     } as {
       companyName: string;
       groups: SidebarConfig;
@@ -299,6 +309,7 @@ export default defineComponent({
       showDevMode: boolean;
       showUserMenu: boolean;
       showChangePassword: boolean;
+      showAbout: boolean;
     };
   },
   computed: {

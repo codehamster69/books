@@ -50,6 +50,14 @@
       "placeholder": "TCS Payable"
     },
     {
+      "fieldname": "rcmAccount",
+      "label": "Reverse Charge GST Payable Account",
+      "fieldtype": "Link",
+      "target": "Account",
+      "section": "Default",
+      "placeholder": "GST Payable (Reverse Charge)"
+    },
+    {
       "fieldname": "tan",
       "label": "TAN",
       "fieldtype": "Data",

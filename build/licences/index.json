@@ -1,0 +1,94 @@
+{
+  "assets": [
+    {
+      "name": "Inter typeface",
+      "licence": "OFL-1.1",
+      "files": ["inter-OFL-1.1.txt"],
+      "note": "https://github.com/rsms/inter"
+    },
+    {
+      "name": "Tesseract English trained data",
+      "licence": "Apache-2.0",
+      "files": ["tesseract-data-Apache-2.0.txt"],
+      "note": "Used by Scan Bill. https://github.com/naptha/tessdata"
+    },
+    {
+      "name": "Whisper speech models",
+      "licence": "MIT",
+      "files": ["whisper-MIT.txt"],
+      "note": "Model weights by OpenAI (onnx-community/whisper-base and whisper-small), downloaded on first use of Voice Entry. https://github.com/openai/whisper"
+    },
+    {
+      "name": "Leptonica",
+      "licence": "BSD-2-Clause",
+      "files": ["leptonica.txt"],
+      "note": "Compiled into tesseract.js-core. https://github.com/DanBloomberg/leptonica"
+    },
+    {
+      "name": "libjpeg",
+      "licence": "IJG",
+      "files": ["libjpeg-IJG.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "libpng",
+      "licence": "libpng-2.0",
+      "files": ["libpng.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "LibTIFF",
+      "licence": "libtiff",
+      "files": ["libtiff.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "libwebp",
+      "licence": "BSD-3-Clause",
+      "files": ["libwebp-BSD-3-Clause.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "giflib",
+      "licence": "MIT",
+      "files": ["giflib-MIT.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "zlib",
+      "licence": "Zlib",
+      "files": ["zlib.txt"],
+      "note": "Compiled into tesseract.js-core."
+    },
+    {
+      "name": "OpenLibm",
+      "licence": "MIT AND ISC AND BSD-2-Clause",
+      "files": ["openlibm.txt"],
+      "note": "Compiled into tesseract.js-core."
+    }
+  ],
+  "packages": {
+    "@vue/devtools-api": { "files": ["vue-devtools-api-MIT.txt"] },
+    "@nodable/entities": { "files": ["nodable-entities-MIT.txt"] },
+    "@tesseract.js-data/eng": { "files": ["tesseract-data-Apache-2.0.txt"] },
+    "combine-errors": { "licence": "MIT", "files": ["combine-errors-MIT.txt"] },
+    "custom-error-instance": { "files": ["custom-error-instance-ISC.txt"] },
+    "guid-typescript": { "files": ["guid-typescript-ISC.txt"] },
+    "isarray": { "files": ["isarray-MIT.txt"] },
+    "jszip": {
+      "licence": "MIT",
+      "note": "jszip is offered under MIT or GPL-3.0; Ledra takes it under MIT."
+    },
+    "lazy-val": { "files": ["lazy-val-MIT.txt"] },
+    "numbered": { "files": ["numbered-MIT.txt"] },
+    "onnxruntime-common": { "files": ["onnxruntime-MIT.txt"] },
+    "onnxruntime-node": { "files": ["onnxruntime-MIT.txt"] },
+    "onnxruntime-web": {
+      "files": ["onnxruntime-MIT.txt", "onnxruntime-ThirdPartyNotices.txt"]
+    },
+    "qrcode-generator": { "files": ["qrcode-generator-MIT.txt"] },
+    "tiny-case": { "files": ["tiny-case-MIT.txt"] },
+    "tr46": { "files": ["tr46-MIT.txt"] },
+    "type-fest": { "files": ["type-fest-MIT.txt"] }
+  }
+}

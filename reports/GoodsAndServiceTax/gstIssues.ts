@@ -9,6 +9,7 @@ import { DateTime } from 'luxon';
 import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { getStateName, resolveStateName } from 'regional/in/gst-rules';
+import { getRcmCategory, isZeroRated } from 'regional/in/gstSupply';
 import { BaseGSTR } from './BaseGSTR';
 import { GSTR1 } from './GSTR1';
 import { GSTR2 } from './GSTR2';
@@ -167,16 +168,32 @@ export async function getGstIssues(
         );
       }
 
+      const zeroRated = isZeroRated(row.supplyType);
+      const isExport = row.supplyType === 'Export';
+      const isRcm = row.reverseCharge === 'Y';
       const statedPlace = getStatedPlace(report, doc);
-      if (isSales && !statedPlace && !row.gstin) {
+      if (isSales && !isExport && !statedPlace && !row.gstin) {
         add(
           'Warning',
           t`No place of supply on the invoice or the customer's address, so your own state is assumed`
         );
       }
 
+      if (isSales && row.supplyType !== 'Regular' && !isExport && !row.gstin) {
+        add(
+          'Error',
+          t`Supplies to SEZ and deemed exports need the customer's GSTIN`
+        );
+      }
+
       const buyerState = resolveStateName(row.gstin.slice(0, 2));
-      if (isSales && buyerState && row.place && buyerState !== row.place) {
+      if (
+        isSales &&
+        !isExport &&
+        buyerState &&
+        row.place &&
+        buyerState !== row.place
+      ) {
         add(
           'Warning',
           t`Place of supply ${row.place} differs from the buyer's GSTIN state ${buyerState}`
@@ -186,7 +203,14 @@ export async function getGstIssues(
       const lines = await getGstr1Lines(fyo, doc, items);
       const charged = (head: 'igst' | 'cgst' | 'sgst') =>
         lines.some((line) => !line[head].isZero());
-      if (!row.inState && (charged('cgst') || charged('sgst'))) {
+      const isAbroad =
+        !isSales && report._partyMap.get(doc.party!)?.gstType === 'Overseas';
+      if ((zeroRated || isAbroad) && (charged('cgst') || charged('sgst'))) {
+        add(
+          'Error',
+          t`Exports, supplies to SEZ and imports carry IGST, but CGST/SGST was charged`
+        );
+      } else if (!row.inState && (charged('cgst') || charged('sgst'))) {
         add(
           'Error',
           t`Supply to ${row.place} is inter-state but CGST/SGST was charged instead of IGST`
@@ -200,7 +224,7 @@ export async function getGstIssues(
 
       (doc.items ?? []).forEach((item, index) => {
         const label = String(item.item ?? '');
-        if (!item.tax) {
+        if (!item.tax && !zeroRated) {
           add(
             'Warning',
             t`Item "${label}" has no GST tax template, so it is reported as nil rated`
@@ -211,6 +235,42 @@ export async function getGstIssues(
           add('Error', t`Item "${label}" ${hsnProblem}`);
         }
       });
+
+      const isGoods = lines.some((line) => !line.hsn.startsWith('99'));
+      if (
+        isExport &&
+        !doc.isReturn &&
+        isGoods &&
+        !(doc.get('shippingBillNo') && doc.get('shippingBillDate'))
+      ) {
+        add(
+          'Warning',
+          t`Export of goods without a shipping bill number and date. The refund is held until GSTR-1 has them`
+        );
+      }
+
+      const category =
+        !isSales && !isRcm && !row.gstin && !isAbroad
+          ? lines
+              .map((line) => getRcmCategory(line.hsn, at.date))
+              .find((match) => match)
+          : undefined;
+      if (category) {
+        add(
+          'Warning',
+          t`Buying ${category.name} from a supplier with no GSTIN may fall under reverse charge. If it does, tick Reverse Charge on the bill`
+        );
+      }
+      if (
+        isAbroad &&
+        !isRcm &&
+        lines.some((line) => line.hsn.startsWith('99'))
+      ) {
+        add(
+          'Warning',
+          t`Services from abroad are under reverse charge. Tick Reverse Charge on the bill`
+        );
+      }
 
       const zero = fyo.pesa(0);
       const expected = lines.reduce(
@@ -237,7 +297,14 @@ export async function getGstIssues(
         );
       }
 
-      if (!isSales && !row.gstin && !posted.isZero()) {
+      if (isRcm && posted.isZero()) {
+        add(
+          'Error',
+          t`Reverse charge is ticked but no GST is worked out. Choose a GST rate on the items`
+        );
+      }
+
+      if (!isSales && !isRcm && !row.gstin && !posted.isZero()) {
         add(
           'Warning',
           t`GST was charged by a supplier with no GSTIN, so this input tax credit can't be claimed`
@@ -269,25 +336,36 @@ async function getEInvoiceIssues(
   fromDate: string,
   toDate: string
 ): Promise<GstIssue[]> {
-  const { getEDocuments } = await import('regional/in/edocs/eDocuments');
+  const {
+    getEDocuments,
+    getSelfInvoiceDocuments,
+    RCM_EINVOICE_MANDATORY_FROM,
+  } = await import('regional/in/edocs/eDocuments');
+  const documents = [
+    ...(await getEDocuments(fyo, fromDate, toDate)),
+    ...(await getSelfInvoiceDocuments(fyo, fromDate, toDate)).filter(
+      ({ date }) => date >= RCM_EINVOICE_MANDATORY_FROM
+    ),
+  ];
   const issues: GstIssue[] = [];
   const sellerProblems = new Set<string>();
-  for (const document of await getEDocuments(fyo, fromDate, toDate)) {
+  for (const document of documents) {
+    const isSales = document.schemaName === ModelNameEnum.SalesInvoice;
     for (const problem of document.problems) {
       if (!/address|city|PIN/.test(problem)) {
         continue;
       }
       // The seller is the company: report its address once, not per invoice.
-      if (problem.startsWith('Seller')) {
-        sellerProblems.add(problem);
+      if (problem.startsWith(isSales ? 'Seller' : 'Buyer')) {
+        sellerProblems.add(problem.replace(/^Buyer/, 'Seller'));
         continue;
       }
       issues.push({
         level: 'Error',
-        schemaName: ModelNameEnum.SalesInvoice,
+        schemaName: document.schemaName,
         name: document.name,
         date: document.date,
-        party: document.buyer.legalName,
+        party: (isSales ? document.buyer : document.seller).legalName,
         problem: t`E-invoice: ${problem}`,
       });
     }

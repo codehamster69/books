@@ -9,6 +9,57 @@
       "section": "Default"
     },
     {
+      "fieldname": "supplyType",
+      "label": "Supply Type",
+      "fieldtype": "Select",
+      "placeholder": "Regular",
+      "options": [
+        {
+          "value": "Regular",
+          "label": "Regular"
+        },
+        {
+          "value": "Export",
+          "label": "Export"
+        },
+        {
+          "value": "SEZ",
+          "label": "Supply to SEZ"
+        },
+        {
+          "value": "Deemed Export",
+          "label": "Deemed Export"
+        }
+      ],
+      "section": "Default"
+    },
+    {
+      "fieldname": "underLut",
+      "label": "Under LUT / Bond (no IGST)",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "Default"
+    },
+    {
+      "fieldname": "shippingBillNo",
+      "label": "Shipping Bill No.",
+      "fieldtype": "Data",
+      "section": "Default"
+    },
+    {
+      "fieldname": "shippingBillDate",
+      "label": "Shipping Bill Date",
+      "fieldtype": "Date",
+      "section": "Default"
+    },
+    {
+      "fieldname": "portCode",
+      "label": "Port Code",
+      "fieldtype": "Data",
+      "placeholder": "INNSA1",
+      "section": "Default"
+    },
+    {
       "fieldname": "tcsSection",
       "label": "TCS Goods",
       "fieldtype": "Data",

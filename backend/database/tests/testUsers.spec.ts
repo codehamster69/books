@@ -1,7 +1,10 @@
 import knexFactory from 'knex';
+import { Fyo } from 'fyo';
 import { ModelNameEnum } from 'models/types';
 import test from 'tape';
-import { closeTestFyo, getTestFyo, setupTestFyo } from 'tests/helpers';
+import { DummyAuthDemux } from 'fyo/tests/helpers';
+import { closeTestFyo, setupTestFyo } from 'tests/helpers';
+import { DatabaseManager } from '../manager';
 import {
   addUser,
   authenticate,
@@ -12,7 +15,20 @@ import {
   verifyPassword,
 } from '../users';
 
-const fyo = getTestFyo();
+// Kept to make calls the app's own code never makes.
+let manager: DatabaseManager;
+const fyo = new Fyo({
+  DatabaseDemux: class extends DatabaseManager {
+    constructor() {
+      super();
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      manager = this;
+    }
+  },
+  AuthDemux: DummyAuthDemux,
+  isTest: true,
+  isElectron: false,
+});
 setupTestFyo(fyo, __filename);
 
 async function rejects(
@@ -26,6 +42,17 @@ async function rejects(
     t.fail(`${message}: did not throw`);
   } catch (error) {
     t.match(String((error as Error).message), pattern, message);
+  }
+}
+
+/** The posting calls skip the document checks, so they check the role too. */
+async function cannotPost(t: test.Test, role: string) {
+  const denied = new RegExp(`${role} users cannot post`);
+  for (const [method, ...args] of [
+    ['postLedgerEntries', 'JournalEntry', 'JV-1', []],
+    ['updateVoucherState', 'SalesInvoice', 'SINV-1', {}],
+  ] as const) {
+    await rejects(t, manager.callBespoke(method, ...args), denied, method);
   }
 }
 
@@ -83,6 +110,31 @@ test('lockout after five wrong passwords, for one minute', async (t) => {
     session.username,
     'amit',
     'unlocked after a minute, case-insensitive'
+  );
+  await knex.destroy();
+});
+
+test('guesses sent all at once are counted too', async (t) => {
+  const knex = knexFactory({
+    client: 'better-sqlite3',
+    connection: { filename: ':memory:' },
+    useNullAsDefault: true,
+  });
+  await createUserTable(knex);
+  await addUser(knex, { username: 'amit', password: 'secret1', role: 'Admin' });
+  const now = Date.parse('2026-04-01T10:00:00Z');
+  const results = await Promise.allSettled(
+    Array.from({ length: 12 }, () => authenticate(knex, 'amit', 'nope', now))
+  );
+  const wrong = results.filter(
+    (r) => r.status === 'rejected' && /Wrong/.test(String(r.reason))
+  );
+  t.equal(wrong.length, MAX_FAILED_ATTEMPTS, 'only five are checked');
+  await rejects(
+    t,
+    authenticate(knex, 'amit', 'secret1', now + 1000),
+    /Too many/,
+    'then locked'
   );
   await knex.destroy();
 });
@@ -166,6 +218,7 @@ test('Viewer reads but cannot write', async (t) => {
     'cannot create a party'
   );
   await rejects(t, fyo.db.listUsers(), /Only an Admin/, 'cannot list users');
+  await cannotPost(t, 'Viewer');
 });
 
 test('Data Entry: drafts only', async (t) => {
@@ -179,6 +232,7 @@ test('Data Entry: drafts only', async (t) => {
   await draft.sync();
   t.pass('edits its draft');
   await rejects(t, draft.submit(), /cannot submit or cancel/, 'cannot submit');
+  await cannotPost(t, 'Data Entry');
   await rejects(
     t,
     fyo.doc
@@ -218,6 +272,24 @@ test('Accountant: vouchers yes, settings and users no', async (t) => {
     fyo.db.addUser({ username: 'z', password: 'secret1', role: 'Admin' }),
     /Only an Admin/,
     'cannot add users'
+  );
+  await rejects(
+    t,
+    fyo.doc
+      .getNewDoc(ModelNameEnum.PrintTemplate, {
+        name: 'Mine',
+        type: ModelNameEnum.SalesInvoice,
+        template: '<p />',
+      })
+      .sync(),
+    /cannot change print templates/,
+    'cannot write print templates, which run as code'
+  );
+  await rejects(
+    t,
+    manager.restoreBackup('x.db'),
+    /Only an Admin can restore/,
+    'cannot restore a backup'
   );
 
   const [last] = await fyo.db.getAll('AuditLog', {

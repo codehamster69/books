@@ -15,7 +15,7 @@ import {
 import patches from '../patches';
 import { canAppendAuditLog, clearAuditUsers, setAuditUser } from './auditLog';
 import { ChangeFeed } from './changeFeed';
-import { CompanyBackups } from './backups';
+import { CompanyBackups, snapshotDatabase } from './backups';
 import { BespokeQueries } from './bespoke';
 import DatabaseCore from './core';
 import { currentClient } from './requestContext';
@@ -24,6 +24,7 @@ import { BespokeFunction, Patch, RawCustomField } from './types';
 import {
   addUser,
   authenticate,
+  checkPosting,
   checkWrite,
   countUsers,
   createUserTable,
@@ -55,7 +56,10 @@ export class DatabaseManager extends DatabaseDemuxBase {
    */
   licenceWriteDenial?: () => string | null;
   canBackUpAutomatically?: (dbPath: string) => Promise<boolean>;
+  /** Told when a company file is closed, to copy it off this computer. */
+  onCompanyClosed?: (dbPath: string) => void;
   #backupTimer?: NodeJS.Timeout;
+  #backupRetryAt = 0;
   #companyOperation: Promise<unknown> = Promise.resolve();
   #pendingCompanyOperations = 0;
 
@@ -119,6 +123,11 @@ export class DatabaseManager extends DatabaseDemuxBase {
     return this.#withCompany(() => this.#backups.create());
   }
 
+  /** Makes a checked copy of a company, whether or not it is open. */
+  snapshot(dbPath: string, target: string) {
+    return this.#withCompany(() => snapshotDatabase(dbPath, target));
+  }
+
   openBackupFolder() {
     return this.#withCompany(async () => {
       const backups = this.#backups;
@@ -129,6 +138,9 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   restoreBackup(name: string) {
     return this.#withCompany(async () => {
+      if (this.#hasUsers && this.#session?.role !== 'Admin') {
+        throw new ForbiddenError('Only an Admin can restore a backup.');
+      }
       const backups = this.#backups;
       const { dbPath } = backups;
       const countryCode = await DatabaseCore.getCountryCode(dbPath);
@@ -178,8 +190,16 @@ export class DatabaseManager extends DatabaseDemuxBase {
 
   async #backUpDaily() {
     const dbPath = this.db?.dbPath;
-    if (dbPath && (await this.#allowsAutomaticBackup(dbPath))) {
-      await this.#backups.dailyIfDue().catch(emitMainProcessError);
+    if (
+      dbPath &&
+      Date.now() >= this.#backupRetryAt &&
+      (await this.#allowsAutomaticBackup(dbPath))
+    ) {
+      await this.#backups.dailyIfDue().catch((error) => {
+        // The timer runs every minute; don't repeat the message that often.
+        this.#backupRetryAt = Date.now() + 60 * 60_000;
+        emitMainProcessError(error);
+      });
     }
   }
 
@@ -200,6 +220,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
     clearAuditUsers();
     this.changes.reset();
     this.#hasUsers = false;
+    this.#backupRetryAt = 0;
     if (this.#backupTimer) {
       clearInterval(this.#backupTimer);
       this.#backupTimer = undefined;
@@ -215,6 +236,9 @@ export class DatabaseManager extends DatabaseDemuxBase {
       await new CompanyBackups(db.dbPath)
         .create('close')
         .catch(emitMainProcessError);
+    }
+    if (backUp && db.dbPath !== ':memory:') {
+      this.onCompanyClosed?.(db.dbPath);
     }
   }
 
@@ -396,6 +420,35 @@ export class DatabaseManager extends DatabaseDemuxBase {
     };
   }
 
+  /**
+   * For writes that don't go through writeGuard: ledger posting, voucher
+   * state and imports. Refuses them without a licence or the right role.
+   */
+  assertCanPost(ledgerFor?: string) {
+    const licenceDenial =
+      this.licenceWriteDenial?.() ||
+      this.#clientLicenceDenials.get(currentClient());
+    if (licenceDenial) {
+      throw new ForbiddenError(licenceDenial);
+    }
+    if (!this.#hasUsers) {
+      return;
+    }
+    if (!this.#session) {
+      throw new ForbiddenError('Sign in to change the books.');
+    }
+    checkPosting(this.#session, ledgerFor);
+  }
+
+  /** Drops every session matching the test, on this and LAN computers. */
+  #endSessions(matches: (session: UserSession, client: string) => boolean) {
+    for (const [client, session] of this.#sessions) {
+      if (matches(session, client)) {
+        this.#sessions.delete(client);
+      }
+    }
+  }
+
   #signOut() {
     this.#session = undefined;
     setAuditUser();
@@ -404,6 +457,13 @@ export class DatabaseManager extends DatabaseDemuxBase {
   #assertSignedIn(method: string) {
     if (this.#hasUsers && !this.#session && method !== 'close') {
       throw new ForbiddenError('Sign in to open this company.');
+    }
+  }
+
+  /** Backup settings and restoring are for Admins once there are users. */
+  assertMayManageBackups() {
+    if (this.#hasUsers && this.#session?.role !== 'Admin') {
+      throw new ForbiddenError('Only an Admin can manage backups.');
     }
   }
 
@@ -441,6 +501,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
         }
         await authenticate(knex, this.#session.username, args[0]);
         await setPassword(knex, this.#session.username, args[1]);
+        const current = currentClient();
+        const { username } = this.#session;
+        this.#endSessions(
+          (session, client) =>
+            session.username === username && client !== current
+        );
         return null;
       }
       case 'listUsers':
@@ -474,11 +540,7 @@ export class DatabaseManager extends DatabaseDemuxBase {
             continue;
           }
           if (user.active) {
-            this.#sessions.set(client, {
-              ...session,
-              displayName: user.displayName,
-              role: user.role,
-            });
+            this.#sessions.set(client, await getSession(knex, user));
           } else {
             this.#sessions.delete(client);
           }
@@ -494,7 +556,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
           knex,
           (args[0] ?? {}) as Parameters<typeof saveRole>[1]
         );
-        // Only an Admin is signed in here, so no session holds the old rules.
+        // Computers signed in with this role get the new rules at once.
+        for (const session of this.#sessions.values()) {
+          if (session.role === role.name) {
+            session.permissions = role;
+          }
+        }
         return role;
       }
       case 'deleteRole':
@@ -504,6 +571,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
       case 'resetPassword':
         this.#assertAdmin();
         await setPassword(knex, args[0], args[1]);
+        // Whoever was using the old password has to sign in again.
+        this.#endSessions(
+          (session, client) =>
+            session.username === String(args[0]).toLowerCase() &&
+            client !== currentClient()
+        );
         return null;
       default:
         throw new DatabaseError(`invalid auth function ${method}`);
@@ -562,6 +635,12 @@ export class DatabaseManager extends DatabaseDemuxBase {
     this.#assertSignedIn(method);
     if (!BespokeQueries.hasOwnProperty(method)) {
       throw new DatabaseError(`invalid bespoke db function ${method}`);
+    }
+
+    if (method === 'postLedgerEntries') {
+      this.assertCanPost(String(args[0]));
+    } else if (method === 'updateVoucherState') {
+      this.assertCanPost();
     }
 
     const queryFunction: BespokeFunction =

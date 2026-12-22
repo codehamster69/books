@@ -7,9 +7,11 @@ import {
   HiddenMap,
   ListViewSettings,
 } from 'fyo/model/types';
+import { ValidationError } from 'fyo/utils/errors';
 import {
   getDocStatus,
   getLedgerLinkAction,
+  getMakeRecurringAction,
   getNumberSeries,
   getStatusText,
   statusColor,
@@ -17,9 +19,38 @@ import {
 import { Transactional } from 'models/Transactional/Transactional';
 import { Money } from 'pesa';
 import { LedgerPosting } from '../../Transactional/LedgerPosting';
+import { getPostedDepreciation } from '../FixedAsset/data';
 
 export class JournalEntry extends Transactional {
   accounts?: Doc[];
+  recurringVoucher?: string;
+  recurringDate?: Date;
+  /** Set on the entry that posts a year's depreciation: the year's start */
+  depreciationYear?: string;
+
+  async validate() {
+    await super.validate();
+    if (!this.depreciationYear || this.isCancelled) {
+      return;
+    }
+    const posted = await getPostedDepreciation(this.fyo);
+    const other = posted.get(this.depreciationYear);
+    if (other && other !== this.name) {
+      throw new ValidationError(
+        t`Depreciation for this year is already posted in ${other}.`
+      );
+    }
+  }
+
+  override duplicate(): Doc {
+    const doc = super.duplicate() as JournalEntry;
+    // A copy made by hand does not belong to a recurring schedule, nor is it
+    // the year's depreciation posting.
+    doc.recurringVoucher = undefined;
+    doc.recurringDate = undefined;
+    doc.depreciationYear = undefined;
+    return doc;
+  }
 
   async getPosting() {
     const posting: LedgerPosting = new LedgerPosting(this, this.fyo);
@@ -61,7 +92,7 @@ export class JournalEntry extends Transactional {
   };
 
   static getActions(fyo: Fyo): Action[] {
-    return [getLedgerLinkAction(fyo)];
+    return [getLedgerLinkAction(fyo), getMakeRecurringAction(fyo)];
   }
 
   static getListViewSettings(): ListViewSettings {

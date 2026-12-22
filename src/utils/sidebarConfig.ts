@@ -200,6 +200,21 @@ function getInventorySidebar(): SidebarRoot[] {
           route: '/report/StockSummary',
         },
         {
+          label: t`Stock Ageing`,
+          name: 'stock-ageing',
+          route: '/report/StockAgeing',
+        },
+        {
+          label: t`Reorder Status`,
+          name: 'reorder-status',
+          route: '/report/ReorderStatus',
+        },
+        {
+          label: t`Barcode Labels`,
+          name: 'barcode-labels',
+          route: '/barcode-labels',
+        },
+        {
           label: t`Batch Expiry`,
           name: 'batch-expiry',
           route: '/report/BatchExpiry',
@@ -258,6 +273,12 @@ function getReportSidebar() {
         route: '/report/ProfitAndLoss',
       },
       {
+        label: t`Item-wise Profit`,
+        name: 'item-profit',
+        route: '/report/ItemProfit',
+        hidden: () => !fyo.singles.AccountingSettings?.enableInventory,
+      },
+      {
         label: t`Balance Sheet`,
         name: 'balance-sheet',
         route: '/report/BalanceSheet',
@@ -295,6 +316,17 @@ function getReportSidebar() {
         hidden: () => !fyo.singles.AccountingSettings?.enableCostCenters,
       },
       {
+        label: t`Depreciation Schedule`,
+        name: 'depreciation-schedule',
+        route: '/report/DepreciationSchedule',
+      },
+      {
+        label: t`Depreciation (Income Tax)`,
+        name: 'income-tax-depreciation',
+        route: '/report/IncomeTaxDepreciation',
+        hidden: () => !fyo.schemaMap.TaxBlockOpening,
+      },
+      {
         label: t`Outstanding Receivables`,
         name: 'outstanding-receivables',
         route: '/report/OutstandingReceivables',
@@ -303,6 +335,12 @@ function getReportSidebar() {
         label: t`Outstanding Payables`,
         name: 'outstanding-payables',
         route: '/report/OutstandingPayables',
+      },
+      {
+        label: t`MSME Dues`,
+        name: 'msme-dues',
+        route: '/report/MsmeDues',
+        hidden: () => fyo.singles.SystemSettings?.countryCode !== 'in',
       },
       {
         label: t`Overdue Bills and Interest`,
@@ -323,6 +361,11 @@ function getReportSidebar() {
         label: t`Sales Register`,
         name: 'sales-register',
         route: '/report/SalesRegister',
+      },
+      {
+        label: t`Salesman Commission`,
+        name: 'salesman-commission',
+        route: '/report/SalesmanCommission',
       },
       {
         label: t`Purchase Register`,
@@ -397,6 +440,12 @@ function getCompleteSidebar(): SidebarConfig {
           route: `/list/Party/${t`Customers`}`,
           schemaName: 'Party',
           filters: routeFilters.Customers,
+        },
+        {
+          label: t`Salesmen`,
+          name: 'sales-persons',
+          route: '/list/SalesPerson',
+          schemaName: 'SalesPerson',
         },
         {
           label: t`Sales Items`,
@@ -489,9 +538,28 @@ function getCompleteSidebar(): SidebarConfig {
           schemaName: 'JournalEntry',
         },
         {
+          label: t`Fixed Assets`,
+          name: 'fixed-assets',
+          route: '/list/FixedAsset',
+          schemaName: 'FixedAsset',
+        },
+        {
+          label: t`Tax Block Opening Values`,
+          name: 'tax-block-openings',
+          route: '/list/TaxBlockOpening',
+          schemaName: 'TaxBlockOpening',
+          hidden: () => !fyo.schemaMap.TaxBlockOpening,
+        },
+        {
           label: t`Forex Revaluation`,
           name: 'forex-revaluation',
           route: '/forex-revaluation',
+        },
+        {
+          label: t`Recurring Vouchers`,
+          name: 'recurring-vouchers',
+          route: '/list/RecurringVoucher',
+          schemaName: 'RecurringVoucher',
         },
         {
           label: t`All Parties`,

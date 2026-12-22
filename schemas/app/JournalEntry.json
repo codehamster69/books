@@ -92,6 +92,14 @@
       "section": "Accounts"
     },
     {
+      "fieldname": "depreciationYear",
+      "label": "Depreciation Year",
+      "fieldtype": "Data",
+      "readOnly": true,
+      "hidden": true,
+      "section": "References"
+    },
+    {
       "fieldname": "referenceNumber",
       "label": "Reference Number",
       "fieldtype": "Data",
@@ -116,6 +124,21 @@
       "label": "Attachment",
       "fieldtype": "Attachment",
       "section": "References"
+    },
+    {
+      "fieldname": "recurringVoucher",
+      "label": "Recurring Voucher",
+      "fieldtype": "Link",
+      "target": "RecurringVoucher",
+      "hidden": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "recurringDate",
+      "label": "Recurring Date",
+      "fieldtype": "Date",
+      "hidden": true,
+      "readOnly": true
     }
   ],
   "keywordFields": ["name", "entryType"]

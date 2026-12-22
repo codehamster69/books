@@ -1,0 +1,9 @@
+{
+  "lastReviewed": null,
+  "note": "Income-tax depreciation rates on written down value by block of assets. Checked 2026-12-22 against secondary summaries of Appendix I of the Income-tax Rules, 2026 (rule 25, section 33 of the Income-tax Act, 2025): all rates matched. The official gazette text of the Rules was not read. lastReviewed stays empty until a CA signs off. effectiveFrom 2017-04-01 is the year from which rates were capped at 40%. Not modelled: rarer entries such as 45% for hire vehicles bought between 23 August 2019 and 31 March 2020, water supply infrastructure buildings, additional depreciation and power undertakings.",
+  "sources": [
+    "https://crosscheckai.in/charts/depreciation-rates-tax-year-2026-27",
+    "https://www.patronaccounting.com/blog/depreciation-rules-2026-rates-block-assets",
+    "https://www.emplotec.com/guides/depreciation-rates-income-tax-act"
+  ]
+}

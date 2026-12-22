@@ -195,8 +195,10 @@ export default defineComponent({
           clientSecret: this.clientSecret || undefined,
         }
       );
-      this.hasPassword ||= !!this.password;
-      this.hasClientSecret ||= !!this.clientSecret;
+      // Changing the server drops the saved secrets.
+      const saved = await ipc.getIrpSettings(this.gstin);
+      this.hasPassword = !!saved?.hasPassword;
+      this.hasClientSecret = !!saved?.hasClientSecret;
       this.password = '';
       this.clientSecret = '';
       this.saved = true;

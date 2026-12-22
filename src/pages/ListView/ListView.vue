@@ -45,6 +45,9 @@
       <Button ref="exportButton" :icon="false" @click="openExportModal = true">
         {{ t`Export` }}
       </Button>
+      <Button v-if="canPrintAll" :icon="false" @click="openPrintAll">
+        {{ t`Print all` }}
+      </Button>
       <FilterDropdown
         ref="filterDropdown"
         :schema-name="schemaName"
@@ -84,6 +87,13 @@
         :list-filters="listFilters"
       />
     </Modal>
+    <PrintAllModal
+      v-if="canPrintAll"
+      :open="printRows !== null"
+      :schema-name="schemaName"
+      :rows="printRows ?? []"
+      @close="printRows = null"
+    />
   </div>
 </template>
 <script lang="ts">
@@ -94,6 +104,7 @@ import ExportWizard from 'src/components/ExportWizard.vue';
 import FilterDropdown from 'src/components/FilterDropdown.vue';
 import Modal from 'src/components/Modal.vue';
 import PageHeader from 'src/components/PageHeader.vue';
+import PrintAllModal from 'src/components/PrintAllModal.vue';
 
 import { fyo } from 'src/initFyo';
 import { shortcutsKey } from 'src/utils/injectionKeys';
@@ -119,6 +130,7 @@ export default defineComponent({
     FilterDropdown,
     Modal,
     ExportWizard,
+    PrintAllModal,
   },
   props: {
     schemaName: { type: String, required: true },
@@ -142,6 +154,7 @@ export default defineComponent({
       isSelectionMode: false,
       showDropdown: false,
       selectedItems: [] as string[],
+      printRows: null,
     } as {
       listConfig: undefined | ReturnType<typeof getListConfig>;
       openExportModal: boolean;
@@ -149,6 +162,7 @@ export default defineComponent({
       isSelectionMode: boolean;
       showDropdown: boolean;
       selectedItems: string[];
+      printRows: null | { name: string }[];
     };
   },
   computed: {
@@ -177,6 +191,15 @@ export default defineComponent({
         fyo.schemaMap[this.schemaName]?.create !== false &&
         can('create', this.schemaName)
       );
+    },
+    canPrintAll(): boolean {
+      return [
+        ModelNameEnum.SalesInvoice,
+        ModelNameEnum.PurchaseInvoice,
+        ModelNameEnum.Payment,
+        ModelNameEnum.SalesQuote,
+        ModelNameEnum.Shipment,
+      ].includes(this.schemaName as ModelNameEnum);
     },
     actionOptions(): { value: string; label: string }[] {
       return [
@@ -254,6 +277,12 @@ export default defineComponent({
     },
     async handleMakeNewDoc() {
       await this.makeNewDoc();
+    },
+    /** What the list shows now: its filters are already applied. */
+    openPrintAll() {
+      this.printRows = [
+        ...((this.list?.data ?? []) as unknown as { name: string }[]),
+      ];
     },
     applyFilter(filters: QueryFilter) {
       this.list?.updateData(filters);

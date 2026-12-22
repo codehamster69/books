@@ -1,0 +1,53 @@
+{
+  "name": "SelfInvoiceRecord",
+  "label": "Self-invoice E-invoice Record",
+  "naming": "manual",
+  "fields": [
+    {
+      "fieldname": "name",
+      "label": "Purchase Invoice",
+      "fieldtype": "Data",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "invoice",
+      "label": "Purchase Invoice",
+      "fieldtype": "Link",
+      "target": "PurchaseInvoice",
+      "required": true,
+      "readOnly": true
+    },
+    {
+      "fieldname": "irn",
+      "label": "IRN",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ackNo",
+      "label": "Ack No",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "ackDate",
+      "label": "Ack Date",
+      "fieldtype": "Data",
+      "readOnly": true
+    },
+    {
+      "fieldname": "signedQrCode",
+      "label": "Signed QR Code",
+      "fieldtype": "Text",
+      "readOnly": true
+    },
+    {
+      "fieldname": "irnStatus",
+      "label": "IRN Status",
+      "fieldtype": "Data",
+      "readOnly": true
+    }
+  ],
+  "keywordFields": ["irn"]
+}

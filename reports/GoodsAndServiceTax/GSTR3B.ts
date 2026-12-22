@@ -1,10 +1,10 @@
 import { Fyo, t } from 'fyo';
 import { Action } from 'fyo/model/types';
 import { DateTime } from 'luxon';
-import { Invoice } from 'models/baseModels/Invoice/Invoice';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import { getStateCode } from 'regional/in/gst-rules';
+import { isZeroRated } from 'regional/in/gstSupply';
 import { Report } from 'reports/Report';
 import { ColumnField, ReportData } from 'reports/types';
 import { Field } from 'schemas/types';
@@ -12,6 +12,7 @@ import { saveExportData } from '../commonExporter';
 import { GSTR1 } from './GSTR1';
 import { GSTR2 } from './GSTR2';
 import { BaseGSTR } from './BaseGSTR';
+import { getGstr1Lines, Gstr1Line, loadItems } from './gstr1Json';
 import { GSTRRow } from './types';
 
 export interface TaxHeads {
@@ -27,41 +28,35 @@ export interface TaxedTotals extends TaxHeads {
 export interface GSTR3BData {
   /** 3.1(a) outward taxable supplies other than zero rated, nil and exempt */
   outward: TaxedTotals;
+  /** 3.1(b) exports and supplies to SEZ units, with or without IGST */
+  zeroRated: TaxedTotals;
   /** 3.1(c) nil rated and exempted outward supplies (taxable value) */
   nilExempt: Money;
+  /** 3.1(d) purchases under reverse charge: this tax is paid in cash */
+  reverseCharge: TaxedTotals;
   /** 3.1(e) non-GST outward supplies (taxable value) */
   nonGst: Money;
   /** 3.2 inter-state supplies to unregistered persons, by place of supply */
   interStateUnregistered: { place: string; taxable: Money; igst: Money }[];
+  /** 3.2 inter-state supplies to composition dealers, by place of supply */
+  interStateComposition: { place: string; taxable: Money; igst: Money }[];
+  /** 4(A)(2) input tax credit on services from abroad */
+  itcImportServices: TaxHeads;
+  /** 4(A)(3) input tax credit on other purchases under reverse charge */
+  itcReverseCharge: TaxHeads;
   /** 4(A)(5) input tax credit from registered suppliers, all other ITC */
   itc: TaxHeads;
-  /** tax on outward supplies less ITC, per head, before cross-utilisation */
+  /**
+   * tax on outward supplies less all ITC, per head, before cross-utilisation;
+   * the reverse charge tax is owed on top of it
+   */
   net: TaxHeads;
 }
 
 interface Source {
-  doc: Invoice;
   row: GSTRRow;
-}
-
-const headAccounts = { igst: 'IGST', cgst: 'CGST', sgst: 'SGST' } as const;
-
-function taxHeads(fyo: Fyo, doc: Invoice): TaxHeads {
-  const heads: TaxHeads = {
-    igst: fyo.pesa(0),
-    cgst: fyo.pesa(0),
-    sgst: fyo.pesa(0),
-  };
-  for (const tax of doc.taxes ?? []) {
-    for (const [head, account] of Object.entries(headAccounts)) {
-      if (tax.account === account && tax.amount) {
-        heads[head as keyof TaxHeads] = heads[head as keyof TaxHeads].add(
-          tax.amount
-        );
-      }
-    }
-  }
-  return heads;
+  gstType?: string;
+  lines: Gstr1Line[];
 }
 
 function addHeads<T extends TaxHeads>(into: T, from: TaxHeads): T {
@@ -71,10 +66,23 @@ function addHeads<T extends TaxHeads>(into: T, from: TaxHeads): T {
   return into;
 }
 
+function addLine(into: TaxedTotals, line: Gstr1Line) {
+  into.taxable = into.taxable.add(line.taxable);
+  addHeads(into, line);
+}
+
+type PlaceTotals = Map<string, { taxable: Money; igst: Money }>;
+
+const byPlace = (totals: PlaceTotals) =>
+  [...totals]
+    .map(([place, total]) => ({ place, ...total }))
+    .sort((a, b) => a.place.localeCompare(b.place));
+
 /**
- * Builds GSTR-3B from the same invoice rows GSTR-1 and GSTR-2 use, summing the
- * invoices' exact Money values (the GSTR rows hold floats for display only).
- * Return invoices carry negative amounts, so credit and debit notes net off.
+ * Builds GSTR-3B from the invoice lines GSTR-1 uses, so both returns agree:
+ * values are after discounts and in company currency, and an invoice with
+ * taxable and exempt items counts in both rows. Return invoices carry
+ * negative amounts, so credit and debit notes net off.
  */
 export function summarizeGSTR3B(
   fyo: Fyo,
@@ -82,56 +90,84 @@ export function summarizeGSTR3B(
   purchases: Source[]
 ): GSTR3BData {
   const zero = () => fyo.pesa(0);
+  const noTax = () => ({ igst: zero(), cgst: zero(), sgst: zero() });
   const data: GSTR3BData = {
-    outward: { taxable: zero(), igst: zero(), cgst: zero(), sgst: zero() },
+    outward: { taxable: zero(), ...noTax() },
+    zeroRated: { taxable: zero(), ...noTax() },
+    reverseCharge: { taxable: zero(), ...noTax() },
     nilExempt: zero(),
     nonGst: zero(),
     interStateUnregistered: [],
-    itc: { igst: zero(), cgst: zero(), sgst: zero() },
-    net: { igst: zero(), cgst: zero(), sgst: zero() },
+    interStateComposition: [],
+    itcImportServices: noTax(),
+    itcReverseCharge: noTax(),
+    itc: noTax(),
+    net: noTax(),
   };
 
-  const interState = new Map<string, { taxable: Money; igst: Money }>();
-  for (const { doc, row } of sales) {
-    const taxable = doc.netTotal ?? zero();
-    if (row.nonGST) {
-      data.nonGst = data.nonGst.add(taxable);
-      continue;
-    }
-    // Same rule as GSTR-1's nil-rated section: no GST rate on the invoice.
-    if (row.nilRated || row.exempt || row.rate === 0) {
-      data.nilExempt = data.nilExempt.add(taxable);
-      continue;
-    }
+  const unregistered: PlaceTotals = new Map();
+  const composition: PlaceTotals = new Map();
+  for (const { row, gstType, lines } of sales) {
+    for (const line of lines) {
+      if (line.kind === 'nonGst') {
+        data.nonGst = data.nonGst.add(line.taxable);
+        continue;
+      }
+      if (isZeroRated(row.supplyType)) {
+        addLine(data.zeroRated, line);
+        continue;
+      }
+      if (line.kind !== 'taxable') {
+        data.nilExempt = data.nilExempt.add(line.taxable);
+        continue;
+      }
+      addLine(data.outward, line);
 
-    const heads = taxHeads(fyo, doc);
-    data.outward.taxable = data.outward.taxable.add(taxable);
-    addHeads(data.outward, heads);
-
-    if (!row.gstin && !row.inState && row.place) {
-      const entry = interState.get(row.place) ?? {
-        taxable: zero(),
-        igst: zero(),
-      };
-      entry.taxable = entry.taxable.add(taxable);
-      entry.igst = entry.igst.add(heads.igst);
-      interState.set(row.place, entry);
+      const places = !row.gstin
+        ? unregistered
+        : gstType === 'Registered Composition'
+        ? composition
+        : undefined;
+      if (places && !row.inState && row.place) {
+        const entry = places.get(row.place) ?? {
+          taxable: zero(),
+          igst: zero(),
+        };
+        entry.taxable = entry.taxable.add(line.taxable);
+        entry.igst = entry.igst.add(line.igst);
+        places.set(row.place, entry);
+      }
     }
   }
-  data.interStateUnregistered = [...interState]
-    .map(([place, totals]) => ({ place, ...totals }))
-    .sort((a, b) => a.place.localeCompare(b.place));
+  data.interStateUnregistered = byPlace(unregistered);
+  data.interStateComposition = byPlace(composition);
 
-  for (const { doc, row } of purchases) {
-    // Credit is available only on tax charged by a registered supplier.
-    if (!row.gstin || row.nonGST) {
-      continue;
+  for (const { row, gstType, lines } of purchases) {
+    for (const line of lines) {
+      if (line.kind !== 'taxable') {
+        continue;
+      }
+      if (row.reverseCharge === 'Y') {
+        addLine(data.reverseCharge, line);
+        addHeads(
+          gstType === 'Overseas'
+            ? data.itcImportServices
+            : data.itcReverseCharge,
+          line
+        );
+      } else if (row.gstin) {
+        // Otherwise credit needs tax charged by a registered supplier.
+        addHeads(data.itc, line);
+      }
     }
-    addHeads(data.itc, taxHeads(fyo, doc));
   }
 
-  for (const head of Object.keys(headAccounts) as (keyof TaxHeads)[]) {
-    data.net[head] = data.outward[head].sub(data.itc[head]);
+  for (const head of ['igst', 'cgst', 'sgst'] as const) {
+    data.net[head] = data.outward[head]
+      .add(data.zeroRated[head])
+      .sub(data.itc[head])
+      .sub(data.itcImportServices[head])
+      .sub(data.itcReverseCharge[head]);
   }
   return data;
 }
@@ -145,10 +181,19 @@ async function loadSources(
   report.fromDate = fromDate;
   report.toDate = toDate;
   const docs = await report.loadInvoiceDocs();
-  return docs.map((doc) => ({
-    doc,
-    row: report.getGstrRowFromDoc(doc, gstin),
-  }));
+  const items = await loadItems(
+    report.fyo,
+    docs.flatMap((doc) => (doc.items ?? []).map((item) => item.item ?? ''))
+  );
+  const sources: Source[] = [];
+  for (const doc of docs) {
+    sources.push({
+      row: report.getGstrRowFromDoc(doc, gstin),
+      gstType: report._partyMap.get(doc.party!)?.gstType,
+      lines: await getGstr1Lines(report.fyo, doc, items),
+    });
+  }
+  return sources;
 }
 
 export async function getGSTR3BData(
@@ -174,41 +219,42 @@ export function getGSTR3BJson(
   toDate: string
 ): string {
   const stateCode = (place: string) => getStateCode(place) ?? place;
-  const zeroDetail = { txval: 0, iamt: 0, camt: 0, samt: 0, csamt: 0 };
+  const taxes = (heads: TaxHeads) => ({
+    iamt: amount(heads.igst),
+    camt: amount(heads.cgst),
+    samt: amount(heads.sgst),
+    csamt: 0,
+  });
+  const detail = (totals: TaxedTotals) => ({
+    txval: amount(totals.taxable),
+    ...taxes(totals),
+  });
+  const places = (rows: GSTR3BData['interStateUnregistered']) =>
+    rows.map((row) => ({
+      pos: stateCode(row.place),
+      txval: amount(row.taxable),
+      iamt: amount(row.igst),
+    }));
   return JSON.stringify({
     gstin,
     ret_period: DateTime.fromISO(toDate).toFormat('MMyyyy'),
     sup_details: {
-      osup_det: {
-        txval: amount(data.outward.taxable),
-        iamt: amount(data.outward.igst),
-        camt: amount(data.outward.cgst),
-        samt: amount(data.outward.sgst),
-        csamt: 0,
-      },
-      osup_zero: { ...zeroDetail },
+      osup_det: detail(data.outward),
+      osup_zero: detail(data.zeroRated),
       osup_nil_exmp: { txval: amount(data.nilExempt) },
-      isup_rev: { ...zeroDetail },
+      isup_rev: detail(data.reverseCharge),
       osup_nongst: { txval: amount(data.nonGst) },
     },
     inter_sup: {
-      unreg_details: data.interStateUnregistered.map((row) => ({
-        pos: stateCode(row.place),
-        txval: amount(row.taxable),
-        iamt: amount(row.igst),
-      })),
-      comp_details: [],
+      unreg_details: places(data.interStateUnregistered),
+      comp_details: places(data.interStateComposition),
       uin_details: [],
     },
     itc_elg: {
       itc_avl: [
-        {
-          ty: 'OTH',
-          iamt: amount(data.itc.igst),
-          camt: amount(data.itc.cgst),
-          samt: amount(data.itc.sgst),
-          csamt: 0,
-        },
+        { ty: 'OTH', ...taxes(data.itc) },
+        { ty: 'IMPS', ...taxes(data.itcImportServices) },
+        { ty: 'ISRC', ...taxes(data.itcReverseCharge) },
       ],
     },
   });
@@ -239,11 +285,13 @@ export class GSTR3B extends Report {
   getRows(data: GSTR3BData): ReportData {
     const lines: [string, string, Partial<TaxedTotals>][] = [
       ['3.1(a)', t`Outward taxable supplies`, data.outward],
+      ['3.1(b)', t`Exports and supplies to SEZ`, data.zeroRated],
       [
         '3.1(c)',
         t`Nil rated and exempted supplies`,
         { taxable: data.nilExempt },
       ],
+      ['3.1(d)', t`Purchases under reverse charge`, data.reverseCharge],
       ['3.1(e)', t`Non-GST supplies`, { taxable: data.nonGst }],
       ...data.interStateUnregistered.map(
         (row) =>
@@ -253,8 +301,27 @@ export class GSTR3B extends Report {
             Partial<TaxedTotals>
           ]
       ),
+      ...data.interStateComposition.map(
+        (row) =>
+          ['3.2', t`Composition dealers, ${row.place}`, row] as [
+            string,
+            string,
+            Partial<TaxedTotals>
+          ]
+      ),
+      [
+        '4(A)(2)',
+        t`Input tax credit, import of services`,
+        data.itcImportServices,
+      ],
+      ['4(A)(3)', t`Input tax credit, reverse charge`, data.itcReverseCharge],
       ['4(A)(5)', t`Input tax credit, all other`, data.itc],
       ['', t`Net tax before set-off`, data.net],
+      [
+        '',
+        t`Reverse charge tax to pay in cash`,
+        { ...data.reverseCharge, taxable: undefined },
+      ],
     ];
     const money = (value?: Money) => ({
       align: 'right' as const,

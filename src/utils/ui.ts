@@ -28,6 +28,7 @@ import { fyo } from 'src/initFyo';
 import router from 'src/router';
 import { assertIsType } from 'utils/index';
 import { SelectFileOptions } from 'utils/types';
+import { registeredGstTypes } from '../../regional/in/gstSupply';
 import { RouteLocationRaw } from 'vue-router';
 import { evaluateHidden } from './doc';
 import { checkGstin } from 'regional/in/gstin';
@@ -132,7 +133,7 @@ export async function confirmPartyGstin(doc: Doc): Promise<boolean> {
   await new Promise((resolve) => setTimeout(resolve, 50));
 
   const gstin = doc.get('gstin') as string | undefined;
-  if (!gstin || doc.get('gstType') !== 'Registered Regular') {
+  if (!gstin || !registeredGstTypes.includes(String(doc.get('gstType')))) {
     return true;
   }
   const check = checkGstin(gstin);

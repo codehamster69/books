@@ -21,6 +21,10 @@ export function getListExplanation(schemaName: string): string {
     PurchaseReceipt: t`Goods you have received from suppliers`,
     Tax: t`GST and other tax rates you can put on a bill`,
     PriceList: t`Different prices for different customers`,
+    SalesPerson: t`People who sell for you, and their commission`,
+    FixedAsset: t`Things the business keeps and uses, such as machines and vehicles`,
+    TaxBlockOpening: t`What your assets were worth for income tax when you started here`,
+    RecurringVoucher: t`Entries Ledra makes for you again and again, such as rent`,
   };
 
   return sentences[schemaName] ?? '';
@@ -49,6 +53,13 @@ export function getReportExplanation(reportClassName: string): string {
     StockBalance: t`How much stock you have right now`,
     StockSummary: t`Stock at the start, what came in, what went out, and what is left`,
     BatchExpiry: t`Stock that will expire soon`,
+    StockAgeing: t`How long your stock has been lying unsold`,
+    ReorderStatus: t`Items that are running low and need buying`,
+    ItemProfit: t`How much you earned on each item`,
+    DepreciationSchedule: t`How the value of your assets goes down each year`,
+    IncomeTaxDepreciation: t`Depreciation worked out the income tax way`,
+    MsmeDues: t`Small suppliers you must pay on time by law`,
+    SalesmanCommission: t`How much commission each salesman has earned`,
     GSTR1: t`Your sales, as the GST portal asks for them`,
     GSTR2: t`Your purchases and the GST you paid on them`,
     GSTR3B: t`Your monthly GST summary: tax collected, tax paid, tax due`,

@@ -1,4 +1,5 @@
 import { t } from 'fyo';
+import { Doc } from 'fyo/model/doc';
 import { FormulaMap, HiddenMap, ListsMap } from 'fyo/model/types';
 import { ValidationError } from 'fyo/utils/errors';
 import { ChangeArg } from 'fyo/model/types';
@@ -9,6 +10,12 @@ import {
   isInterState,
   setPlaceOfSupply,
 } from 'regional/in/gstPlace';
+import {
+  getPartyGst,
+  getSupplyTypeFor,
+  isZeroRated,
+  SupplyType,
+} from 'regional/in/gstSupply';
 import { DateTime } from 'luxon';
 import { SalesInvoice as BaseSalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { LedgerPosting } from 'models/Transactional/LedgerPosting';
@@ -237,18 +244,63 @@ export class SalesInvoice extends BaseSalesInvoice {
   }
 
   placeOfSupply?: string;
+  supplyType?: SupplyType;
+  underLut?: boolean;
+  shippingBillNo?: string | null;
+  shippingBillDate?: Date | null;
+  portCode?: string;
+
+  override duplicate(): Doc {
+    const doc = super.duplicate() as SalesInvoice;
+    // Every consignment has its own shipping bill.
+    doc.shippingBillNo = null;
+    doc.shippingBillDate = null;
+    return doc;
+  }
+
+  /** An export or SEZ supply made without charging IGST. */
+  get isWithoutTax(): boolean {
+    return isZeroRated(this.supplyType) && !!this.underLut;
+  }
+
+  /** Exports and SEZ supplies are always inter-state (IGST Act, s.7(5)). */
+  async getInterState(): Promise<boolean | undefined> {
+    if (isZeroRated(this.supplyType)) {
+      return true;
+    }
+    return await isInterState(this.fyo, this.placeOfSupply);
+  }
 
   async getTaxForPlace(tax: string | undefined): Promise<string | undefined> {
-    return await getGstTaxFor(
-      this.fyo,
-      tax,
-      await isInterState(this.fyo, this.placeOfSupply)
-    );
+    if (this.isWithoutTax) {
+      return '';
+    }
+    return await getGstTaxFor(this.fyo, tax, await this.getInterState());
+  }
+
+  /** Takes GST off every line under an LUT, and puts it back otherwise. */
+  async applyLut() {
+    if (this.submitted || this.cancelled || this.isReturn) {
+      return;
+    }
+    for (const item of this.items ?? []) {
+      if (this.isWithoutTax && item.tax) {
+        await item.set('tax', '');
+      } else if (!this.isWithoutTax && !item.tax && item.item) {
+        const tax = (await item.formulas.tax?.formula?.()) as string | null;
+        if (tax) {
+          await item.set('tax', tax);
+        }
+      }
+    }
   }
 
   async change(ch: ChangeArg) {
     await super.change(ch);
-    if (ch.changed === 'party' || ch.changed === 'placeOfSupply') {
+    if (
+      ['party', 'placeOfSupply', 'supplyType', 'underLut'].includes(ch.changed)
+    ) {
+      await this.applyLut();
       await applyGstType(this);
     }
   }
@@ -258,6 +310,11 @@ export class SalesInvoice extends BaseSalesInvoice {
     // Lines given a tax explicitly (imports, returns) keep it; lines whose
     // tax comes from the item pick the GST type for this place of supply.
     await setPlaceOfSupply(this);
+    if (!this.supplyType) {
+      this.supplyType = getSupplyTypeFor(
+        await getPartyGst(this.fyo, this.party)
+      );
+    }
   }
 
   formulas: FormulaMap = {
@@ -265,6 +322,18 @@ export class SalesInvoice extends BaseSalesInvoice {
     placeOfSupply: {
       formula: async () => await getPartyState(this.fyo, this.party),
       dependsOn: ['party'],
+    },
+    supplyType: {
+      formula: async () =>
+        getSupplyTypeFor(await getPartyGst(this.fyo, this.party)),
+      dependsOn: ['party'],
+    },
+    underLut: {
+      // Most exporters file an LUT; untick to charge IGST and claim it back.
+      // Not while saving, which would undo an unticked box.
+      formula: () =>
+        this.isSyncing ? undefined : isZeroRated(this.supplyType),
+      dependsOn: ['party', 'supplyType'],
     },
     tcsAmount: {
       formula: async () => {
@@ -297,6 +366,10 @@ export class SalesInvoice extends BaseSalesInvoice {
 
   hidden: HiddenMap = {
     ...this.hidden,
+    underLut: () => !isZeroRated(this.supplyType),
+    shippingBillNo: () => this.supplyType !== 'Export',
+    shippingBillDate: () => this.supplyType !== 'Export',
+    portCode: () => this.supplyType !== 'Export',
     tcsSection: () => true,
     tcsBase: () => !this.tcsAmount || this.tcsAmount.isZero(),
     tcsRate: () => !this.tcsAmount || this.tcsAmount.isZero(),

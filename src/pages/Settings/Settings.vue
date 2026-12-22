@@ -40,7 +40,13 @@
           @value-change="onValueChange"
         />
         <section v-if="showBackups" class="p-4 border-t border-line">
-          <h3 class="font-semibold mb-3">{{ t`Backups` }}</h3>
+          <h3 class="font-semibold mb-3">
+            {{ t`Backup Outside This Computer` }}
+          </h3>
+          <OffsiteBackup class="mb-6" />
+          <h3 class="font-semibold mb-3">
+            {{ t`Backups on This Computer` }}
+          </h3>
           <div class="flex gap-2 mb-4">
             <Button
               type="primary"
@@ -116,12 +122,14 @@ import { ModelNameEnum } from 'models/types';
 import { PRODUCT_NAME } from 'utils/brand';
 import { Field, Schema } from 'schemas/types';
 import Button from 'src/components/Button.vue';
+import OffsiteBackup from 'src/components/OffsiteBackup.vue';
 import FormContainer from 'src/components/FormContainer.vue';
 import FormHeader from 'src/components/FormHeader.vue';
 import { handleErrorWithDialog } from 'src/errorHandling';
 import { getErrorMessage } from 'src/utils';
 import { evaluateHidden } from 'src/utils/doc';
 import { shortcutsKey } from 'src/utils/injectionKeys';
+import { offsite } from 'src/utils/offsite';
 import { showDialog } from 'src/utils/interactive';
 import { docsPathMap } from 'src/utils/misc';
 import { docsPathRef } from 'src/utils/refs';
@@ -145,6 +153,7 @@ const NETWORK_TAB = 'Network';
 
 export default defineComponent({
   components: {
+    OffsiteBackup,
     FormContainer,
     Button,
     FormHeader,
@@ -419,6 +428,7 @@ export default defineComponent({
       this.backupBusy = true;
       try {
         await ipc.backUpNow();
+        await offsite('run');
         await this.loadBackups();
       } catch (error) {
         this.backupError =

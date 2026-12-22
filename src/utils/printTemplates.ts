@@ -16,6 +16,7 @@ import { Money } from 'pesa';
 import { SalesInvoice } from 'models/baseModels/SalesInvoice/SalesInvoice';
 import { Payment } from 'models/baseModels/Payment/Payment';
 import { getStateCode, resolveStateName } from 'regional/in/gst-rules';
+import { getPartyGst, isZeroRated } from 'regional/in/gstSupply';
 import qrcode from 'qrcode-generator';
 import {
   getCopyLabels,
@@ -175,12 +176,18 @@ export async function getPrintTemplatePropValues(
     tcs && !tcs.isZero()
       ? fyo.t`TCS @ ${Number(doc.get('tcsRate') ?? 0)}%`
       : '';
-  if (doc.schemaName === ModelNameEnum.SalesInvoice && doc.name) {
+  if (
+    (doc.schemaName === ModelNameEnum.SalesInvoice ||
+      doc.get('reverseCharge')) &&
+    doc.name
+  ) {
     (values.doc as PrintTemplateData).eInvoice = await getEInvoicePrintValues(
       fyo,
-      doc.name
+      doc.name,
+      doc.schemaName
     );
   }
+  Object.assign(values.doc as PrintTemplateData, await getGstPrintValues(doc));
 
   (values.doc as PrintTemplateData).grandTotalInWords = getGrandTotalInWords(
     ((doc.grandTotal as Money) ?? (doc.amount as Money)).float
@@ -951,4 +958,37 @@ export async function savePlainTextBill(name: string, text: string) {
 
   await ipc.saveData(text.replace(/\n/g, '\r\n'), filePath);
   showExportInFolder(t`Saved as text file`, filePath);
+}
+
+/**
+ * What GST wants on particular invoices (India): the words on an export or
+ * SEZ invoice (CGST Rules, rule 46), and on a purchase under reverse charge,
+ * where we issue the invoice when the supplier has no GSTIN.
+ */
+async function getGstPrintValues(doc: Doc) {
+  const values = { gstNote: '', selfInvoice: '', reverseChargeTax: '' };
+  const supplyType = doc.get('supplyType') as string | undefined;
+  if (isZeroRated(supplyType)) {
+    const taxes = (doc.get('taxes') ?? []) as { amount?: Money }[];
+    const hasTax = taxes.some(({ amount }) => amount && !amount.isZero());
+    values.gstNote =
+      (supplyType === 'Export'
+        ? 'SUPPLY MEANT FOR EXPORT '
+        : 'SUPPLY TO SEZ UNIT OR SEZ DEVELOPER FOR AUTHORISED OPERATIONS ') +
+      (hasTax
+        ? 'ON PAYMENT OF INTEGRATED TAX'
+        : 'UNDER BOND OR LETTER OF UNDERTAKING WITHOUT PAYMENT OF INTEGRATED TAX');
+  }
+  if (doc.get('reverseCharge')) {
+    const taxes = (doc.get('taxes') ?? []) as { amount?: Money }[];
+    const tax = taxes.reduce(
+      (sum, { amount }) => sum.add(amount ?? doc.fyo.pesa(0)),
+      doc.fyo.pesa(0)
+    );
+    const { gstin } = await getPartyGst(doc.fyo, doc.get('party') as string);
+    values.gstNote = doc.fyo.t`Tax payable under reverse charge: Yes`;
+    values.selfInvoice = gstin ? '' : doc.fyo.t`Self-invoice (Reverse Charge)`;
+    values.reverseChargeTax = doc.fyo.format(tax, ModelNameEnum.Currency);
+  }
+  return values;
 }

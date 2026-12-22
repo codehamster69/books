@@ -1,0 +1,76 @@
+{
+  "note": "Reminders for purchases from unregistered suppliers under section 9(3) of the CGST Act. HSN/SAC prefixes are the closest match to each notified description, so a match means 'check this', not 'reverse charge applies'. The four waste categories from 1 November 2026 were read in secondary sources (Notification 04/2026-Central Tax (Rate)), not in the gazette. A CA should confirm the list.",
+  "lastReviewed": null,
+  "categories": [
+    {
+      "codes": ["9965", "9967"],
+      "name": "goods transport agency",
+      "effectiveFrom": "2017-07-01",
+      "effectiveTo": null,
+      "source": "Notification 13/2017-Central Tax (Rate)"
+    },
+    {
+      "codes": ["9982"],
+      "name": "legal services by an advocate",
+      "effectiveFrom": "2017-07-01",
+      "effectiveTo": null,
+      "source": "Notification 13/2017-Central Tax (Rate)"
+    },
+    {
+      "codes": ["998397"],
+      "name": "sponsorship",
+      "effectiveFrom": "2017-07-01",
+      "effectiveTo": null,
+      "source": "Notification 13/2017-Central Tax (Rate)"
+    },
+    {
+      "codes": ["99852"],
+      "name": "security services",
+      "effectiveFrom": "2019-01-01",
+      "effectiveTo": null,
+      "source": "Notification 29/2018-Central Tax (Rate)"
+    },
+    {
+      "codes": ["997212"],
+      "name": "rent of commercial property",
+      "effectiveFrom": "2024-10-10",
+      "effectiveTo": null,
+      "source": "Notification 09/2024-Central Tax (Rate)"
+    },
+    {
+      "codes": ["7204", "7404", "7503", "7602", "7802", "7902", "8002"],
+      "name": "metal scrap",
+      "effectiveFrom": "2024-10-10",
+      "effectiveTo": null,
+      "source": "Notification 06/2024-Central Tax (Rate)"
+    },
+    {
+      "codes": ["1518"],
+      "name": "used cooking oil",
+      "effectiveFrom": "2026-11-01",
+      "effectiveTo": null,
+      "source": "Notification 04/2026-Central Tax (Rate)"
+    },
+    {
+      "codes": ["3915"],
+      "name": "plastic waste",
+      "effectiveFrom": "2026-11-01",
+      "effectiveTo": null,
+      "source": "Notification 04/2026-Central Tax (Rate)"
+    },
+    {
+      "codes": ["4004"],
+      "name": "tyre and rubber waste",
+      "effectiveFrom": "2026-11-01",
+      "effectiveTo": null,
+      "source": "Notification 04/2026-Central Tax (Rate)"
+    },
+    {
+      "codes": ["8549"],
+      "name": "e-waste",
+      "effectiveFrom": "2026-11-01",
+      "effectiveTo": null,
+      "source": "Notification 04/2026-Central Tax (Rate)"
+    }
+  ]
+}

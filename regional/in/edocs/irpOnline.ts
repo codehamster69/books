@@ -19,7 +19,11 @@ import type {
 import type { EDocument } from './eDocuments';
 import { buildEinvoice } from './einvoiceJson';
 import type { Transport } from './ewaybillJson';
-import { getEInvoiceRecord, importIrpResults } from './irpResponse';
+import {
+  getEInvoiceRecord,
+  getRecordSchema,
+  importIrpResults,
+} from './irpResponse';
 import type { IrpImportSummary } from './irpResponse';
 
 /** Sends one request with the company's API settings. */
@@ -51,7 +55,7 @@ export async function generateIrnsOnline(
 ): Promise<IrpImportSummary> {
   const summary: IrpImportSummary = { attached: [], skipped: [] };
   for (const doc of docs) {
-    const existing = await getEInvoiceRecord(fyo, doc.name);
+    const existing = await getEInvoiceRecord(fyo, doc.name, doc.schemaName);
     if (existing?.irn && existing.irnStatus !== 'CNL') {
       summary.skipped.push({ docNo: doc.name, reason: 'already has an IRN' });
       continue;
@@ -67,22 +71,26 @@ export async function generateIrnsOnline(
     }
 
     const data = res.data as IrnDetails;
-    const result = await importIrpResults(fyo, [
-      {
-        docNo: doc.name,
-        irn: text(data.Irn),
-        ackNo: text(data.AckNo),
-        ackDate: text(data.AckDt),
-        signedQrCode: text(data.SignedQRCode),
-        ewbNo: text(data.EwbNo),
-        ewbDate: text(data.EwbDt),
-        ewbValidTill: text(data.EwbValidTill),
-        status: 'ACT',
-        error: '',
-        sellerGstin: '',
-        totalValue: null,
-      },
-    ]);
+    const result = await importIrpResults(
+      fyo,
+      [
+        {
+          docNo: doc.name,
+          irn: text(data.Irn),
+          ackNo: text(data.AckNo),
+          ackDate: text(data.AckDt),
+          signedQrCode: text(data.SignedQRCode),
+          ewbNo: text(data.EwbNo),
+          ewbDate: text(data.EwbDt),
+          ewbValidTill: text(data.EwbValidTill),
+          status: 'ACT',
+          error: '',
+          sellerGstin: '',
+          totalValue: null,
+        },
+      ],
+      doc.schemaName
+    );
     summary.attached.push(...result.attached);
     summary.skipped.push(...result.skipped);
   }
@@ -110,9 +118,10 @@ export function ewbRequest(irn: string, transport: Transport): EwbByIrnRequest {
 async function updateRecord(
   fyo: Fyo,
   invoice: string,
-  values: Record<string, string>
+  values: Record<string, string>,
+  schemaName: string = ModelNameEnum.SalesInvoice
 ) {
-  const record = await fyo.doc.getDoc(ModelNameEnum.EInvoiceRecord, invoice);
+  const record = await fyo.doc.getDoc(getRecordSchema(schemaName), invoice);
   for (const [key, value] of Object.entries(values)) {
     await record.set(key, value);
   }
@@ -127,6 +136,14 @@ export async function generateEwbsOnline(
   call: IrpCaller
 ): Promise<IrpImportSummary> {
   const summary: IrpImportSummary = { attached: [], skipped: [] };
+  if (transport.mode === 6) {
+    // The e-invoice API still takes modes 1 to 4 only.
+    summary.skipped = invoices.map((docNo) => ({
+      docNo,
+      reason: 'Metro Rail works only with the e-way bill file for now',
+    }));
+    return summary;
+  }
   for (const invoice of invoices) {
     const record = await getEInvoiceRecord(fyo, invoice);
     if (!record?.irn || record.irnStatus === 'CNL') {
@@ -171,9 +188,10 @@ export async function cancelIrnOnline(
   invoice: string,
   reason: string,
   remark: string,
-  call: IrpCaller
+  call: IrpCaller,
+  schemaName: string = ModelNameEnum.SalesInvoice
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const record = await getEInvoiceRecord(fyo, invoice);
+  const record = await getEInvoiceRecord(fyo, invoice, schemaName);
   if (!record?.irn) {
     return { ok: false, error: 'This invoice has no IRN' };
   }
@@ -189,6 +207,6 @@ export async function cancelIrnOnline(
   if (!res.ok) {
     return { ok: false, error: res.error };
   }
-  await updateRecord(fyo, invoice, { irnStatus: 'CNL' });
+  await updateRecord(fyo, invoice, { irnStatus: 'CNL' }, schemaName);
   return { ok: true };
 }

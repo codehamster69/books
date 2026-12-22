@@ -449,7 +449,7 @@ async function getNonSalesPurchaseInvoices(
     'Office Cleaning': 1,
     'Office Rent': 1,
   };
-  const invoices: SalesInvoice[] = [];
+  const invoices: PurchaseInvoice[] = [];
 
   for (const months of range(0, years * 12)) {
     /**

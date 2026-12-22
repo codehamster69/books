@@ -33,6 +33,24 @@ function decimal(value: unknown) {
 }
 
 /**
+ * Value the tax was charged on. netTotal is before discounts, so work back
+ * from the total. A reverse charge bill's total never had the tax in it.
+ */
+function getTaxable(invoice: Record<string, unknown>, taxes: bigint) {
+  if (invoice.discountAfterTax) {
+    return decimal(invoice.netTotal);
+  }
+  const units = (value: unknown) =>
+    unitsFromDecimal(String(value ?? '0'), scale);
+  return unitsToDecimal(
+    units(invoice.grandTotal) -
+      units(invoice.roundOff) -
+      (invoice.reverseCharge ? 0n : taxes),
+    scale
+  );
+}
+
+/**
  * Posted purchase invoices and returns from GST-registered suppliers, posted
  * between the two dates (inclusive), as GSTR-2B comparable documents.
  */
@@ -61,6 +79,10 @@ export async function getBookPurchaseDocuments(
       'billNo',
       'billDate',
       'netTotal',
+      'grandTotal',
+      'roundOff',
+      'discountAfterTax',
+      'reverseCharge',
       'returnAgainst',
     ],
     filters: {
@@ -94,7 +116,13 @@ export async function getBookPurchaseDocuments(
     },
   });
   const heads = new Map<string, Record<'igst' | 'cgst' | 'sgst', bigint>>();
+  const allTaxes = new Map<string, bigint>();
   for (const { parent, account, amount } of taxes) {
+    const amountUnits = unitsFromDecimal(String(amount ?? '0'), scale);
+    allTaxes.set(
+      String(parent),
+      (allTaxes.get(String(parent)) ?? 0n) + amountUnits
+    );
     const head = { IGST: 'igst', CGST: 'cgst', SGST: 'sgst' }[
       String(account)
     ] as 'igst' | 'cgst' | 'sgst' | undefined;
@@ -106,7 +134,7 @@ export async function getBookPurchaseDocuments(
       cgst: 0n,
       sgst: 0n,
     };
-    totals[head] += unitsFromDecimal(String(amount ?? '0'), scale);
+    totals[head] += amountUnits;
     heads.set(String(parent), totals);
   }
 
@@ -120,7 +148,7 @@ export async function getBookPurchaseDocuments(
       docType: invoice.returnAgainst ? 'Credit Note' : 'Invoice',
       number: String(invoice.billNo || name),
       date: isoDate(invoice.billDate) || isoDate(invoice.date),
-      taxable: decimal(invoice.netTotal),
+      taxable: getTaxable(invoice, allTaxes.get(name) ?? 0n),
       igst: unitsToDecimal(totals.igst, scale),
       cgst: unitsToDecimal(totals.cgst, scale),
       sgst: unitsToDecimal(totals.sgst, scale),

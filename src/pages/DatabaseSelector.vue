@@ -110,7 +110,33 @@
             </span>
           </span>
         </button>
-        <button class="choice" :disabled="creatingDemo" @click="createDemo">
+        <button
+          data-testid="restore-company"
+          class="choice"
+          :disabled="creatingDemo"
+          @click="openRestore = true"
+        >
+          <feather-icon
+            name="rotate-ccw"
+            class="w-6 h-6 text-accent flex-shrink-0"
+          />
+          <span>
+            <span class="block text-lg font-semibold dark:text-gray-25">
+              {{ t`Restore from Backup` }}
+            </span>
+            <span class="block text-sm text-muted">
+              {{
+                t`Bring back a company from Google Drive, a folder or a file`
+              }}
+            </span>
+          </span>
+        </button>
+        <button
+          v-if="!files?.length"
+          class="choice col-span-2"
+          :disabled="creatingDemo"
+          @click="createDemo"
+        >
           <feather-icon name="play" class="w-6 h-6 text-accent flex-shrink-0" />
           <span>
             <span class="block text-lg font-semibold dark:text-gray-25">
@@ -310,6 +336,9 @@
         </div>
       </form>
     </Modal>
+    <Modal :open-modal="openRestore" @closemodal="openRestore = false">
+      <RestoreBackup @close="openRestore = false" @restored="openRestored" />
+    </Modal>
     <Modal :open-modal="openLicence" @closemodal="openLicence = false">
       <div class="w-form">
         <h2 class="text-xl font-semibold px-4 pt-4 dark:text-gray-100">
@@ -375,6 +404,7 @@ import LanguageSelector from 'src/components/Controls/LanguageSelector.vue';
 import FeatherIcon from 'src/components/FeatherIcon.vue';
 import Loading from 'src/components/Loading.vue';
 import Modal from 'src/components/Modal.vue';
+import RestoreBackup from 'src/components/RestoreBackup.vue';
 import LicencePanel from 'src/components/LicencePanel.vue';
 import { licence, licenceSummary, refreshLicence } from 'src/utils/licence';
 import { fyo } from 'src/initFyo';
@@ -395,6 +425,7 @@ export default defineComponent({
     Modal,
     Button,
     LicencePanel,
+    RestoreBackup,
   },
   emits: ['file-selected', 'new-database'],
   data() {
@@ -403,6 +434,7 @@ export default defineComponent({
       openModal: false,
       openLicence: false,
       openShared: false,
+      openRestore: false,
       shared: { host: '', port: 47820, code: '', busy: false, error: '' },
       licence,
       baseCount: 100,
@@ -415,6 +447,7 @@ export default defineComponent({
       openModal: boolean;
       openLicence: boolean;
       openShared: boolean;
+      openRestore: boolean;
       shared: {
         host: string;
         port: number;
@@ -454,6 +487,10 @@ export default defineComponent({
   methods: {
     isShared(dbPath: string) {
       return isLanPath(dbPath);
+    },
+    openRestored(filePath: string) {
+      this.openRestore = false;
+      this.emitFileSelected(filePath);
     },
     async connectShared() {
       this.shared.busy = true;

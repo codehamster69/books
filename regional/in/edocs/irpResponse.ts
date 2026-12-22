@@ -2,7 +2,8 @@
  * Reads what the e-invoice portal (IRP) gives back for uploaded invoices and
  * attaches the IRN, acknowledgement and signed QR code to the posted sales
  * invoices, in bulk. Posted invoices can't change, so these live in an
- * EInvoiceRecord per invoice.
+ * EInvoiceRecord per invoice, or a SelfInvoiceRecord for a purchase under
+ * reverse charge.
  *
  * The portal's bulk results come as JSON (the API response shape, one object
  * per document or an array of them, sometimes wrapped in `data`) or as a
@@ -15,6 +16,7 @@
 import type { Fyo } from 'fyo';
 import { ModelNameEnum } from 'models/types';
 import qrcode from 'qrcode-generator';
+import type { EDocSchemaName } from './eDocuments';
 
 export interface IrpResult {
   docNo: string;
@@ -229,19 +231,95 @@ export interface IrpImportSummary {
 
 const docKey = (value: string) => value.toUpperCase().replace(/\s/g, '');
 
-/** Attaches each IRN to its posted sales invoice. */
+/** Where an invoice's IRN is kept. */
+export function getRecordSchema(schemaName: string) {
+  return schemaName === ModelNameEnum.PurchaseInvoice
+    ? ModelNameEnum.SelfInvoiceRecord
+    : ModelNameEnum.EInvoiceRecord;
+}
+
+interface IssuedInvoice {
+  schemaName: EDocSchemaName;
+  name: string;
+  posted: boolean;
+  /** In INR, with tax */
+  total: number;
+}
+
+/** Invoices we issue: sales, and our own for reverse charge purchases. */
+async function getIssuedInvoices(fyo: Fyo): Promise<IssuedInvoice[]> {
+  const fields = [
+    'name',
+    'grandTotal',
+    'exchangeRate',
+    'submitted',
+    'cancelled',
+  ];
+  const invoices: IssuedInvoice[] = [];
+  const add = (
+    schemaName: EDocSchemaName,
+    row: Record<string, unknown>,
+    tax = 0
+  ) => {
+    const value = fyo.pesa((row.grandTotal as string) || 0).abs().float + tax;
+    invoices.push({
+      schemaName,
+      name: String(row.name),
+      posted: !!row.submitted && !row.cancelled,
+      total: Math.round(value * (Number(row.exchangeRate) || 1) * 100) / 100,
+    });
+  };
+
+  for (const row of await fyo.db.getAllRaw(ModelNameEnum.SalesInvoice, {
+    fields,
+  })) {
+    add(ModelNameEnum.SalesInvoice, row);
+  }
+
+  const purchases = await fyo.db.getAllRaw(ModelNameEnum.PurchaseInvoice, {
+    fields,
+    filters: { reverseCharge: true },
+  });
+  const taxes = new Map<string, number>();
+  if (purchases.length) {
+    for (const row of await fyo.db.getAllRaw(ModelNameEnum.TaxSummary, {
+      fields: ['parent', 'amount'],
+      filters: {
+        parentSchemaName: ModelNameEnum.PurchaseInvoice,
+        parent: ['in', purchases.map(({ name }) => String(name))],
+      },
+    })) {
+      const parent = String(row.parent);
+      const amount = fyo.pesa((row.amount as string) || 0).abs().float;
+      taxes.set(parent, (taxes.get(parent) ?? 0) + amount);
+    }
+  }
+  for (const row of purchases) {
+    add(ModelNameEnum.PurchaseInvoice, row, taxes.get(String(row.name)));
+  }
+  return invoices;
+}
+
+/**
+ * Attaches each IRN to its posted invoice. When a sale and a purchase have
+ * the same number, the signed QR tells them apart (or `only`, when known).
+ */
 export async function importIrpResults(
   fyo: Fyo,
-  results: IrpResult[]
+  results: IrpResult[],
+  only?: EDocSchemaName
 ): Promise<IrpImportSummary> {
   const summary: IrpImportSummary = { attached: [], skipped: [] };
   const companyGstin = text(
     await fyo.getValue(ModelNameEnum.AccountingSettings, 'gstin')
   ).toUpperCase();
-  const invoices = await fyo.db.getAllRaw(ModelNameEnum.SalesInvoice, {
-    fields: ['name', 'grandTotal', 'submitted', 'cancelled'],
-  });
-  const byKey = new Map(invoices.map((row) => [docKey(String(row.name)), row]));
+  const byKey = new Map<string, IssuedInvoice[]>();
+  for (const invoice of await getIssuedInvoices(fyo)) {
+    if (!only || invoice.schemaName === only) {
+      const key = docKey(invoice.name);
+      byKey.set(key, [...(byKey.get(key) ?? []), invoice]);
+    }
+  }
 
   for (const result of results) {
     const skip = (reason: string) =>
@@ -250,24 +328,33 @@ export async function importIrpResults(
       skip(result.error || 'no IRN in the response');
       continue;
     }
-    const invoice = byKey.get(docKey(result.docNo));
+    const matches = byKey.get(docKey(result.docNo)) ?? [];
+    const isSelfInvoice = result.sellerGstin === 'URP';
+    const invoice =
+      matches.find(
+        ({ schemaName }) =>
+          (schemaName === ModelNameEnum.PurchaseInvoice) === isSelfInvoice
+      ) ?? matches[0];
     if (!invoice) {
-      skip('no sales invoice with this number');
+      skip('no invoice with this number');
       continue;
     }
-    if (!invoice.submitted || invoice.cancelled) {
+    if (!invoice.posted) {
       skip('the invoice is not posted');
       continue;
     }
     if (
       result.sellerGstin &&
       companyGstin &&
+      !(
+        isSelfInvoice && invoice.schemaName === ModelNameEnum.PurchaseInvoice
+      ) &&
       result.sellerGstin !== companyGstin
     ) {
       skip(`seller GSTIN ${result.sellerGstin} is not yours`);
       continue;
     }
-    const total = fyo.pesa((invoice.grandTotal as string) || 0).abs().float;
+    const { name, total } = invoice;
     if (result.totalValue !== null && Math.abs(result.totalValue - total) > 1) {
       skip(
         `IRN is for a value of ${result.totalValue}, the invoice is ${total}`
@@ -275,20 +362,25 @@ export async function importIrpResults(
       continue;
     }
 
-    const name = String(invoice.name);
+    const recordSchema = getRecordSchema(invoice.schemaName);
     const values = {
       invoice: name,
       irn: result.irn,
       ackNo: result.ackNo,
       ackDate: result.ackDate,
       signedQrCode: result.signedQrCode,
-      ewbNo: result.ewbNo,
-      ewbDate: result.ewbDate,
-      ewbValidTill: result.ewbValidTill,
+      // Our own reverse charge invoices never have an e-way bill.
+      ...(recordSchema === ModelNameEnum.EInvoiceRecord
+        ? {
+            ewbNo: result.ewbNo,
+            ewbDate: result.ewbDate,
+            ewbValidTill: result.ewbValidTill,
+          }
+        : {}),
       irnStatus: result.status || 'ACT',
     };
-    if (await fyo.db.exists(ModelNameEnum.EInvoiceRecord, name)) {
-      const record = await fyo.doc.getDoc(ModelNameEnum.EInvoiceRecord, name);
+    if (await fyo.db.exists(recordSchema, name)) {
+      const record = await fyo.doc.getDoc(recordSchema, name);
       // A later e-way bill file must not wipe an IRN attached before.
       for (const [key, value] of Object.entries(values)) {
         if (value) {
@@ -297,9 +389,7 @@ export async function importIrpResults(
       }
       await record.sync();
     } else {
-      await fyo.doc
-        .getNewDoc(ModelNameEnum.EInvoiceRecord, { name, ...values })
-        .sync();
+      await fyo.doc.getNewDoc(recordSchema, { name, ...values }).sync();
     }
     summary.attached.push(name);
   }
@@ -307,22 +397,27 @@ export async function importIrpResults(
 }
 
 /** The record attached to an invoice, if any. */
-export async function getEInvoiceRecord(fyo: Fyo, invoice: string) {
+export async function getEInvoiceRecord(
+  fyo: Fyo,
+  invoice: string,
+  schemaName: string = ModelNameEnum.SalesInvoice
+) {
+  const recordSchema = getRecordSchema(schemaName);
   if (
-    !fyo.schemaMap[ModelNameEnum.EInvoiceRecord] ||
-    !(await fyo.db.exists(ModelNameEnum.EInvoiceRecord, invoice))
+    !fyo.schemaMap[recordSchema] ||
+    !(await fyo.db.exists(recordSchema, invoice))
   ) {
     return null;
   }
-  const [row] = await fyo.db.getAllRaw(ModelNameEnum.EInvoiceRecord, {
+  const [row] = await fyo.db.getAllRaw(recordSchema, {
     fields: [
       'irn',
       'ackNo',
       'ackDate',
       'signedQrCode',
-      'ewbNo',
-      'ewbDate',
-      'ewbValidTill',
+      ...(recordSchema === ModelNameEnum.EInvoiceRecord
+        ? ['ewbNo', 'ewbDate', 'ewbValidTill']
+        : []),
       'irnStatus',
     ],
     filters: { name: invoice },
@@ -335,8 +430,12 @@ export async function getEInvoiceRecord(fyo: Fyo, invoice: string) {
 }
 
 /** IRN, acknowledgement and the signed QR code as an image, for printing. */
-export async function getEInvoicePrintValues(fyo: Fyo, invoice: string) {
-  const record = await getEInvoiceRecord(fyo, invoice);
+export async function getEInvoicePrintValues(
+  fyo: Fyo,
+  invoice: string,
+  schemaName: string = ModelNameEnum.SalesInvoice
+) {
+  const record = await getEInvoiceRecord(fyo, invoice, schemaName);
   if (!record?.irn || record.irnStatus === 'CNL') {
     return null;
   }
@@ -355,7 +454,7 @@ export async function getEInvoicePrintValues(fyo: Fyo, invoice: string) {
     irn: record.irn,
     ackNo: record.ackNo,
     ackDate: record.ackDate,
-    ewbNo: record.ewbNo,
+    ewbNo: record.ewbNo ?? '',
     qr,
   };
 }

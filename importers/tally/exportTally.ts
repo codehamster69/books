@@ -764,6 +764,9 @@ function envelope(reportName: string, data: TallyExportData, body: string) {
 /** Registration type for TallyPrime before Release 3.0 and Tally.ERP 9. */
 const gstTypes: Record<string, string> = {
   'Registered Regular': 'Regular',
+  'Registered Composition': 'Composition',
+  SEZ: 'Regular',
+  Overseas: 'Unregistered',
   Unregistered: 'Unregistered',
   Consumer: 'Consumer',
 };
@@ -776,6 +779,9 @@ const gstTypes: Record<string, string> = {
  */
 const gstTypesPrime3: Record<string, string> = {
   'Registered Regular': 'Regular',
+  'Registered Composition': 'Composition',
+  SEZ: 'Regular',
+  Overseas: 'Unregistered/Consumer',
   Unregistered: 'Unregistered/Consumer',
   Consumer: 'Unregistered/Consumer',
 };

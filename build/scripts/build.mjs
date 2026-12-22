@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import * as vite from 'vite';
 import { assistAssets } from './assistAssets.mjs';
 import { getMainProcessCommonConfig } from './helpers.mjs';
+import { packageDirOf, writeLegalFiles } from './thirdPartyNotices.mjs';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import appBuilderConfig from '../../electron-builder-config.mjs';
@@ -17,6 +18,8 @@ const buildDirPath = path.join(root, 'dist_electron', 'build');
 const packageDirPath = path.join(root, 'dist_electron', 'bundled');
 const mainFileName = 'main.js';
 const commonConfig = getMainProcessCommonConfig(root);
+/** Folders of the packages bundled into the app, for the licence notices. */
+const bundledPackages = new Set();
 
 const rawArgs = yargs(hideBin(process.argv))
   .option('nosign', {
@@ -37,6 +40,7 @@ updatePaths();
 await buildMainProcessSource();
 await buildRendererProcessSource();
 copyPackageJson();
+writeLegalFiles({ root, outDir: buildDirPath, bundled: bundledPackages });
 
 if (!argv.nopackage) {
   await packageApp();
@@ -54,6 +58,7 @@ async function buildMainProcessSource() {
   const result = await esbuild.build({
     ...commonConfig,
     outdir: path.join(buildDirPath),
+    metafile: true,
   });
 
   if (result.errors.length) {
@@ -61,6 +66,27 @@ async function buildMainProcessSource() {
     result.errors.forEach((err) => console.error(err));
     process.exit(1);
   }
+
+  for (const input of Object.keys(result.metafile.inputs)) {
+    addBundled(path.resolve(input));
+  }
+}
+
+function addBundled(modulePath) {
+  const dir = packageDirOf(modulePath);
+  if (dir) {
+    bundledPackages.add(dir);
+  }
+}
+
+/** Vite plugin that notes which packages went into the renderer. */
+function noteBundled() {
+  return {
+    name: 'ledra-note-bundled',
+    generateBundle() {
+      Array.from(this.getModuleIds()).forEach(addBundled);
+    },
+  };
 }
 
 async function buildRendererProcessSource() {
@@ -68,7 +94,8 @@ async function buildRendererProcessSource() {
   await vite.build({
     root: path.join(root, 'src'),
     build: { outDir, sourcemap: true },
-    plugins: [vue(), assistAssets(root)],
+    plugins: [vue(), assistAssets(root), noteBundled()],
+    worker: { plugins: () => [noteBundled()] },
     resolve: {
       alias: {
         vue: 'vue/dist/vue.esm-bundler.js',

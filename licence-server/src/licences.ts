@@ -177,3 +177,49 @@ export function publicLicence(l: Licence) {
     max_devices: l.max_devices ?? DEFAULT_MAX_DEVICES,
   };
 }
+
+/**
+ * Withdraws a key: voids unpaid commission on its order and, for a renewal,
+ * puts the key it renewed back at the end of the chain, so the next renewal
+ * isn't added on top of a year that was refunded.
+ */
+export function revokeStatements(
+  db: Db,
+  id: string,
+  reason: string,
+  now: number
+) {
+  return [
+    db
+      .prepare(
+        'UPDATE licences SET revoked_at = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL'
+      )
+      .bind(now, reason, id),
+    db
+      .prepare('UPDATE licences SET renewed_by = NULL WHERE renewed_by = ?')
+      .bind(id),
+    db
+      .prepare(
+        `UPDATE commissions SET status = 'void' WHERE status = 'pending'
+         AND order_id = (SELECT order_id FROM licences WHERE id = ?)`
+      )
+      .bind(id),
+  ];
+}
+
+/** Gives a withdrawn key back, in its old place in the chain if it's free. */
+export function unrevokeStatements(db: Db, id: string) {
+  return [
+    db
+      .prepare(
+        "UPDATE licences SET revoked_at = NULL, revoke_reason = '' WHERE id = ? AND revoked_at IS NOT NULL"
+      )
+      .bind(id),
+    db
+      .prepare(
+        `UPDATE licences SET renewed_by = ?1 WHERE renewed_by IS NULL
+         AND id = (SELECT renews_id FROM licences WHERE id = ?1)`
+      )
+      .bind(id),
+  ];
+}

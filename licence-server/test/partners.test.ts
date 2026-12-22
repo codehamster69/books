@@ -208,5 +208,21 @@ describe('partners', () => {
       },
     });
     expect(steal.status).toBe(400);
+
+    // Their own renewal works, and keeps a limit the admin raised.
+    await call(`/api/admin/licences/${alloc.data.licence.id}/limit`, {
+      cookie: a.admin,
+      body: { max_devices: 7 },
+    });
+    const renewed = await call('/api/reseller/allocate', {
+      cookie: a.cookie,
+      body: {
+        email,
+        business_name: 'Shop',
+        renew_licence_id: alloc.data.licence.id,
+      },
+    });
+    expect(renewed.status).toBe(200);
+    expect(renewed.data.licence.max_devices).toBe(7);
   });
 });

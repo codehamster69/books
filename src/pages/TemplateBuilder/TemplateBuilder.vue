@@ -29,7 +29,11 @@
         <feather-icon name="edit" class="w-4 h-4" />
       </Button>
       <DropdownWithActions v-if="actions.length" :actions="actions" />
-      <Button v-if="doc?.canSave" type="primary" @click="sync()">
+      <Button
+        v-if="doc?.canSave && can('edit', doc.schemaName)"
+        type="primary"
+        @click="sync()"
+      >
         {{ t`Save` }}
       </Button>
     </PageHeader>
@@ -268,6 +272,7 @@ import {
 } from 'src/utils/printTemplates';
 import { docsPathRef, showSidebar } from 'src/utils/refs';
 import { DocRef, PrintValues } from 'src/utils/types';
+import { can } from 'src/utils/session';
 import {
   ShortcutKey,
   focusOrSelectFormControl,
@@ -504,6 +509,7 @@ export default defineComponent({
     this.reset();
   },
   methods: {
+    can,
     setShortcuts() {
       /**
        * Node: Doc Save and Delete shortcuts are in the setup.
