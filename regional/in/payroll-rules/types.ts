@@ -13,6 +13,8 @@ export type ProfessionalTaxRule = {
   salaryBasis: 'month' | 'halfYear' | 'year';
   deduct: 'monthly' | 'halfYearly' | 'yearly';
   deductMonths?: number[];
+  /** Only people whose taxable income is over the income-tax free limit */
+  incomeTaxPayersOnly?: boolean;
   slabs: SlabRow[];
 };
 

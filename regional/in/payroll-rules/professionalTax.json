@@ -149,9 +149,9 @@
         }
       ],
       "exempt": "Serving armed forces and BSF personnel on active duty are exempt.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/west-bengal",
-      "checked": "secondary",
-      "question": "Some blogs show other middle bands for the October 2026 schedule; the figures used match two sources. Confirm against the final notification 1407-F.T."
+      "source": "https://avantiscdnprodstorage.blob.core.windows.net/legalupdatedocs/60103/West-Bengal-Finance-Department-Amendment-of-Professional-Tax-Schedule-OCT2026.pdf",
+      "checked": "official",
+      "question": "Bands from October 2026 checked against notification 1607-F.T. in the Kolkata Gazette of 16 September 2026 (copy)."
     },
     {
       "state": "Gujarat",
@@ -290,7 +290,10 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [8, 1],
+          "deductMonths": [
+            8,
+            1
+          ],
           "slabs": [
             {
               "upTo": 21000,
@@ -320,8 +323,8 @@
         }
       ],
       "exempt": "Greater Chennai Corporation rates only; every other local body sets its own.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/tamil-nadu",
-      "checked": "secondary",
+      "source": "https://chennaicorporation.gov.in/gcc/pdf/PT_Press_Release.pdf",
+      "checked": "official",
       "question": "Which local body is the workplace in? Outside Chennai the rates differ."
     },
     {
@@ -333,7 +336,10 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [8, 2],
+          "deductMonths": [
+            8,
+            2
+          ],
           "slabs": [
             {
               "upTo": 11999,
@@ -367,9 +373,9 @@
         }
       ],
       "exempt": "Certain disabled persons and others are exempt; check the local body.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/kerala",
-      "checked": "secondary",
-      "question": "Deduction months are the panchayat schedule; confirm for municipalities and corporations."
+      "source": "https://go.lsgkerala.gov.in/files/go20240627_37169.pdf",
+      "checked": "official",
+      "question": "G.O.(Rt) 1149/2024 sets the same rates for panchayats and municipalities. The deduction months are not in the order; confirm with the local body."
     },
     {
       "state": "Assam",
@@ -410,7 +416,10 @@
           "appliesTo": "all",
           "salaryBasis": "year",
           "deduct": "yearly",
-          "deductMonths": [9, 2],
+          "deductMonths": [
+            9,
+            2
+          ],
           "slabs": [
             {
               "upTo": 300000,
@@ -487,11 +496,8 @@
           "appliesTo": "all",
           "salaryBasis": "year",
           "deduct": "monthly",
+          "incomeTaxPayersOnly": true,
           "slabs": [
-            {
-              "upTo": 400000,
-              "amount": 0
-            },
             {
               "upTo": null,
               "amount": 200
@@ -499,10 +505,10 @@
           ]
         }
       ],
-      "exempt": "Senior citizens and casual wage earners are exempt. State Development Tax; basis is annual taxable income.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/punjab",
-      "checked": "conflict",
-      "question": "The tax applies to income-tax payers. Is the threshold the new-regime 4,00,000 (used here) or the old-regime 2,50,000 for employees on the old regime? Sources differ."
+      "exempt": "Casual wage earners are exempt. Senior citizens pay only above their own income-tax free limit. State Development Tax.",
+      "source": "https://www.datocms-assets.com/40521/1645435401-psdt-faqs.pdf",
+      "checked": "official",
+      "question": "The department's FAQs (copy) tax a person whose net taxable income is over the income-tax free limit, so Ledra uses the limit of the employee's own tax regime and age."
     },
     {
       "state": "Meghalaya",
@@ -510,7 +516,7 @@
       "exempt": "",
       "source": "https://meggst.gov.in/ActsRules/Meghalaya%20professional%20amendment%20act%202022.pdf",
       "checked": "conflict",
-      "question": "Please give the current notified Meghalaya salary schedule. The 2022 amendment moved rates to a notification we could not find; sites show 4-slab annual (nil up to 1,80,000, then 500/1000/1500/2500) or older 12-slab tables."
+      "question": "Please give the current notified Meghalaya salary schedule. The 2022 amendment dropped the Act's schedule of 2012 (nil up to 50,000 a year, 2,500 above 5,00,000) and left the rates to a notification we could not find."
     },
     {
       "state": "Tripura",
@@ -540,7 +546,7 @@
       "exempt": "Armed forces members serving in Tripura are exempt.",
       "source": "https://www.vayasyaseva.com/en-in/professional-tax/tripura",
       "checked": "secondary",
-      "question": "Offrd reports a February 2025 amendment to the 2018 notification that could not be opened; confirm the slabs are unchanged."
+      "question": "The slabs are from a website that cites Gazette No. 443 of 25 July 2018, its corrigendum, and the state's tax portal as seen on 1 December 2026. Another website mentions a February 2025 change that we could not open."
     },
     {
       "state": "Sikkim",
@@ -608,7 +614,7 @@
       "exempt": "Armed forces serving in Manipur and casual wage earners (180 days or less) are exempt.",
       "source": "https://www.vayasyaseva.com/en-in/professional-tax/manipur",
       "checked": "secondary",
-      "question": "The start date of the 2020 amendment is from one source."
+      "question": "The slabs are from a website that cites the Ninth Amendment Act, 2020 (Manipur Act 7 of 2020, Gazette No. 431 of 6 March 2020). We could not open the gazette."
     },
     {
       "state": "Mizoram",
@@ -707,7 +713,10 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [9, 3],
+          "deductMonths": [
+            9,
+            3
+          ],
           "slabs": [
             {
               "upTo": 99999,
