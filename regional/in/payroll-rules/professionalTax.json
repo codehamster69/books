@@ -290,10 +290,7 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [
-            8,
-            1
-          ],
+          "deductMonths": [8, 1],
           "slabs": [
             {
               "upTo": 21000,
@@ -336,10 +333,7 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [
-            8,
-            2
-          ],
+          "deductMonths": [8, 2],
           "slabs": [
             {
               "upTo": 11999,
@@ -416,10 +410,7 @@
           "appliesTo": "all",
           "salaryBasis": "year",
           "deduct": "yearly",
-          "deductMonths": [
-            9,
-            2
-          ],
+          "deductMonths": [9, 2],
           "slabs": [
             {
               "upTo": 300000,
@@ -713,10 +704,7 @@
           "appliesTo": "all",
           "salaryBasis": "halfYear",
           "deduct": "halfYearly",
-          "deductMonths": [
-            9,
-            3
-          ],
+          "deductMonths": [9, 3],
           "slabs": [
             {
               "upTo": 99999,

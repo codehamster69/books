@@ -290,7 +290,8 @@ function getTds(
     getMonthlyTds({
       taxYear,
       annualTax,
-      deductedSoFar: sum(past, (pay) => pay.tds) + (declaration?.earlierTax ?? 0),
+      deductedSoFar:
+        sum(past, (pay) => pay.tds) + (declaration?.earlierTax ?? 0),
       monthsLeft: getMonthsAhead(input).length + 1,
       taxableThisMonth: thisMonth.taxable,
       hasPan: !!employee.pan,
