@@ -30,6 +30,17 @@ export class EmployerCost extends MonthlyPayrollReport {
       cost: runs.reduce((total, run) => total + run.pfCharges, 0),
     };
 
+    const lwfTotal = runs.reduce((total, run) => total + run.lwfCharges, 0);
+    const extra: Values[] = lwfTotal
+      ? [
+          {
+            employee: t`Added to reach the welfare fund minimum`,
+            lwf: lwfTotal,
+            cost: lwfTotal,
+          },
+        ]
+      : [];
+
     return {
       columns: [
         column('employee', t`Employee`, 'Data', 1.8),
@@ -42,14 +53,18 @@ export class EmployerCost extends MonthlyPayrollReport {
       rows,
       footer: [
         charges,
-        this.getTotal(t`Total`, 'employee', [...rows, charges], keys),
+        ...extra,
+        this.getTotal(t`Total`, 'employee', [...rows, charges, ...extra], keys),
       ],
     };
   }
 
   getRow(values: Values, bold: boolean) {
-    // The charges are one more cost line, not a total.
-    const isCharges = values.employee === t`PF insurance and admin charges`;
+    // The charges are more cost lines, not a total.
+    const isCharges = [
+      t`PF insurance and admin charges`,
+      t`Added to reach the welfare fund minimum`,
+    ].includes(String(values.employee));
     return super.getRow(values, bold && !isCharges);
   }
 }

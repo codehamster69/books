@@ -78,6 +78,13 @@
       "fieldtype": "Currency",
       "readOnly": true,
       "section": "Totals"
+    },
+    {
+      "fieldname": "lwfCharges",
+      "label": "Added to Reach the Labour Welfare Fund Minimum",
+      "fieldtype": "Currency",
+      "readOnly": true,
+      "section": "Totals"
     }
   ],
   "quickEditFields": ["month", "date", "net"],

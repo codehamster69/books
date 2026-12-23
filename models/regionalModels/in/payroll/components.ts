@@ -16,8 +16,8 @@ export const defaultSalaryComponents = [
   row('Dearness Allowance', 'Wages', 'Basic'),
   row('House Rent Allowance', 'Allowance', 'HRA'),
   row('Conveyance Allowance', 'Allowance', 'Taxable'),
-  // Not in the list of s.2(88) exclusions, so it counts as wages.
-  row('Special Allowance', 'Wages', 'Taxable'),
+  // The Labour Ministry's FAQs of October 2026 put it under the 50% test.
+  row('Special Allowance', 'Allowance', 'Taxable'),
   row(OVERTIME, 'Allowance', 'Taxable', false),
   row('Commission', 'Allowance', 'Taxable', false),
   row('Incentive', 'Not Wages', 'Taxable', false),

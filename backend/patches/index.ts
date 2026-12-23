@@ -9,6 +9,7 @@ import fixLedgerDateTime from './v0_21_0/fixLedgerDateTime';
 import fixItemHSNField from './fixItemHSNField';
 import createPaymentMethods from './createPaymentMethods';
 import removeERPNextIntegration from './removeERPNextIntegration';
+import countSpecialAllowance from './countSpecialAllowance';
 import createSalaryComponents from './createSalaryComponents';
 import showExistingRetailFeatures from './showExistingRetailFeatures';
 
@@ -68,5 +69,10 @@ export default [
     name: 'createSalaryComponents',
     version: '0.41.0',
     patch: createSalaryComponents,
+  },
+  {
+    name: 'countSpecialAllowance',
+    version: '0.41.2',
+    patch: countSpecialAllowance,
   },
 ] as Patch[];

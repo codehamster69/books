@@ -5,6 +5,7 @@ import { AccountRootTypeEnum } from 'models/baseModels/Account/types';
 import { ModelNameEnum } from 'models/types';
 import {
   getIncomeTaxRules,
+  getLwfShortfall,
   getMonthDates,
   getPfCharges,
   Membership,
@@ -89,6 +90,7 @@ export function getPaySettings(fyo: Fyo): PaySettings {
     hasEsi: !!settings?.hasEsi,
     deductPt: settings?.deductPt !== false,
     hasLwf: !!settings?.hasLwf,
+    hasShopFund: !!settings?.hasShopFund,
     dayBasis: settings?.dayBasis ?? 'Calendar',
     hoursPerDay: settings?.hoursPerDay || 8,
   };
@@ -241,6 +243,7 @@ export interface PostedRun {
   month: string;
   date: string;
   pfCharges: number;
+  lwfCharges: number;
 }
 
 /** Posted pay runs from one month to another, both included. */
@@ -253,7 +256,7 @@ export async function getPostedRuns(
   const rows = await getRows(
     fyo,
     ModelNameEnum.PayRun,
-    ['name', 'month', 'date', 'pfCharges'],
+    ['name', 'month', 'date', 'pfCharges', 'lwfCharges'],
     { submitted: true, cancelled: false },
     'month'
   );
@@ -263,6 +266,7 @@ export async function getPostedRuns(
       month: toText(row.month),
       date: toDay(row.date),
       pfCharges: toNumber(row.pfCharges),
+      lwfCharges: toNumber(row.lwfCharges),
     }))
     .filter(
       (run) =>
@@ -463,6 +467,31 @@ export async function getPfChargesDue(
   return Math.max(0, edli + admin - booked);
 }
 
+/**
+ * What the employer adds to reach the least a state's labour welfare fund
+ * accepts, besides what other pay runs of the month have booked.
+ */
+export async function getLwfChargesDue(
+  fyo: Fyo,
+  month: string,
+  pay: { employee: string; lwfEmployer: number }[],
+  states: Map<string, string>,
+  exceptRun?: string
+): Promise<number> {
+  const runs = await getPostedRuns(fyo, month, month, exceptRun);
+  const totals = new Map<string, number>();
+  for (const row of [...pay, ...(await getPostedPay(fyo, runs))]) {
+    const state = states.get(row.employee) ?? '';
+    totals.set(state, (totals.get(state) ?? 0) + row.lwfEmployer);
+  }
+  const due = [...totals].reduce(
+    (total, [state, paid]) => total + getLwfShortfall(month, state, paid),
+    0
+  );
+  const booked = runs.reduce((total, run) => total + run.lwfCharges, 0);
+  return Math.max(0, due - booked);
+}
+
 // ---------- what the business owes the government ----------
 
 export const duesKinds = ['PF', 'ESI', 'PT', 'LWF', 'TDS'] as const;
@@ -542,6 +571,9 @@ export async function getDues(
       pay.reduce((total, row) => total + getDuesOfPay(kind, row), 0) +
       (kind === 'PF'
         ? runs.reduce((total, run) => total + run.pfCharges, 0)
+        : 0) +
+      (kind === 'LWF'
+        ? runs.reduce((total, run) => total + run.lwfCharges, 0)
         : 0),
     paid: payments
       .filter((row) => row.kind === kind && toText(row.name) !== exceptPayment)

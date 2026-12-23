@@ -77,6 +77,8 @@ export interface PaySettings {
   hasEsi: boolean;
   deductPt: boolean;
   hasLwf: boolean;
+  /** A shop that also pays its state's monthly shop workers' fund */
+  hasShopFund: boolean;
   dayBasis: 'Calendar' | '30' | '26';
   hoursPerDay: number;
 }
@@ -128,8 +130,13 @@ function getPaidShare(input: PayInput) {
   return { paidDays: share ? Math.max(0, employed - absentDays) : 0, share };
 }
 
+type WagesInput = Pick<
+  PayInput,
+  'month' | 'employee' | 'settings' | 'components' | 'past'
+>;
+
 /** The pay a full month brings, for limits and for the rest of the year. */
-function getFullMonth(input: PayInput): PayLine[] {
+function getFullMonth(input: WagesInput): PayLine[] {
   const { employee, components } = input;
   const times = employee.isDaily ? DAYS_IN_WAGE_MONTH : 1;
   return employee.salary.map(({ component, amount }) => ({
@@ -285,39 +292,56 @@ function getAdvance(input: PayInput, left: number, gross: number): number {
   return Math.max(0, Math.min(due, room));
 }
 
+/** Statutory wages and the PF on them, which depend on each other. */
+function getWageRules(input: WagesInput) {
+  const { employee, settings, month } = input;
+  const full = getFullMonth(input);
+  const toKinds = (lines: PayLine[]) =>
+    earnings(lines).map((line) => ({
+      kind: line.wageKind,
+      amount: line.amount,
+    }));
+  const earlier = input.past.filter((pay) => pay.month < month);
+  // Nobody pays PF before joining, so it can't push someone over the limit.
+  const wagesBeforePf = getStatutoryWages(toKinds(full));
+  const getPf = (earnedWages: number) =>
+    computePf({
+      month,
+      fullWages: wagesBeforePf,
+      earnedWages,
+      member: settings.hasPf ? employee.pfMember : 'No',
+      wasMember: !!employee.uan || earlier.some((pay) => pay.epfWages > 0),
+      pensionMember: employee.pensionMember,
+      wasPensionMember: earlier.some((pay) => pay.epsWages > 0),
+      onFullWages: employee.pfOnFullWages,
+      voluntary: employee.voluntaryPf,
+      rate: settings.pfRate,
+      dateOfBirth: employee.dateOfBirth || null,
+    });
+  const toWages = (lines: PayLine[]) =>
+    getStatutoryWages(toKinds(lines), (wages) => {
+      const { employer, pension } = getPf(wages);
+      return employer + pension;
+    });
+  return { full, earlier, getPf, toWages, fullWages: toWages(full) };
+}
+
+/** Wages of a full month under the labour codes. */
+export function getFullMonthWages(input: WagesInput): number {
+  return getWageRules(input).fullWages;
+}
+
 /** One employee's pay for the month: earnings, deductions and dues. */
 export function calculatePay(input: PayInput) {
   const { employee, settings, month, past } = input;
   const { paidDays, share } = getPaidShare(input);
-  const full = getFullMonth(input);
-  const toWages = (lines: PayLine[]) =>
-    getStatutoryWages(
-      earnings(lines).map((line) => ({
-        kind: line.wageKind,
-        amount: line.amount,
-      }))
-    );
-  const fullWages = toWages(full);
+  const { full, earlier, getPf, toWages, fullWages } = getWageRules(input);
   const lines = getLines(input, share, fullWages);
   const wages = toWages(lines);
   const gross = sum(earnings(lines), (line) => line.amount);
   const taxable = taxed(lines);
 
-  const earlier = past.filter((pay) => pay.month < month);
-  const pfInput = {
-    month,
-    fullWages,
-    earnedWages: wages,
-    member: settings.hasPf ? employee.pfMember : 'No',
-    wasMember: !!employee.uan || earlier.some((pay) => pay.epfWages > 0),
-    pensionMember: employee.pensionMember,
-    wasPensionMember: earlier.some((pay) => pay.epsWages > 0),
-    onFullWages: employee.pfOnFullWages,
-    voluntary: employee.voluntaryPf,
-    rate: settings.pfRate,
-    dateOfBirth: employee.dateOfBirth || null,
-  } as const;
-  const pf = computePf(pfInput);
+  const pf = getPf(wages);
 
   const periodStart = getEsiPeriodStart(month);
   const esi = computeEsi({
@@ -354,11 +378,17 @@ export function calculatePay(input: PayInput) {
             taxable +
             sum(thisYear, (pay) => pay.taxable) +
             taxed(full) * getMonthsAhead(input).length,
+          paidInYear: sum(thisYear, (pay) => pay.professionalTax),
         })
       : 0;
 
   const lwf = settings.hasLwf
-    ? computeLwf({ month, state: employee.state, wages: gross })
+    ? computeLwf({
+        month,
+        state: employee.state,
+        wages: gross,
+        isShop: settings.hasShopFund,
+      })
     : { employee: 0, employer: 0 };
 
   const tds = getTds(
@@ -366,7 +396,7 @@ export function calculatePay(input: PayInput) {
     lines,
     full,
     { pf: pf.employee, professionalTax, taxable },
-    pf.employee ? computePf({ ...pfInput, earnedWages: fullWages }).employee : 0
+    pf.employee ? getPf(fullWages).employee : 0
   );
 
   const otherDeductions = sum(

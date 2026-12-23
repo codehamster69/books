@@ -41,7 +41,11 @@ export class GratuityLiability extends PayrollReport {
         dateOfJoining <= onDate &&
         (!dateOfLeaving || dateOfLeaving >= onDate)
     );
-    const wages = await getMonthlyWages(this.fyo, employees);
+    const wages = await getMonthlyWages(
+      this.fyo,
+      employees,
+      onDate.slice(0, 7)
+    );
     const rows = employees.map(({ name, dateOfJoining }) => {
       const monthly = wages.get(name)!;
       const { years, amount, isDue } = getGratuityDue(

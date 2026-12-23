@@ -63,13 +63,14 @@
       "months": [6, 12],
       "employee": 10,
       "employer": 50,
+      "employerMinimum": 2500,
       "percent": null,
       "minEmployees": 10,
       "maxWage": null,
       "exempt": "Managers, and supervisors doing mainly managerial work or supervisors earning over 10,000 a month. Factories are covered at any size.",
-      "source": "https://www.vayasyaseva.com/en-in/labour-welfare-fund/madhya-pradesh",
-      "checked": "conflict",
-      "question": "Is the employer share 50 per worker with a 2,500 half-year minimum from 30 January 2026 (used here), or 30? The 2,500 establishment minimum is not captured in the per-employee figures."
+      "source": "https://calcguru.in/labour-welfare-fund-madhya-pradesh/",
+      "checked": "secondary",
+      "question": "From a website quoting the gazette of 30 January 2026, not the gazette itself: is the employer share 50 per worker, and at least 2,500 for each half-year?"
     },
     {
       "state": "Andhra Pradesh",
@@ -119,27 +120,28 @@
       "months": [6, 12],
       "employee": 45,
       "employer": 45,
+      "shopFund": { "employee": 50, "employer": 50 },
       "percent": null,
       "minEmployees": 2,
       "maxWage": null,
       "exempt": "Managers, apprentices and part-time employees.",
-      "source": "https://www.vayasyaseva.com/en-in/labour-welfare-fund/kerala",
-      "checked": "conflict",
-      "question": "Are your shops or commercial establishments under the separate Kerala Shops and Commercial Establishments Workers Welfare Fund (reported 50 a month each) instead of this fund at 45 each half-year?"
+      "source": "https://calcguru.in/labour-welfare-fund-kerala/",
+      "checked": "secondary",
+      "question": "From websites only: do shops pay both this fund (45 each half-year) and the Kerala Shops and Commercial Establishments Workers Welfare Fund (50 a month from each side)? The second is charged only when it is ticked in settings."
     },
     {
       "state": "Odisha",
       "from": null,
-      "months": [12],
-      "employee": 20,
-      "employer": 40,
+      "months": [6, 12],
+      "employee": 10,
+      "employer": 20,
       "percent": null,
       "minEmployees": 20,
       "maxWage": null,
       "exempt": "Managers, and supervisors doing mainly managerial work, apprentices and part-time employees.",
-      "source": "https://www.vayasyaseva.com/en-in/labour-welfare-fund/odisha",
-      "checked": "conflict",
-      "question": "Is 20 (employee) and 40 (employer) charged once a year (used here) or every half-year? Sources differ."
+      "source": "https://prsindia.org/files/bills_acts/acts_states/odisha/2005/Odisha%20Act%2014%20of%202005.pdf",
+      "checked": "official",
+      "question": "Rule 6 (read in the official text) says 20 and 40 a year, paid by 15 January and 15 July. Are the two payments equal halves (used here)? The rule does not say."
     },
     {
       "state": "Haryana",
@@ -222,13 +224,14 @@
       "months": [6, 12],
       "employee": 15,
       "employer": 45,
+      "employerMinimum": 1500,
       "percent": null,
-      "minEmployees": 1,
+      "minEmployees": 10,
       "maxWage": null,
       "exempt": "Check the Act for exemptions.",
-      "source": "https://hrengage.ai/compliance/lwf",
+      "source": "https://calcguru.in/labour-welfare-fund-chhattisgarh/",
       "checked": "secondary",
-      "question": "Headcount threshold and exclusions are unverified (minEmployees 1 is a placeholder)."
+      "question": "From a website quoting the Board's book, not the notification itself: does the fund apply from 10 workers, with at least 1,500 from the employer for each half-year?"
     }
   ]
 }

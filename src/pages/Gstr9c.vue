@@ -438,6 +438,11 @@ const sections = computed((): Section[] => {
           ...taxCells(table9.payable)
         ),
         line(
+          '',
+          t`Interest, late fee, penalty and other amounts in Table 9 of GSTR-9, and the extra tax from its Tables 10 and 11`,
+          ...boxes('9Q.more', false)
+        ),
+        line(
           '9Q',
           t`Total payable as per GSTR-9`,
           { text: '' },

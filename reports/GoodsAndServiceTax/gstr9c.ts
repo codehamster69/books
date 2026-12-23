@@ -518,6 +518,13 @@ export function computeGstr9c(books: Gstr9cBooks, inputs: Gstr9cInputs) {
       ...extraHeads.map((code) => extras[code][head])
     )
   );
+  for (const head of heads) {
+    // Besides tax, Table 9 of GSTR-9 holds interest, late fee and penalty.
+    computed[`9Q.${head}`] = total(
+      computed[`9Q.${head}`],
+      value(`9Q.more.${head}`)
+    );
+  }
   const paid = perHead((head) => own(`9Q.${head}`));
   const table9 = {
     rates,

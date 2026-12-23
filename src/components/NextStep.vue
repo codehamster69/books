@@ -120,7 +120,8 @@ export default defineComponent({
     },
   },
   watch: {
-    doc: 'loadSalariesDue',
+    // Immediate: `activated` does not run when the document arrives late.
+    doc: { handler: 'loadSalariesDue', immediate: true },
     'doc.submitted'() {
       // Just submitted, so nothing can be paid yet. A change of `doc` runs
       // loadSalariesDue as well, which then has the last word.

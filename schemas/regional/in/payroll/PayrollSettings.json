@@ -57,6 +57,13 @@
       "section": "State Taxes"
     },
     {
+      "fieldname": "hasShopFund",
+      "label": "Pays Kerala Shop Workers’ Fund Too",
+      "fieldtype": "Check",
+      "default": false,
+      "section": "State Taxes"
+    },
+    {
       "fieldname": "dayBasis",
       "label": "Cut for One Unpaid Day",
       "fieldtype": "Select",

@@ -4,16 +4,21 @@ import {
   getGratuityYears,
   getMonthDates,
   getStatutoryBonus,
-  getStatutoryWages,
   payrollRules,
 } from 'regional/in/payroll-rules';
 import { ModelNameEnum } from 'models/types';
-import { DAYS_IN_WAGE_MONTH, EmployeeInfo } from './calculate';
+import {
+  DAYS_IN_WAGE_MONTH,
+  EmployeeInfo,
+  getFullMonthWages,
+} from './calculate';
 import { BONUS, GRATUITY, LEAVE_ENCASHMENT } from './components';
 import {
   getComponents,
   getEmployees,
   getLeaveBalances,
+  getPastPay,
+  getPaySettings,
   getPostedPay,
   getPostedRuns,
   getRows,
@@ -32,22 +37,23 @@ export type ExtraPay = { employee: string; component: string; amount: number };
 /** Wages of a full month under the labour codes, for each employee. */
 export async function getMonthlyWages(
   fyo: Fyo,
-  employees: EmployeeInfo[]
+  employees: EmployeeInfo[],
+  month: string,
+  exceptRun?: string
 ): Promise<Map<string, number>> {
+  const settings = getPaySettings(fyo);
   const components = await getComponents(fyo);
+  const past = await getPastPay(fyo, exceptRun);
   return new Map(
     employees.map((employee) => [
       employee.name,
-      getStatutoryWages(
-        employee.salary
-          .filter(
-            (item) => components.get(item.component)?.type !== 'Deduction'
-          )
-          .map((item) => ({
-            kind: components.get(item.component)?.wageKind ?? 'Wages',
-            amount: item.amount * (employee.isDaily ? DAYS_IN_WAGE_MONTH : 1),
-          }))
-      ),
+      getFullMonthWages({
+        month,
+        employee,
+        settings,
+        components,
+        past: past.get(employee.name) ?? [],
+      }),
     ])
   );
 }
@@ -96,7 +102,7 @@ export async function getFinalDues(run: RunLike): Promise<ExtraPay[]> {
     ({ dateOfLeaving }) =>
       dateOfLeaving && dateOfLeaving >= start && dateOfLeaving <= end
   );
-  const wages = await getMonthlyWages(fyo, leaving);
+  const wages = await getMonthlyWages(fyo, leaving, month!, String(run.name));
   const reasons = new Map(
     (await getRows(fyo, ModelNameEnum.Employee, ['name', 'leavingReason'])).map(
       (row) => [String(row.name), String(row.leavingReason ?? '')]

@@ -4,6 +4,7 @@ import {
   Action,
   ChangeArg,
   FiltersMap,
+  HiddenMap,
   ListsMap,
   ListViewSettings,
 } from 'fyo/model/types';
@@ -15,7 +16,11 @@ import { Transactional } from 'models/Transactional/Transactional';
 import { ModelNameEnum } from 'models/types';
 import { Money } from 'pesa';
 import type { Router } from 'vue-router';
-import { getEmployedDays, getMonthDates } from 'regional/in/payroll-rules';
+import {
+  getEmployedDays,
+  getLwfRule,
+  getMonthDates,
+} from 'regional/in/payroll-rules';
 import {
   calculatePay,
   EmployeeInfo,
@@ -29,6 +34,7 @@ import {
   getComponents,
   getDeclarations,
   getEmployees,
+  getLwfChargesDue,
   getMonthLabel,
   getMonthOptions,
   getPastPay,
@@ -87,6 +93,7 @@ export class PayRun extends Transactional {
   net?: Money;
   employerCost?: Money;
   pfCharges?: Money;
+  lwfCharges?: Money;
   /** What to check before submitting, not saved */
   notes: string[] = [];
 
@@ -179,6 +186,7 @@ export class PayRun extends Transactional {
         (name) =>
           t`Ledra does not have all the salary ${name} got since April, so the income tax is too low. Add it in Income Tax Details.`
       ),
+      ...this.#getLwfNotes(employees),
     ];
     this.gross = fyo.pesa(this.#sum('gross'));
     this.deductions = fyo.pesa(this.#sum('deductions'));
@@ -193,12 +201,46 @@ export class PayRun extends Transactional {
       except
     );
     this.pfCharges = fyo.pesa(pfCharges);
+    const lwfCharges = await getLwfChargesDue(
+      fyo,
+      month,
+      (this.employees ?? []).map((row) => ({
+        employee: String(row.employee),
+        lwfEmployer: toNumber((row.lwfEmployer as Money | null)?.float),
+      })),
+      new Map(employees.map(({ name, state }) => [name, state])),
+      except
+    );
+    this.lwfCharges = fyo.pesa(lwfCharges);
     this.employerCost = fyo.pesa(
       this.#sum('pfEmployer') +
         this.#sum('pfPension') +
         this.#sum('esiEmployer') +
-        this.#sum('lwfEmployer')
+        this.#sum('lwfEmployer') +
+        lwfCharges
     );
+  }
+
+  /** States whose fund starts at more workers than the business has there. */
+  #getLwfNotes(employees: EmployeeInfo[]): string[] {
+    const month = this.month!;
+    const states = new Map(employees.map(({ name, state }) => [name, state]));
+    const charged = (this.employees ?? [])
+      .filter((row) => toNumber((row.lwfEmployer as Money | null)?.float))
+      .map((row) => states.get(String(row.employee))!);
+    return [...new Set(charged)].flatMap((state) => {
+      const least = getLwfRule(month, state)?.minEmployees ?? 0;
+      const count = employees.filter(
+        (employee) =>
+          employee.state === state &&
+          getEmployedDays(month, employee.dateOfJoining, employee.dateOfLeaving)
+      ).length;
+      return count < least
+        ? [
+            t`The labour welfare fund of ${state} starts at ${least} workers, except for factories. If it does not apply to you, turn it off in Payroll settings.`,
+          ]
+        : [];
+    });
   }
 
   #addLines(employee: string, lines: PayLine[]) {
@@ -419,7 +461,11 @@ export class PayRun extends Transactional {
       this.pfCharges ?? undefined
     );
     await debit('employerEsiAccount', ['esiEmployer']);
-    await debit('employerLwfAccount', ['lwfEmployer']);
+    await debit(
+      'employerLwfAccount',
+      ['lwfEmployer'],
+      this.lwfCharges ?? undefined
+    );
 
     const credit = async (
       key: PayrollAccount,
@@ -440,7 +486,11 @@ export class PayRun extends Transactional {
     );
     await credit('esiAccount', ['esi', 'esiEmployer']);
     await credit('ptAccount', ['professionalTax']);
-    await credit('lwfAccount', ['lwf', 'lwfEmployer']);
+    await credit(
+      'lwfAccount',
+      ['lwf', 'lwfEmployer'],
+      this.lwfCharges ?? undefined
+    );
     await credit('tdsAccount', ['tds']);
     await credit('advanceAccount', ['advance']);
     await credit('payableAccount', ['net']);
@@ -472,6 +522,8 @@ export class PayRun extends Transactional {
     }
     return added;
   }
+
+  hidden: HiddenMap = { lwfCharges: () => !this.lwfCharges?.float };
 
   static lists: ListsMap = { month: () => getMonthOptions() };
 

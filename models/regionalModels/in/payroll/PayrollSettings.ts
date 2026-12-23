@@ -17,6 +17,7 @@ export class PayrollSettings extends Doc {
   state?: string;
   deductPt?: boolean;
   hasLwf?: boolean;
+  hasShopFund?: boolean;
   dayBasis?: 'Calendar' | '30' | '26';
   hoursPerDay?: number;
   bonusPercent?: number;
@@ -42,6 +43,7 @@ export class PayrollSettings extends Doc {
     pfCode: () => !this.hasPf,
     hasLowerPfRate: () => !this.hasPf,
     esiCode: () => !this.hasEsi,
+    hasShopFund: () => !this.hasLwf || this.state !== 'Kerala',
   };
 
   /** An Admin saves these, so people who only run pay need not add accounts. */

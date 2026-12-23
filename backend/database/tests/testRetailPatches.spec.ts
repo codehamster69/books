@@ -73,3 +73,29 @@ test('an upgrade preserves visibility for a previously enabled retail feature', 
     t.equal(Number(setting?.value), 1);
   });
 });
+
+test('special allowance of older books moves to the 50% test', async (t) => {
+  await withCompanyDatabase(async (dbPath, dm) => {
+    await dm.createNewDatabase(dbPath, 'in');
+    const name = 'Special Allowance';
+    await dm.db!.update('SalaryComponent', { name, wageKind: 'Wages' });
+    await dm.db!.delete('PatchRun', 'countSpecialAllowance');
+    await dm.db!.update('SystemSettings', { version: '0.41.1' });
+
+    await dm.call('close');
+    await dm.connectToDatabase(dbPath, 'in');
+    const read = async () =>
+      (
+        await dm.db!.getAll('SalaryComponent', {
+          fields: ['wageKind'],
+          filters: { name },
+        })
+      )[0].wageKind;
+    t.equal(await read(), 'Allowance');
+
+    await dm.db!.update('SalaryComponent', { name, wageKind: 'Wages' });
+    await dm.call('close');
+    await dm.connectToDatabase(dbPath, 'in');
+    t.equal(await read(), 'Wages', 'a later choice of the user is kept');
+  });
+});

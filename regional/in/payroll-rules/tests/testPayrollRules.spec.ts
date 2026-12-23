@@ -9,6 +9,7 @@ import {
   getEsiPeriodStart,
   getGratuity,
   getGratuityYears,
+  getLwfShortfall,
   getMonthlyTds,
   getPfCharges,
   getStatutoryBonus,
@@ -38,6 +39,12 @@ test('statutory wages add back allowances over half', (t) => {
   t.equal(getStatutoryWages(lines(12000, 8000)), 12000);
   t.equal(getStatutoryWages(lines(8000, 12000)), 10000);
   t.equal(getStatutoryWages(lines(8000, 12000, 5000)), 10000);
+  const pf = (wages: number) => 0.12 * Math.min(wages, 25000);
+  t.equal(getStatutoryWages(lines(15000, 5000), pf), 15000);
+  // wages = (20,000 + 12% of wages) / 2
+  t.equal(getStatutoryWages(lines(8000, 12000), pf), 10638);
+  // PF stops at 3,000: (1,50,000 + 3,000) / 2
+  t.equal(getStatutoryWages(lines(60000, 90000), pf), 76500);
   t.end();
 });
 
@@ -158,6 +165,44 @@ test('professional tax and labour welfare fund', (t) => {
     wages: 20000,
   });
   t.ok(lwf.employee > 0 && lwf.employer >= lwf.employee);
+  t.end();
+});
+
+test('Bihar takes the tax in September, and the rest in February', (t) => {
+  const pt = (month: string, yearGross: number, paidInYear = 0) =>
+    computeProfessionalTax({
+      month,
+      state: 'Bihar',
+      gross: 50000,
+      halfYearGross: 300000,
+      yearGross,
+      paidInYear,
+    });
+  t.equal(pt('2026-09', 600000), 2000);
+  t.equal(pt('2026-11', 600000), 0);
+  t.equal(pt('2027-02', 600000, 2000), 0);
+  t.equal(pt('2027-02', 1100000, 2000), 500, 'only what is missing');
+  t.equal(pt('2027-02', 600000), 2000, 'joined after September');
+  t.end();
+});
+
+test('labour welfare funds with a minimum, in halves and for shops', (t) => {
+  const lwf = (month: string, state: string, isShop = false) =>
+    computeLwf({ month, state, wages: 20000, isShop });
+  t.deepEqual(lwf('2026-06', 'Odisha'), { employee: 10, employer: 20 });
+  t.deepEqual(lwf('2026-12', 'Odisha'), { employee: 10, employer: 20 });
+  t.deepEqual(lwf('2026-11', 'Kerala'), { employee: 0, employer: 0 });
+  t.deepEqual(lwf('2026-11', 'Kerala', true), { employee: 50, employer: 50 });
+  t.deepEqual(lwf('2026-12', 'Kerala', true), { employee: 95, employer: 95 });
+  t.deepEqual(lwf('2026-11', 'Maharashtra', true), {
+    employee: 0,
+    employer: 0,
+  });
+  t.equal(getLwfShortfall('2026-12', 'Madhya Pradesh', 500), 2000);
+  t.equal(getLwfShortfall('2026-12', 'Madhya Pradesh', 2550), 0);
+  t.equal(getLwfShortfall('2026-12', 'Madhya Pradesh', 0), 0);
+  t.equal(getLwfShortfall('2026-11', 'Madhya Pradesh', 500), 0);
+  t.equal(getLwfShortfall('2026-12', 'Chhattisgarh', 450), 1050);
   t.end();
 });
 
