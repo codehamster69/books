@@ -35,8 +35,13 @@ function upToRupee(amount: number): number {
  */
 export type WageKind = 'Wages' | 'Allowance' | 'Not Wages';
 
+/**
+ * The employer's provident fund and pension money is one of those exclusions,
+ * clause (c), and is itself a share of the wages: `getEmployerPf` works it out.
+ */
 export function getStatutoryWages(
-  lines: { kind: WageKind; amount: number }[]
+  lines: { kind: WageKind; amount: number }[],
+  getEmployerPf: (wages: number) => number = () => 0
 ): number {
   const sum = (kind: WageKind) =>
     lines
@@ -44,8 +49,20 @@ export function getStatutoryWages(
       .reduce((total, line) => total + line.amount, 0);
   const wages = sum('Wages');
   const allowances = sum('Allowance');
-  const limit = percentOf(wages + allowances, rules.wages.maxExcludedPercent);
-  return toRupee(wages + Math.max(0, allowances - limit));
+  const addBack = (employerPf: number) => {
+    const excluded = allowances + employerPf;
+    const limit = percentOf(wages + excluded, rules.wages.maxExcludedPercent);
+    return toRupee(wages + Math.max(0, excluded - limit));
+  };
+  // Each rupee of wages adds only a few paise of PF, so this settles quickly.
+  let result = addBack(0);
+  for (;;) {
+    const next = addBack(getEmployerPf(result));
+    if (next <= result) {
+      return result;
+    }
+    result = next;
+  }
 }
 
 // ---------- months ----------
@@ -296,6 +313,8 @@ export function computeProfessionalTax(input: {
   halfYearGross: number;
   /** Gross pay of the tax year: paid so far plus expected */
   yearGross: number;
+  /** Professional tax taken in the other months of the tax year */
+  paidInYear?: number;
 }): number {
   const { start, end, monthNumber } = getMonthDates(input.month);
   if (input.gross <= 0) {
@@ -327,20 +346,60 @@ export function computeProfessionalTax(input: {
   if (!slab) {
     return 0;
   }
+  if (rule.deduct === 'yearly') {
+    // A later month takes only what the earlier one did not.
+    return Math.max(0, slab.amount - (input.paidInYear ?? 0));
+  }
   return slab.specialMonth?.month === monthNumber
     ? slab.specialMonth.amount
     : slab.amount;
+}
+
+export function getLwfRule(
+  month: string,
+  state?: string | null
+): LwfRule | undefined {
+  const { end } = getMonthDates(month);
+  return (lwfData as unknown as { states: LwfRule[] }).states
+    .filter((row) => row.state === state && (row.from ?? '') <= end)
+    .pop();
+}
+
+/** What the employer still owes to reach the least a state accepts. */
+export function getLwfShortfall(
+  month: string,
+  state: string,
+  employerTotal: number
+): number {
+  const rule = getLwfRule(month, state);
+  const { monthNumber } = getMonthDates(month);
+  if (!rule?.employerMinimum || !rule.months.includes(monthNumber)) {
+    return 0;
+  }
+  return employerTotal ? Math.max(0, rule.employerMinimum - employerTotal) : 0;
 }
 
 export function computeLwf(input: {
   month: string;
   state?: string | null;
   wages: number;
+  /** Shops of some states pay a second fund every month */
+  isShop?: boolean;
 }) {
-  const { end, monthNumber } = getMonthDates(input.month);
-  const rule = (lwfData as unknown as { states: LwfRule[] }).states
-    .filter((row) => row.state === input.state && (row.from ?? '') <= end)
-    .pop();
+  const rule = getLwfRule(input.month, input.state);
+  const fund = getLwfOfMonth(input, rule);
+  const shop = input.isShop && input.wages > 0 ? rule?.shopFund : null;
+  return {
+    employee: fund.employee + (shop?.employee ?? 0),
+    employer: fund.employer + (shop?.employer ?? 0),
+  };
+}
+
+function getLwfOfMonth(
+  input: { month: string; wages: number },
+  rule?: LwfRule
+): { employee: number; employer: number } {
+  const { monthNumber } = getMonthDates(input.month);
   const none = { employee: 0, employer: 0 };
   if (
     !rule ||

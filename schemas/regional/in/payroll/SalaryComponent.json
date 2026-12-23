@@ -47,7 +47,7 @@
           "label": "Never counts"
         }
       ],
-      "default": "Wages",
+      "default": "Allowance",
       "section": "Default"
     },
     {

@@ -13,6 +13,14 @@ Payroll shows for companies in India. Only Admins, Accountants, and people whose
 2. Turn on **PF**, **ESI**, professional tax and the labour welfare fund if your business is registered for them, and choose the **state** you work in.
 3. Choose how a day's pay is counted: the days in the month, 30 days, or 26 days.
 
+A shop in Kerala may also owe the monthly shop workers' fund. Tick **Pays Kerala Shop Workers' Fund Too** if yours does.
+
+## What counts as wages
+
+PF, ESI and gratuity are worked out on wages, not on the whole salary. Basic salary and dearness allowance count in full. Allowances such as house rent, conveyance and special allowance, together with the employer's PF, count only for the part that is over half of everything. **Payroll > Salary Components** shows how each part of the salary is treated.
+
+Special allowance and the employer's PF are treated this way from version 0.41.2. Pay runs submitted before that keep the figures they were submitted with. To correct one, cancel it and make it again.
+
 ## Employees
 
 1. Open **Payroll > Employees** and add each person with their date of joining and date of birth.

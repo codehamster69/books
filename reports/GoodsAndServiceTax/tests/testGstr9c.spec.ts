@@ -195,6 +195,15 @@ test('GSTR-9C tables worked out from the books', async (t) => {
   t.deepEqual(table9.payable, tax(89950, 89850), '9P with interest');
   t.deepEqual(table9.paid, tax(89850), '9Q from GSTR-9');
   t.deepEqual(table9.difference, tax(-100, 0), '9R = Q - P');
+  const declared = await getGstr9cData(fyo, 2025, {
+    ...inputs,
+    amounts: { ...inputs.amounts, '9Q.more.cgst': '100' },
+  });
+  t.deepEqual(
+    [declared.table9.paid, declared.table9.difference],
+    [tax(89950, 89850), tax(0)],
+    '9Q takes the interest shown in GSTR-9'
+  );
   t.deepEqual(
     ['12A', '12D', '12E', '12F'].map((key) => table12[key]),
     [90500, 91000, 90500, -500],

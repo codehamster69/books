@@ -30,6 +30,12 @@ export type LwfRule = {
   } | null;
   slabs?: { upTo: number | null; employee: number; employer: number }[];
   maxWage?: number | null;
+  /** The fund applies from this many workers */
+  minEmployees?: number;
+  /** The least the employer pays for all workers together, each time */
+  employerMinimum?: number;
+  /** Paid every month by shops, besides this fund */
+  shopFund?: { employee: number; employer: number };
 };
 
 export type TaxRegime = 'New' | 'Old';

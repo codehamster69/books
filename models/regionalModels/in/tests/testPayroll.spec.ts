@@ -127,7 +127,8 @@ test('a pay run fills in and works out the month', async (t) => {
   t.equal(num(asha.tds), 0);
 
   const ravi = row(run, 'Ravi');
-  t.equal(num(ravi.fullWages), 120000);
+  // 60,000 basic of 1,50,000: allowances count for the part over half
+  t.equal(num(ravi.fullWages), 75000);
   t.equal(num(ravi.pf), 0, 'a new joiner over the ceiling');
   t.equal(num(ravi.professionalTax), 200);
   // 1,50,000 for October to March = 9,00,000, less 75,000: no tax
@@ -294,6 +295,29 @@ test('someone leaving gets gratuity and is paid to the day', async (t) => {
   t.equal(num(row(run, 'Asha').pf), 900, 'no PF on gratuity');
   t.notOk(getGratuityDue(15000, '2022-01-01', '2026-06-30', 'Resigned').isDue);
   t.ok(getGratuityDue(15000, '2025-01-01', '2026-06-30', 'Died').isDue);
+});
+
+test('the welfare fund minimum is topped up, booked and owed', async (t) => {
+  const settings = fyo.singles.PayrollSettings!;
+  await settings.setMultiple({ hasLwf: true, state: 'Madhya Pradesh' });
+  await settings.sync();
+
+  const run = await newRun('2026-12');
+  await row(run, 'Mohan').set('daysWorked', 26);
+  t.deepEqual(
+    run.employees!.map((r) => num(r.lwfEmployer)),
+    [50, 50]
+  );
+  t.equal(num(run.lwfCharges), 2400, '2,500 less 50 for each of two');
+  t.ok(run.notes.some((note) => /starts at 10 workers/.test(note)));
+  await run.sync();
+  await run.submit();
+  t.equal(await balance('LWF Payable'), -2520, '2,500 and 10 from each');
+  t.equal(await balance('Employer LWF'), 2500);
+  const lwf = (await getDues(fyo, '2026-12')).find((d) => d.kind === 'LWF')!;
+  t.equal(lwf.amount, 2520);
+  await run.cancel();
+  t.equal(await balance('LWF Payable'), 0);
 });
 
 closeTestFyo(fyo, __filename);
