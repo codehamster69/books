@@ -23,7 +23,16 @@ unless an account has its own.
 
 - A customer who has paid in advance is shown under Other current liabilities,
   and an advance to a supplier under Short-term loans and advances.
-- A bank account that is overdrawn is shown under Short-term borrowings.
+- A bank account that is overdrawn, and loans named as an overdraft, cash
+  credit, working capital or demand loan, are shown under Short-term borrowings.
+- For other loans, open the account in the Chart of Accounts, set **Loan Year End**
+  and enter what is **Due in 12 Months** from then. That part moves to Short-term
+  borrowings. If the lender can ask for the whole loan at any time, choose
+  Short-term borrowings as its line.
+- If a customer's or supplier's dues are late by more than a year, Ledra asks
+  about them. Open the party and set **When Old Dues Will Be Settled**. With
+  **After 12 Months**, they move to Other non-current assets or Other long-term
+  liabilities. Until you choose, they stay current.
 - Dues to suppliers marked Micro or Small (traders excluded) are shown apart
   from dues to other creditors.
 - With stock tracking on, purchases are worked out as cost of goods sold plus
@@ -41,8 +50,7 @@ settle the oldest amounts first.
 
 The cash flow statement, ratios and other regulatory information, earnings per
 share, share capital details, the fixed asset schedule, MSME interest
-disclosures, disputed or doubtful amounts, and the current portion of long-term
-loans are not produced. If you passed a journal entry that moves the year's
+disclosures, and disputed or doubtful amounts are not produced. If you passed a journal entry that moves the year's
 profit to reserves, that year's Profit and Loss will not show the profit: the
 Balance Sheet is still right. Have your chartered accountant review the
 statements before they are signed.

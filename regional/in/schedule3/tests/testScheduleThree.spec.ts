@@ -90,7 +90,7 @@ test('options on the account match the line items', (t) => {
     .filter((k) => k !== 'tradePayablesOthers')
     .map((k) => (k === 'tradePayablesMsme' ? 'tradePayables' : k));
   t.deepEqual(
-    accountSchema.fields[0].options.map((o) => o.value),
+    accountSchema.fields[0].options!.map((o) => o.value),
     [AUTOMATIC, ...keys]
   );
   t.end();
@@ -255,10 +255,34 @@ test('two years of a company', async (t) => {
   t.deepEqual(rupees(data, msme.buckets[1]), [30000, 0]);
   t.deepEqual(rupees(data, others.buckets[0]), [45000, 0], 'not yet due');
   // Journal entries carry no party, so the books can't say whose these are.
+  // The loan is asked about: how much of it is due soon?
   t.deepEqual(
     data.check.map((c) => c.account),
+    ['Secured Loans', 'Debtors']
+  );
+
+  const loan = await fyo.doc.getDoc(ModelNameEnum.Account, 'Secured Loans');
+  await loan.setMultiple({
+    loanDueOn: new Date('2027-03-31T00:00:00'),
+    loanDueNext: fyo.pesa(50000),
+    loanDueBefore: fyo.pesa(0),
+  });
+  await loan.sync();
+  const split = await getScheduleData(fyo, YEAR);
+  t.deepEqual(rupees(split, split.lines.longTermBorrowings), [150000, 200000]);
+  t.deepEqual(
+    rupees(split, split.lines.shortTermBorrowings),
+    [750000, 0],
+    'the part due within a year joins the overdrawn bank'
+  );
+  t.deepEqual(
+    split.check.map((c) => c.account),
     ['Debtors']
   );
+  // The figures typed for one year still serve as the year before's.
+  const next = await getScheduleData(fyo, YEAR + 1);
+  t.deepEqual(rupees(next, next.lines.longTermBorrowings), [200000, 150000]);
+  t.ok(next.check.some((c) => c.account === 'Secured Loans'));
 });
 
 test('a chosen line wins, on the account or its group', async (t) => {
@@ -325,6 +349,54 @@ test('goods received and not billed are unbilled dues', async (t) => {
   t.deepEqual(rupees(data, data.lines.purchases), [77000, 0]);
 });
 
+test('a loan repayable on demand is short-term', async (t) => {
+  await account('Cash Credit SBI', 'Secured Loans', 'Liability');
+  await account('Loan on Demand', 'Unsecured Loans', 'Liability');
+  await journal('2027-03-31', [
+    ['Cash', 3000, 0],
+    ['Cash Credit SBI', 0, 2000],
+    ['Loan on Demand', 0, 1000],
+  ]);
+  const data = await getScheduleData(fyo, YEAR);
+  t.deepEqual(rupees(data, data.lines.shortTermBorrowings), [753000, 0]);
+});
+
+test('old dues are asked about, then move if not expected soon', async (t) => {
+  await bill('Big Supplier', '2025-05-01', 8000);
+  let data = await getScheduleData(fyo, YEAR);
+  t.ok(data.check.some((c) => c.account === 'Big Supplier'));
+  const before = rupees(data, data.lines.tradePayablesOthers);
+
+  const supplier = await fyo.doc.getDoc(ModelNameEnum.Party, 'Big Supplier');
+  await supplier.setAndSync('oldDuesExpected', 'Within 12 Months');
+  data = await getScheduleData(fyo, YEAR);
+  t.notOk(data.check.some((c) => c.account === 'Big Supplier'));
+  t.deepEqual(rupees(data, data.lines.tradePayablesOthers), before);
+
+  await supplier.setAndSync('oldDuesExpected', 'After 12 Months');
+  data = await getScheduleData(fyo, YEAR);
+  t.deepEqual(
+    rupees(data, data.lines.otherLongTermLiabilities),
+    [8000, 0],
+    'only the bill that is more than a year late'
+  );
+  t.deepEqual(rupees(data, data.lines.tradePayablesOthers), [
+    before[0] - 8000,
+    before[1],
+  ]);
+  t.deepEqual(rupees(data, data.laterPayables), [8000, 0]);
+  t.deepEqual(
+    sumSections(data, 'nonCurrentAssets', 'currentAssets'),
+    sumSections(
+      data,
+      'shareholders',
+      'shareApplication',
+      'nonCurrentLiabilities',
+      'currentLiabilities'
+    )
+  );
+});
+
 test('the report shows rounded figures and exact totals', async (t) => {
   const report = new ScheduleBalanceSheet(fyo);
   report.year = String(YEAR);
@@ -335,7 +407,7 @@ test('the report shows rounded figures and exact totals', async (t) => {
       .find((r) => r.cells[0].value === label)!
       .cells.slice(2)
       .map((c) => c.rawValue);
-  t.deepEqual(find('Total'), [1580, 770]);
+  t.deepEqual(find('Total'), [1591, 778]);
   t.deepEqual(find('Reserves and surplus'), [88, 70]);
 });
 

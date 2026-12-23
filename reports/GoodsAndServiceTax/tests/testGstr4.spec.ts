@@ -136,7 +136,15 @@ const item = (txval: number, rt: number, iamt = 0, camt = 0, samt = 0) => ({
 });
 
 test('GSTR-4 of a trader', async (t) => {
-  const data = await getGstr4Data(fyo, 2025);
+  const asked = await getGstr4Data(fyo, 2025);
+  t.equal(asked.blockers.length, 1, 'sales with no GST rate are asked about');
+  t.match(asked.blockers[0], /3 bills/);
+  t.equal(asked.cmp08.cgst, 54, 'taxable until chosen');
+  const exempt = await getGstr4Data(fyo, 2025, 'exempt');
+  t.deepEqual(exempt.blockers, []);
+  t.deepEqual([exempt.cmp08.outward, exempt.cmp08.cgst], [11100, 0]);
+
+  const data = await getGstr4Data(fyo, 2025, 'taxable');
   t.deepEqual(data.blockers, []);
   t.deepEqual(data.notes, []);
   t.deepEqual(

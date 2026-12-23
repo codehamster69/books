@@ -176,6 +176,21 @@
           "label": "Tax expense of discontinuing operations"
         }
       ]
+    },
+    {
+      "fieldname": "loanDueOn",
+      "label": "Loan Year End",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "loanDueNext",
+      "label": "Due in 12 Months",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "loanDueBefore",
+      "label": "Due, Year Before",
+      "fieldtype": "Currency"
     }
   ],
   "quickEditFields": [
@@ -183,6 +198,9 @@
     "parentAccount",
     "accountType",
     "isGroup",
-    "scheduleLine"
+    "scheduleLine",
+    "loanDueOn",
+    "loanDueNext",
+    "loanDueBefore"
   ]
 }

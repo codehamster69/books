@@ -15,6 +15,7 @@ import {
   getStatutoryBonus,
   getStatutoryWages,
   getTaxableIncome,
+  isOverTaxFreeLimit,
   PfInput,
   toRupee,
 } from '..';
@@ -183,6 +184,24 @@ test('Bihar takes the tax in September, and the rest in February', (t) => {
   t.equal(pt('2027-02', 600000, 2000), 0);
   t.equal(pt('2027-02', 1100000, 2000), 500, 'only what is missing');
   t.equal(pt('2027-02', 600000), 2000, 'joined after September');
+  t.end();
+});
+
+test('Punjab taxes people over their own income-tax free limit', (t) => {
+  const pt = (income: number, regime: 'New' | 'Old', age = 30) =>
+    computeProfessionalTax({
+      month: '2026-12',
+      state: 'Punjab',
+      gross: 40000,
+      halfYearGross: 240000,
+      yearGross: 480000,
+      paysIncomeTax: isOverTaxFreeLimit({ taxYear: 2026, regime, income, age }),
+    });
+  t.equal(pt(400000, 'New'), 0);
+  t.equal(pt(400010, 'New'), 200);
+  t.equal(pt(250000, 'Old'), 0);
+  t.equal(pt(300000, 'Old'), 200);
+  t.equal(pt(300000, 'Old', 65), 0, 'senior citizens have a higher limit');
   t.end();
 });
 

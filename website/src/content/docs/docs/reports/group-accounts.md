@@ -28,5 +28,5 @@ Only the amount both books agree on is removed, from both sides, and you see any
 
 ## What it does not do
 
-- Each company counts in full (100%). There is no minority interest, associate or goodwill accounting, so statutory consolidated financial statements need a chartered accountant.
+- The figures are for the owner's own use, and every sheet says so. Each company counts in full (100%). There is no minority interest, associate or goodwill accounting, so statutory consolidated financial statements need a chartered accountant.
 - Profit on goods bought from a group company and still in stock is **not** removed automatically. If the buyer keeps stock tracking on, those purchases are in stock rather than in expenses, and the sale stays in the group figures until you eliminate it by hand.

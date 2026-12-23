@@ -11,7 +11,7 @@
           </p>
           <p :class="noteClass">
             {{
-              t`Each company is counted in full (100%). Part ownership, associates and goodwill are not worked out, so statutory consolidated financial statements need a chartered accountant.`
+              t`Each company is counted in full (100%). If your companies have to file consolidated financial statements, a chartered accountant has to prepare them.`
             }}
           </p>
           <p :class="noteClass">
@@ -90,7 +90,8 @@
         </section>
 
         <section v-if="result" class="py-5">
-          <div class="flex flex-wrap justify-end gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <p class="flex-1 text-sm font-semibold">{{ getOwnUseNote() }}</p>
             <Button @click="exportExcel">{{ t`Export Excel` }}</Button>
             <Button @click="exportCsv">{{ t`Export CSV` }}</Button>
           </div>
@@ -262,6 +263,7 @@ import {
 import {
   describeSuggestion,
   getHeader,
+  getOwnUseNote,
   getStatementMatrix,
 } from 'reports/GroupAccounts/exportRows';
 import {
@@ -437,6 +439,7 @@ async function exportExcel() {
       {
         name: t`Eliminations`,
         rows: [
+          [getOwnUseNote()],
           [t`Elimination`, t`Details`, t`Amount removed`],
           ...eliminations,
         ],

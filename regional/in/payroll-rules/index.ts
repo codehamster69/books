@@ -315,6 +315,8 @@ export function computeProfessionalTax(input: {
   yearGross: number;
   /** Professional tax taken in the other months of the tax year */
   paidInYear?: number;
+  /** The year's taxable income is over the income-tax free limit */
+  paysIncomeTax?: boolean;
 }): number {
   const { start, end, monthNumber } = getMonthDates(input.month);
   if (input.gross <= 0) {
@@ -333,6 +335,9 @@ export function computeProfessionalTax(input: {
     return 0;
   }
   if (rule.deduct !== 'monthly' && !rule.deductMonths?.includes(monthNumber)) {
+    return 0;
+  }
+  if (rule.incomeTaxPayersOnly && !input.paysIncomeTax) {
     return 0;
   }
   const salary = {
@@ -464,6 +469,17 @@ function getSlabs(taxYear: number, regime: TaxRegime, age: number): Slab[] {
     { upTo: nil, percent: 0 },
     ...year.Old.slabs.filter((slab) => slab.upTo === null || slab.upTo > nil),
   ];
+}
+
+/** Over the income on which no tax is charged, whatever the rebate. */
+export function isOverTaxFreeLimit(input: {
+  taxYear: number;
+  regime: TaxRegime;
+  income: number;
+  age?: number;
+}): boolean {
+  const [free] = getSlabs(input.taxYear, input.regime, input.age ?? 0);
+  return input.income > (free.upTo ?? 0);
 }
 
 /** Year's income tax with rebate, surcharge, marginal relief and cess. */

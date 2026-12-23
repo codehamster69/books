@@ -152,6 +152,7 @@ export async function getRegionalModels(
   }
 
   const { Address } = await import('./regionalModels/in/Address');
+  const { Account } = await import('./regionalModels/in/Account');
   const { Party } = await import('./regionalModels/in/Party');
   const { PurchaseInvoice } = await import(
     './regionalModels/in/PurchaseInvoice'
@@ -177,6 +178,7 @@ export async function getRegionalModels(
   const { payrollModels } = await import('./regionalModels/in/payroll');
   return {
     ...payrollModels,
+    Account,
     Address,
     Party,
     PurchaseInvoice,

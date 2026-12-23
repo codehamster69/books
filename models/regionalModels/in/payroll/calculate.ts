@@ -10,6 +10,7 @@ import {
   getMonthlyTds,
   getStatutoryWages,
   getTaxableIncome,
+  isOverTaxFreeLimit,
   Membership,
   TaxDeclarationValues,
   toRupee,
@@ -208,20 +209,15 @@ function getMonthsAhead(input: PayInput): string[] {
   );
 }
 
-function getTds(
+/** What income tax is worked out on: the year's pay so far plus expected. */
+function getYearTaxInput(
   input: PayInput,
   lines: PayLine[],
   full: PayLine[],
   thisMonth: { pf: number; professionalTax: number; taxable: number },
   fullPf: number
-): number {
+) {
   const { employee, declaration } = input;
-  if (!thisMonth.taxable) {
-    return 0;
-  }
-  if (declaration && declaration.fixedTds !== null) {
-    return Math.min(declaration.fixedTds, thisMonth.taxable);
-  }
   const { taxYear } = getMonthDates(input.month);
   const past = input.past.filter(
     (pay) => getMonthDates(pay.month).taxYear === taxYear
@@ -257,7 +253,7 @@ function getTds(
     declared
   );
   const born = Number(employee.dateOfBirth.slice(0, 4));
-  const annualTax = computeIncomeTax({
+  return {
     taxYear,
     regime: declared.regime,
     income,
@@ -265,14 +261,38 @@ function getTds(
     age: born
       ? taxYear + 1 - born - (employee.dateOfBirth.slice(5) > '04-01' ? 1 : 0)
       : 0,
-  });
+  };
+}
+
+function getTds(
+  input: PayInput,
+  lines: PayLine[],
+  full: PayLine[],
+  thisMonth: { pf: number; professionalTax: number; taxable: number },
+  fullPf: number
+): number {
+  const { employee, declaration } = input;
+  if (!thisMonth.taxable) {
+    return 0;
+  }
+  if (declaration && declaration.fixedTds !== null) {
+    return Math.min(declaration.fixedTds, thisMonth.taxable);
+  }
+  const { taxYear } = getMonthDates(input.month);
+  const past = input.past.filter(
+    (pay) => getMonthDates(pay.month).taxYear === taxYear
+  );
+  const annualTax = computeIncomeTax(
+    getYearTaxInput(input, lines, full, thisMonth, fullPf)
+  );
   return Math.min(
     thisMonth.taxable,
     getMonthlyTds({
       taxYear,
       annualTax,
-      deductedSoFar: sum(past, (pay) => pay.tds) + declared.earlierTax,
-      monthsLeft: ahead + 1,
+      deductedSoFar:
+        sum(past, (pay) => pay.tds) + (declaration?.earlierTax ?? 0),
+      monthsLeft: getMonthsAhead(input).length + 1,
       taxableThisMonth: thisMonth.taxable,
       hasPan: !!employee.pan,
     })
@@ -356,6 +376,7 @@ export function calculatePay(input: PayInput) {
     hasDisability: employee.hasDisability,
   });
 
+  const fullPf = pf.employee ? getPf(fullWages).employee : 0;
   const { taxYear } = getMonthDates(month);
   const thisYear = past.filter(
     (pay) => getMonthDates(pay.month).taxYear === taxYear
@@ -379,6 +400,15 @@ export function calculatePay(input: PayInput) {
             sum(thisYear, (pay) => pay.taxable) +
             taxed(full) * getMonthsAhead(input).length,
           paidInYear: sum(thisYear, (pay) => pay.professionalTax),
+          paysIncomeTax: isOverTaxFreeLimit(
+            getYearTaxInput(
+              input,
+              lines,
+              full,
+              { pf: pf.employee, professionalTax: 0, taxable },
+              fullPf
+            )
+          ),
         })
       : 0;
 
@@ -396,7 +426,7 @@ export function calculatePay(input: PayInput) {
     lines,
     full,
     { pf: pf.employee, professionalTax, taxable },
-    pf.employee ? getPf(fullWages).employee : 0
+    fullPf
   );
 
   const otherDeductions = sum(

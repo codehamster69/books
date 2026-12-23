@@ -56,7 +56,12 @@ const balanceSheetRules: Record<'Asset' | 'Liability', Rule[]> = {
     [/^(salary|salaries|wages|payroll) payable$/, 'otherCurrentLiabilities'],
     [/^(sundry )?creditors$|^accounts? payables?$/, 'tradePayables'],
     [/^duties (and|&) taxes$/, 'tax'],
-    [/^bank (od|occ|overdraft)\b|^cash credit\b/, 'shortTermBorrowings'],
+    // What the lender can ask for at any time is short-term, even when the
+    // account is under Secured or Unsecured Loans.
+    [
+      /^bank (od|occ)\b|\boverdraft\b|\bcash credit\b|\bdemand loans?\b|\bon demand\b|\bworking capital\b|^(od|cc|occ) (account|a\/c|limit)\b/,
+      'shortTermBorrowings',
+    ],
     [
       /^(secured|unsecured) loans$|^loans \(liabilit(y|ies)\)$/,
       'longTermBorrowings',
