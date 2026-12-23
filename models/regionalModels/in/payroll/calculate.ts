@@ -367,7 +367,7 @@ export function calculatePay(input: PayInput) {
   const esi = computeEsi({
     month,
     fullWages,
-    earnedWages: wages,
+    earnedWages: toWages(lines.filter((line) => line.wageKind !== 'Not ESI')),
     paidDays,
     member: settings.hasEsi ? employee.esiMember : 'No',
     coveredInPeriod: earlier.some(

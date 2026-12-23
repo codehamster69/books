@@ -58,7 +58,7 @@
     },
     {
       "fieldname": "hasShopFund",
-      "label": "Pays Kerala Shop Workers’ Fund Too",
+      "label": "Pays Kerala Shop Workers’ Fund Instead",
       "fieldtype": "Check",
       "default": false,
       "section": "State Taxes"

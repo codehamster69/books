@@ -66,7 +66,7 @@ async function throws(t: test.Test, call: Promise<unknown>, regex: RegExp) {
 
 test('setup: staff', async (t) => {
   const components = await fyo.db.getAllRaw(ModelNameEnum.SalaryComponent);
-  t.equal(components.length, 13, 'usual components are there');
+  t.equal(components.length, 14, 'usual components are there');
 
   const settings = fyo.singles.PayrollSettings!;
   await settings.setMultiple({
@@ -93,6 +93,22 @@ test('setup: staff', async (t) => {
     { 'Basic Salary': 10000 },
     { dateOfLeaving: '2026-09-30', leavingReason: 'Resigned' }
   );
+});
+
+test('arrears of a raise carry PF but no ESI', async (t) => {
+  const run = await newRun('2026-10');
+  const add = (component: string) =>
+    run.append('adjustments', {
+      employee: 'Asha',
+      component,
+      amount: fyo.pesa(1000),
+    });
+  await add('Arrears of a Raise');
+  t.equal(num(row(run, 'Asha').pf), 1920);
+  t.equal(num(row(run, 'Asha').esi), 113);
+  await add('Arrears');
+  t.equal(num(row(run, 'Asha').pf), 2040);
+  t.equal(num(row(run, 'Asha').esi), 120);
 });
 
 test('bad employee details are refused', async (t) => {

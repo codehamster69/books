@@ -39,6 +39,10 @@
           "label": "Counts as wages"
         },
         {
+          "value": "Not ESI",
+          "label": "Counts as wages, but not for ESI"
+        },
+        {
           "value": "Allowance",
           "label": "Allowance, up to half of pay"
         },
