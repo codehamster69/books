@@ -48,7 +48,17 @@ const PAYABLE_KEYS: LineKey[] = ['tradePayablesMsme', 'tradePayablesOthers'];
 function getNoteNumbers(data: ScheduleData): Map<NoteKey, string> {
   const numbers = new Map<NoteKey, string>();
   for (const { key } of LINES) {
-    if (!data.lines[key].some((v) => v !== 0n) && !data.breakup[key].length) {
+    // The ageing of dues that all became non-current still needs its note.
+    const later =
+      key === 'tradeReceivables'
+        ? data.laterReceivables
+        : key === 'tradePayablesOthers'
+        ? data.laterPayables
+        : [];
+    if (
+      ![...data.lines[key], ...later].some((v) => v !== 0n) &&
+      !data.breakup[key].length
+    ) {
       continue;
     }
 
@@ -293,6 +303,12 @@ abstract class ScheduleReport extends Report {
     );
   }
 
+  getLaterRows(label: string, amounts: Pair): ReportData {
+    return amounts.some((v) => v !== 0n)
+      ? [this.row(label, { amounts, indent: 2 })]
+      : [];
+  }
+
   getReceivableAgeing(data: ScheduleData): ReportData {
     return [
       this.row(t`Ageing from the due date of payment`, { indent: 1 }),
@@ -300,6 +316,10 @@ abstract class ScheduleReport extends Report {
         indent: 2,
       }),
       ...this.getBucketRows(RECEIVABLE_BUCKETS, data.receivableAgeing),
+      ...this.getLaterRows(
+        t`Of these, shown under Other non-current assets`,
+        data.laterReceivables
+      ),
       this.row(
         t`Disputed and doubtful amounts and unbilled dues are not recorded in the books, so none are shown.`,
         { indent: 1 }
@@ -323,6 +343,10 @@ abstract class ScheduleReport extends Report {
       );
     }
     rows.push(
+      ...this.getLaterRows(
+        t`Of these, shown under Other long-term liabilities`,
+        data.laterPayables
+      ),
       this.row(
         t`Disputed dues are not recorded in the books, so none are shown.`,
         { indent: 1 }
@@ -352,7 +376,6 @@ abstract class ScheduleReport extends Report {
       t`Additional regulatory information, such as the ratios.`,
       t`Earnings per share, because the number of shares is not recorded.`,
       t`Share capital details, the fixed asset schedule, MSME interest and the other written disclosures.`,
-      t`Loan repayments due within twelve months are not moved out of long-term borrowings.`,
     ]) {
       rows.push(this.row(text, { indent: 1 }));
     }

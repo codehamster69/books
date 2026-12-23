@@ -121,6 +121,27 @@
       "label": "Agreed payment days (written agreement)",
       "fieldtype": "Int",
       "section": "MSME"
+    },
+    {
+      "fieldname": "oldDuesExpected",
+      "label": "When Old Dues Will Be Settled",
+      "fieldtype": "Select",
+      "default": "Not Decided",
+      "options": [
+        {
+          "value": "Not Decided",
+          "label": "Not Decided"
+        },
+        {
+          "value": "Within 12 Months",
+          "label": "Within 12 Months"
+        },
+        {
+          "value": "After 12 Months",
+          "label": "After 12 Months"
+        }
+      ],
+      "section": "Company Accounts"
     }
   ],
   "quickEditFields": [

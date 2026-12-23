@@ -24,6 +24,12 @@ export type CompositionCategory =
   | 'Restaurant'
   | 'Services';
 
+/**
+ * What a trader says about sales without a GST rate on the bill. Composition
+ * bills carry no GST, so the books can't tell taxable from exempt goods.
+ */
+export type UnsetSales = 'taxable' | 'exempt';
+
 export const compositionRates: Record<CompositionCategory, number> = {
   Manufacturer: 1,
   Trader: 1,
@@ -42,6 +48,9 @@ export interface Cmp08Data {
   /** Part of outward the rate applies to */
   taxedTurnover: number;
   exempt: number;
+  /** Sales by a trader with no GST set, and how many bills they are on */
+  unset: number;
+  unsetBills: number;
   cgst: number;
   sgst: number;
   /** Table 3, row 2: purchases under reverse charge */
@@ -66,7 +75,16 @@ export function getCmp08Quarter(year: number, quarter: 1 | 2 | 3 | 4) {
 
 export async function getCmp08Data(
   fyo: Fyo,
-  options: { fromDate: string; toDate: string; category: CompositionCategory }
+  {
+    unsetSales,
+    ...options
+  }: {
+    fromDate: string;
+    toDate: string;
+    category: CompositionCategory;
+    /** Counted as taxable until chosen, so that tax is not understated */
+    unsetSales?: UnsetSales;
+  }
 ): Promise<Cmp08Data> {
   const report = new GSTR1(fyo);
   report.fromDate = options.fromDate;
@@ -75,6 +93,10 @@ export async function getCmp08Data(
 
   let outward = 0;
   let exempt = 0;
+  let unset = 0;
+  const unsetBills = new Set<string>();
+  // The others pay on their whole turnover, exempt sales included.
+  const isTrader = options.category === 'Trader';
   for (const doc of docs) {
     for (const item of doc.items ?? []) {
       const value = doc.getItemTaxableAmount(item).float;
@@ -92,16 +114,18 @@ export async function getCmp08Data(
         continue;
       }
       outward += value;
-      if (kind) {
+      if (!item.tax && isTrader) {
+        unset += value;
+        unsetBills.add(doc.name!);
+      }
+      if (kind || (!item.tax && isTrader && unsetSales === 'exempt')) {
         exempt += value;
       }
     }
   }
 
   const rate = compositionRates[options.category];
-  const taxedTurnover = round(
-    options.category === 'Trader' ? outward - exempt : outward
-  );
+  const taxedTurnover = round(isTrader ? outward - exempt : outward);
   const half = round((taxedTurnover * rate) / 200);
   const { reverseCharge } = await getInwardTotals(
     fyo,
@@ -114,6 +138,8 @@ export async function getCmp08Data(
     outward: round(outward),
     taxedTurnover,
     exempt: round(exempt),
+    unset: round(unset),
+    unsetBills: unsetBills.size,
     cgst: half,
     sgst: half,
     reverseCharge,

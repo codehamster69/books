@@ -16,7 +16,7 @@ import {
   getMoneyScale,
   getNetBalances,
 } from 'reports/financials';
-import { unitsFromDecimal } from 'utils/exactMoney';
+import { unitsFromDecimal, unitsToDecimal } from 'utils/exactMoney';
 import {
   ageBalance,
   AgeingItem,
@@ -43,6 +43,9 @@ export type ScheduleData = {
   breakup: Record<LineKey, Row[]>;
   receivableAgeing: Pair[];
   payableAgeing: { msme: PayableAgeing; others: PayableAgeing };
+  /** Part of the ageing not expected within 12 months, so non-current */
+  laterReceivables: Pair;
+  laterPayables: Pair;
   /** Accounts whose line was a guess, or could not be fully worked out */
   check: { account: string; reason: string }[];
 };
@@ -132,7 +135,7 @@ export async function getScheduleData(
   const stockTracked = !!fyo.singles.AccountingSettings?.enableInventory;
 
   const meta = await getAccountMeta(fyo);
-  const choices = await getChoices(fyo);
+  const { choices, loans } = await getAccountDetails(fyo, scale);
   const balances = await getBalances(fyo, asOf, scale);
   const classes = new Map(
     [...meta.values()].map((a) => [a.name, classify(a, choices, stockTracked)])
@@ -192,6 +195,28 @@ export async function getScheduleData(
       } else if (target === 'bank') {
         line = balance[d] < 0n ? 'shortTermBorrowings' : 'cash';
       }
+      if (line === 'longTermBorrowings' && d > 0 && balance[d] < 0n) {
+        const due = getLoanDue(loans.get(name), asOf[d]);
+        if (due === undefined) {
+          const date = fyo.format(
+            DateTime.fromISO(asOf[d]).plus({ years: 1 }).toJSDate(),
+            'Date'
+          );
+          check.set(
+            name,
+            t`Enter on the account how much is due by ${date}, or choose Short-term borrowings if it is repayable on demand.`
+          );
+        }
+        const soon = min(due ?? 0n, -balance[d]);
+        rows.add(
+          'shortTermBorrowings',
+          t`${name} (due within 12 months)`,
+          d,
+          soon
+        );
+        rows.add(line, name, d, -balance[d] - soon);
+        continue;
+      }
       rows.addBalance(line, name, d, balance[d]);
     }
   }
@@ -239,12 +264,49 @@ export async function getScheduleData(
   };
 }
 
-async function getChoices(fyo: Fyo): Promise<Map<string, string>> {
+type LoanDue = { yearEnd: string; next: bigint; before: bigint };
+
+/** The line chosen for each account, and what the user typed about loans */
+async function getAccountDetails(fyo: Fyo, scale: number) {
   const rows = (await fyo.db.getAllRaw(ModelNameEnum.Account, {
-    fields: ['name', 'scheduleLine'],
-  })) as { name: string; scheduleLine: string | null }[];
-  return new Map(rows.map((r) => [r.name, r.scheduleLine ?? '']));
+    fields: [
+      'name',
+      'scheduleLine',
+      'loanDueOn',
+      'loanDueNext',
+      'loanDueBefore',
+    ],
+  })) as Record<string, string | null>[];
+  const choices = new Map<string, string>();
+  const loans = new Map<string, LoanDue>();
+  for (const row of rows) {
+    choices.set(row.name!, row.scheduleLine ?? '');
+    if (row.loanDueOn) {
+      loans.set(row.name!, {
+        yearEnd: localDay(row.loanDueOn),
+        next: unitsFromDecimal(row.loanDueNext ?? '0', scale),
+        before: unitsFromDecimal(row.loanDueBefore ?? '0', scale),
+      });
+    }
+  }
+  return { choices, loans };
 }
+
+/** Part of a loan due within a year of `yearEnd`; undefined if not known */
+function getLoanDue(loan: LoanDue | undefined, yearEnd: string) {
+  if (loan?.yearEnd === yearEnd) {
+    return loan.next;
+  }
+  const earlier =
+    loan &&
+    DateTime.fromISO(loan.yearEnd)
+      .plus({ days: 1 })
+      .minus({ years: 1, days: 1 })
+      .toISODate();
+  return earlier === yearEnd ? loan!.before : undefined;
+}
+
+const min = (a: bigint, b: bigint) => (a < b ? a : b);
 
 /** Balance (debit minus credit) of each account on each of the three dates */
 async function getBalances(
@@ -292,7 +354,14 @@ async function addTradeBalances(
     msme: { unbilled: pairs(1)[0], buckets: pairs(PAYABLE_BUCKETS.length) },
     others: { unbilled: pairs(1)[0], buckets: pairs(PAYABLE_BUCKETS.length) },
   };
-  const result = { receivableAgeing, payableAgeing };
+  const laterReceivables: Pair = [0n, 0n];
+  const laterPayables: Pair = [0n, 0n];
+  const result = {
+    receivableAgeing,
+    payableAgeing,
+    laterReceivables,
+    laterPayables,
+  };
   if (!accounts.size) {
     return result;
   }
@@ -315,6 +384,8 @@ async function addTradeBalances(
   })) as Entry[];
 
   const msme = await getMsmeSuppliers(fyo);
+  const expected = await getOldDuesChoices(fyo);
+  const undecided = new Map<string, bigint>();
   const bills = await getBills(fyo);
   const outstanding = await getBillsOutstanding(fyo, asOf, scale);
 
@@ -404,13 +475,9 @@ async function addTradeBalances(
         continue;
       }
 
-      rows.addBalance(
-        kind === 'receivable' ? 'tradeReceivables' : payableLine,
-        meta.get(account)!.name,
-        d,
-        balance
-      );
+      const line = kind === 'receivable' ? 'tradeReceivables' : payableLine;
       if (d === 0) {
+        rows.addBalance(line, account, d, balance);
         continue;
       }
 
@@ -425,10 +492,44 @@ async function addTradeBalances(
         kind === 'receivable' ? RECEIVABLE_BUCKETS : PAYABLE_BUCKETS;
       const totals =
         kind === 'receivable' ? receivableAgeing : payableAgeing[group].buckets;
-      ageBalance(owed, items, asOf[d], buckets).forEach(
-        (amount, i) => (totals[i][column] += amount)
-      );
+      const amounts = ageBalance(owed, items, asOf[d], buckets);
+      amounts.forEach((amount, i) => (totals[i][column] += amount));
+
+      // Old dues stay current unless the user says that they are not
+      // expected within 12 months: Schedule III goes by that, not by age.
+      const old = amounts
+        .filter((_, i) => buckets[i].months > 12)
+        .reduce((sum, amount) => sum + amount, 0n);
+      const choice = expected.get(party);
+      const later = choice === 'After 12 Months' && old > 0n ? old : 0n;
+      if (old > 0n && party && !choice && d === 2) {
+        undecided.set(party, (undecided.get(party) ?? 0n) + old);
+      }
+      rows.add(line, account, d, owed - later);
+      if (later) {
+        const isReceivable = kind === 'receivable';
+        rows.add(
+          isReceivable ? 'otherNonCurrentAssets' : 'otherLongTermLiabilities',
+          isReceivable
+            ? t`${account} (expected after 12 months)`
+            : t`${account} (to be paid after 12 months)`,
+          d,
+          later
+        );
+        (isReceivable ? laterReceivables : laterPayables)[column] += later;
+      }
     }
+  }
+
+  for (const [party, amount] of undecided) {
+    const money = fyo.format(
+      fyo.pesa(unitsToDecimal(amount, scale)),
+      'Currency'
+    );
+    check.set(
+      party,
+      t`${money} is overdue by more than a year. Open this customer or supplier and choose when the old dues will be settled.`
+    );
   }
 
   return result;
@@ -478,6 +579,17 @@ async function getMsmeSuppliers(fyo: Fyo): Promise<Set<string>> {
     filters: { msmeType: ['in', ['Micro', 'Small']] },
   })) as { name: string; msmeTrader: number | null }[];
   return new Set(rows.filter((r) => !r.msmeTrader).map((r) => r.name));
+}
+
+/** Whether dues older than a year are expected soon, where the user said so */
+async function getOldDuesChoices(fyo: Fyo): Promise<Map<string, string>> {
+  const rows = (await fyo.db.getAllRaw(ModelNameEnum.Party, {
+    fields: ['name', 'oldDuesExpected'],
+    filters: {
+      oldDuesExpected: ['in', ['Within 12 Months', 'After 12 Months']],
+    },
+  })) as { name: string; oldDuesExpected: string }[];
+  return new Map(rows.map((r) => [r.name, r.oldDuesExpected]));
 }
 
 /** When each bill fell due, else its bill date; returns have none */

@@ -12,6 +12,7 @@ import {
   compositionRates,
   getCmp08Data,
   getCmp08Quarter,
+  UnsetSales,
 } from './cmp08';
 import {
   buildGstr9Json,
@@ -26,6 +27,7 @@ import {
   Gstr4Data,
   Gstr4Item,
   getGstr4Data,
+  getUnsetSalesNote,
 } from './gstr4';
 
 type Amounts = Partial<Gstr9Amounts>;
@@ -52,6 +54,23 @@ const yearOptions = () => {
     label: `${year}-${String(year + 1).slice(2)}`,
   }));
 };
+
+/** Only a trader's exempt sales are free of the composition tax. */
+const getUnsetSalesFilter = (fyo: Fyo): Field[] =>
+  getCompositionCategory(fyo) === 'Trader'
+    ? [
+        {
+          fieldtype: 'Select',
+          fieldname: 'unsetSales',
+          label: t`Sales with No GST Rate`,
+          placeholder: t`Choose`,
+          options: [
+            { value: 'taxable', label: t`Taxable` },
+            { value: 'exempt', label: t`Exempt` },
+          ],
+        } as Field,
+      ]
+    : [];
 
 abstract class GstSummaryReport extends Report {
   loading = false;
@@ -328,6 +347,7 @@ export class CMP08 extends GstSummaryReport {
 
   year?: string;
   quarter?: string;
+  unsetSales?: UnsetSales;
 
   setDefaultFilters() {
     const today = DateTime.local();
@@ -366,6 +386,7 @@ export class CMP08 extends GstSummaryReport {
         ],
         required: true,
       } as Field,
+      ...getUnsetSalesFilter(this.fyo),
     ];
   }
 
@@ -392,8 +413,20 @@ export class CMP08 extends GstSummaryReport {
           Number(this.quarter) as 1 | 2 | 3 | 4
         ),
         category,
+        unsetSales: this.unsetSales || undefined,
       });
+      const ask = data.unset && !this.unsetSales;
       this.reportData = [
+        ...(ask
+          ? [
+              this.amountRow(
+                '',
+                getUnsetSalesNote(this.fyo, data.unset, data.unsetBills),
+                {},
+                true
+              ),
+            ]
+          : []),
         this.amountRow('3(1)', t`Outward supplies (including exempt)`, {
           txval: data.outward,
           camt: data.cgst,
@@ -442,6 +475,7 @@ export class GSTR4 extends GstSummaryReport {
   static reportName = 'gstr-4';
 
   year?: string;
+  unsetSales?: UnsetSales;
   data?: Gstr4Data;
 
   setDefaultFilters() {
@@ -457,6 +491,7 @@ export class GSTR4 extends GstSummaryReport {
         options: yearOptions(),
         required: true,
       } as Field,
+      ...getUnsetSalesFilter(this.fyo),
     ];
   }
 
@@ -483,7 +518,11 @@ export class GSTR4 extends GstSummaryReport {
     }
     this.loading = true;
     try {
-      this.data = await getGstr4Data(this.fyo, Number(this.year));
+      this.data = await getGstr4Data(
+        this.fyo,
+        Number(this.year),
+        this.unsetSales || undefined
+      );
       this.reportData = this.getRows(this.data);
       if (!(await this.getGstin())) {
         this.reportData.unshift(
@@ -576,7 +615,11 @@ export class GSTR4 extends GstSummaryReport {
             return;
           }
           const year = Number(this.year);
-          const data = await getGstr4Data(this.fyo, year);
+          const data = await getGstr4Data(
+            this.fyo,
+            year,
+            this.unsetSales || undefined
+          );
           if (data.blockers.length) {
             showToast({ type: 'error', message: data.blockers[0] });
             return;

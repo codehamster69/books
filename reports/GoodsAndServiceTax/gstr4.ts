@@ -27,6 +27,7 @@ import {
   compositionRates,
   getCmp08Data,
   getCmp08Quarter,
+  UnsetSales,
 } from './cmp08';
 import { GSTR2 } from './GSTR2';
 import { getGstr1Lines, loadItems } from './gstr1Json';
@@ -302,7 +303,17 @@ async function getInward(
   };
 }
 
-export async function getGstr4Data(fyo: Fyo, year: number): Promise<Gstr4Data> {
+/** Asks a trader what the sales without a GST rate are */
+export function getUnsetSalesNote(fyo: Fyo, amount: number, bills: number) {
+  const money = fyo.format(fyo.pesa(amount), 'Currency');
+  return t`Sales of ${money} on ${bills} bills have no GST rate set. Choose above whether they are taxable or exempt. Until then they count as taxable.`;
+}
+
+export async function getGstr4Data(
+  fyo: Fyo,
+  year: number,
+  unsetSales?: UnsetSales
+): Promise<Gstr4Data> {
   const category = getCompositionCategory(fyo);
   if (!category) {
     throw new ValidationError(
@@ -320,6 +331,7 @@ export async function getGstr4Data(fyo: Fyo, year: number): Promise<Gstr4Data> {
       await getCmp08Data(fyo, {
         ...getCmp08Quarter(year, quarter),
         category,
+        unsetSales,
       })
     );
   }
@@ -358,6 +370,17 @@ export async function getGstr4Data(fyo: Fyo, year: number): Promise<Gstr4Data> {
     toDate,
     gstin
   );
+
+  const unset = sum((q) => q.unset);
+  if (unset && !unsetSales) {
+    blockers.push(
+      getUnsetSalesNote(
+        fyo,
+        unset,
+        quarters.reduce((n, q) => n + q.unsetBills, 0)
+      )
+    );
+  }
 
   const tax = outward.find((row) => row.rt === rate)!;
   if (Math.abs(tax.camt - cmp08.cgst) >= 1) {

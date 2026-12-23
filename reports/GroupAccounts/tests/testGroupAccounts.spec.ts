@@ -251,6 +251,7 @@ test('the Excel sheet reads back', async (t) => {
   const result = consolidate([a, b, c], period);
   const rows = getStatementMatrix(result.companies, result.profitAndLoss, true);
   const read = await parseXLSX(await generateXLSX([{ name: 'P&L', rows }]));
+  t.match(read[0][0], /owner's own use/);
   const sales = read.find((r) => r[0].trim() === 'Sales');
   t.deepEqual(sales?.slice(1), [
     '250000',

@@ -20,7 +20,9 @@ Ledra works out outward supplies (Tables 4 and 5, with exports, SEZ supplies, de
 
 If you are registered under the composition scheme, set **Composition Scheme** in the accounting settings (Manufacturer 1%, Trader 1%, Restaurant 5% or Services 6%). A **CMP-08** report then appears under **GST** (it is hidden for regular taxpayers).
 
-Ledra works out the quarter's turnover and the tax at the flat rate, half CGST and half SGST/UTGST. CMP-08 is filed online on the GST portal, so Ledra gives you the figures to type in. Purchases marked as reverse charge are shown separately, with the tax you owe on them.
+Ledra works out the quarter's turnover and the tax at the flat rate, half CGST and half SGST/UTGST. CMP-08 is filed online on the GST portal, so Ledra gives you the figures to type in. Traders pay only on taxable goods. If some sales have no GST rate on the bill, choose under **Sales with No GST Rate** whether they are taxable or exempt. Until you choose, they count as taxable, and GSTR-4 cannot be exported. If you sell both kinds, set the exempt tax on the exempt items before you bill them.
+
+Purchases marked as reverse charge are shown separately, with the tax you owe on them.
 
 ## GSTR-4 (composition annual return)
 
