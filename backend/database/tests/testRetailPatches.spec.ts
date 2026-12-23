@@ -99,3 +99,22 @@ test('special allowance of older books moves to the 50% test', async (t) => {
     t.equal(await read(), 'Wages', 'a later choice of the user is kept');
   });
 });
+
+test('older books get the component for arrears of a raise', async (t) => {
+  await withCompanyDatabase(async (dbPath, dm) => {
+    await dm.createNewDatabase(dbPath, 'in');
+    const name = 'Arrears of a Raise';
+    await dm.db!.delete('SalaryComponent', name);
+    await dm.db!.delete('PatchRun', 'addRaiseArrears');
+    await dm.db!.update('SystemSettings', { version: '0.41.2' });
+
+    await dm.call('close');
+    await dm.connectToDatabase(dbPath, 'in');
+    const [row] = await dm.db!.getAll('SalaryComponent', {
+      fields: ['wageKind', 'taxTreatment'],
+      filters: { name },
+    });
+    t.equal(row?.wageKind, 'Not ESI');
+    t.equal(row?.taxTreatment, 'Basic');
+  });
+});

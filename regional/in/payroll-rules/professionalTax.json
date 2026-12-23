@@ -535,9 +535,9 @@
         }
       ],
       "exempt": "Armed forces members serving in Tripura are exempt.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/tripura",
-      "checked": "secondary",
-      "question": "The slabs are from a website that cites Gazette No. 443 of 25 July 2018, its corrigendum, and the state's tax portal as seen on 1 December 2026. Another website mentions a February 2025 change that we could not open."
+      "source": "https://taxes.tripura.gov.in/sites/default/files/2024-04/PTAX_NOTF_2_up.pdf",
+      "checked": "official",
+      "question": ""
     },
     {
       "state": "Sikkim",
@@ -603,9 +603,9 @@
         }
       ],
       "exempt": "Armed forces serving in Manipur and casual wage earners (180 days or less) are exempt.",
-      "source": "https://www.vayasyaseva.com/en-in/professional-tax/manipur",
-      "checked": "secondary",
-      "question": "The slabs are from a website that cites the Ninth Amendment Act, 2020 (Manipur Act 7 of 2020, Gazette No. 431 of 6 March 2020). We could not open the gazette."
+      "source": "https://manipurgovtpress.nic.in/media/gazzete/EOG_431_06-03-2020.pdf",
+      "checked": "official",
+      "question": ""
     },
     {
       "state": "Mizoram",
@@ -734,9 +734,9 @@
         }
       ],
       "exempt": "Check the Act for exemptions. These are statutory maximums; each council fixes its own rate.",
-      "source": "https://pdymun.in/images/tax/28-PART-II%20No%2028%20dated%2017-5-2017.pdf",
+      "source": "https://lad.py.gov.in/sites/default/files/ladprofessionaltaxrules.pdf",
       "checked": "official",
-      "question": "Which council is the workplace in, what rate has it fixed, and in which months is it deducted? September and March are assumed."
+      "question": "Which council is the workplace in, and what rate has it fixed? The half-years end in September and March; no paper fixes a month for private employers."
     }
   ],
   "noTax": [

@@ -1,7 +1,9 @@
+import type { WageKind } from 'regional/in/payroll-rules';
+
 /** Salary components every Indian company starts with. */
 const row = (
   name: string,
-  wageKind: 'Wages' | 'Allowance' | 'Not Wages',
+  wageKind: WageKind,
   taxTreatment: 'Basic' | 'HRA' | 'Taxable' | 'Not Taxed',
   dependsOnDays = true
 ) => ({ name, type: 'Earning', wageKind, taxTreatment, dependsOnDays });
@@ -10,6 +12,8 @@ export const OVERTIME = 'Overtime';
 export const BONUS = 'Bonus';
 export const GRATUITY = 'Gratuity';
 export const LEAVE_ENCASHMENT = 'Leave Encashment';
+
+export const RAISE_ARREARS = 'Arrears of a Raise';
 
 export const defaultSalaryComponents = [
   row('Basic Salary', 'Wages', 'Basic'),
@@ -23,6 +27,7 @@ export const defaultSalaryComponents = [
   row('Incentive', 'Not Wages', 'Taxable', false),
   row(BONUS, 'Not Wages', 'Taxable', false),
   row('Arrears', 'Wages', 'Basic', false),
+  row(RAISE_ARREARS, 'Not ESI', 'Basic', false),
   row('Reimbursement', 'Not Wages', 'Not Taxed', false),
   row(LEAVE_ENCASHMENT, 'Not Wages', 'Taxable', false),
   row(GRATUITY, 'Not Wages', 'Not Taxed', false),

@@ -32,8 +32,10 @@ function upToRupee(amount: number): number {
 /**
  * Pay that counts as wages, the allowances s.2(88)(a) to (i) leaves out as
  * long as they are not over half of everything, and payments that are neither.
+ * 'Not ESI' is wages for everything but ESI: ESIC takes nothing on the arrears
+ * of a raise for the months before it was announced (its FAQ booklet, Q16).
  */
-export type WageKind = 'Wages' | 'Allowance' | 'Not Wages';
+export type WageKind = 'Wages' | 'Not ESI' | 'Allowance' | 'Not Wages';
 
 /**
  * The employer's provident fund and pension money is one of those exclusions,
@@ -47,7 +49,7 @@ export function getStatutoryWages(
     lines
       .filter((line) => line.kind === kind)
       .reduce((total, line) => total + line.amount, 0);
-  const wages = sum('Wages');
+  const wages = sum('Wages') + sum('Not ESI');
   const allowances = sum('Allowance');
   const addBack = (employerPf: number) => {
     const excluded = allowances + employerPf;
@@ -388,16 +390,14 @@ export function computeLwf(input: {
   month: string;
   state?: string | null;
   wages: number;
-  /** Shops of some states pay a second fund every month */
+  /** Shop workers of some states are in a fund of their own, paid monthly */
   isShop?: boolean;
-}) {
+}): { employee: number; employer: number } {
   const rule = getLwfRule(input.month, input.state);
-  const fund = getLwfOfMonth(input, rule);
-  const shop = input.isShop && input.wages > 0 ? rule?.shopFund : null;
-  return {
-    employee: fund.employee + (shop?.employee ?? 0),
-    employer: fund.employer + (shop?.employer ?? 0),
-  };
+  if (input.isShop && rule?.shopFund) {
+    return input.wages > 0 ? rule.shopFund : { employee: 0, employer: 0 };
+  }
+  return getLwfOfMonth(input, rule);
 }
 
 function getLwfOfMonth(

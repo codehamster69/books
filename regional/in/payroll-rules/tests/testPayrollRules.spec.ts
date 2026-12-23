@@ -40,6 +40,10 @@ test('statutory wages add back allowances over half', (t) => {
   t.equal(getStatutoryWages(lines(12000, 8000)), 12000);
   t.equal(getStatutoryWages(lines(8000, 12000)), 10000);
   t.equal(getStatutoryWages(lines(8000, 12000, 5000)), 10000);
+  t.equal(
+    getStatutoryWages([{ kind: 'Not ESI', amount: 900 }, ...lines(8000, 0)]),
+    8900
+  );
   const pf = (wages: number) => 0.12 * Math.min(wages, 25000);
   t.equal(getStatutoryWages(lines(15000, 5000), pf), 15000);
   // wages = (20,000 + 12% of wages) / 2
@@ -212,7 +216,7 @@ test('labour welfare funds with a minimum, in halves and for shops', (t) => {
   t.deepEqual(lwf('2026-12', 'Odisha'), { employee: 10, employer: 20 });
   t.deepEqual(lwf('2026-11', 'Kerala'), { employee: 0, employer: 0 });
   t.deepEqual(lwf('2026-11', 'Kerala', true), { employee: 50, employer: 50 });
-  t.deepEqual(lwf('2026-12', 'Kerala', true), { employee: 95, employer: 95 });
+  t.deepEqual(lwf('2026-12', 'Kerala', true), { employee: 50, employer: 50 });
   t.deepEqual(lwf('2026-11', 'Maharashtra', true), {
     employee: 0,
     employer: 0,
